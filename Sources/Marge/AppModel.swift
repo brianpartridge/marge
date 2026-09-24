@@ -1,0 +1,185 @@
+import Foundation
+import MargeCore
+import Observation
+
+/// Keys for values stored in `UserDefaults`.
+enum SettingsKey {
+    static let pollIntervalSeconds = "pollIntervalSeconds"
+    static let searchQuery = "github.searchQuery"
+    static let ghPath = "github.ghPath"
+    static let agentEmailMarker = "github.agentEmailMarker"
+    static let requireCopilot = "policy.requireCopilot"
+    static let requireApproval = "policy.requireApproval"
+    static let requireResolvedThreads = "policy.requireResolvedThreads"
+    static let includeDrafts = "policy.includeDrafts"
+    static let agentOnly = "policy.agentOnly"
+
+    static let defaultPollIntervalSeconds = 60
+    static let minimumPollIntervalSeconds = 30
+    static let maximumPollIntervalSeconds = 900
+    static let defaultSearchQuery = "is:pr is:open author:@me archived:false"
+    static let defaultAgentEmailMarker = "+claude"
+
+    /// Skip a refresh triggered by opening the menu when the last one is this recent.
+    static let menuOpenRefreshThreshold: TimeInterval = 10
+}
+
+/// Owns the pull request snapshot, the polling loop, and the owner's self-review marks.
+@MainActor
+@Observable
+final class AppModel {
+    private(set) var pullRequests: [PullRequest] = []
+    private(set) var reviewedHeads: [String: String] = [:]
+    private(set) var lastRefresh: Date?
+    private(set) var rateLimit: RateLimit?
+    private(set) var isRefreshing = false
+    private(set) var lastError: String?
+
+    private var source: any PullRequestSource
+    private let store: ReviewedHeadsStore
+    private var pollTask: Task<Void, Never>?
+
+    init(source: (any PullRequestSource)? = nil, store: ReviewedHeadsStore = .default()) {
+        self.store = store
+        self.source = source ?? Self.makeSource()
+        self.reviewedHeads = store.load()
+        startPolling()
+    }
+
+    /// Builds the GitHub source from settings, or the sample source with `MARGE_SAMPLE=1`.
+    static func makeSource() -> any PullRequestSource {
+        let wantsSample =
+            ProcessInfo.processInfo.environment["MARGE_SAMPLE"] == "1"
+            || CommandLine.arguments.contains("--sample")
+        if wantsSample {
+            return SamplePullRequestSource()
+        }
+        let defaults = UserDefaults.standard
+        let ghPath = defaults.string(forKey: SettingsKey.ghPath).flatMap { $0.isEmpty ? nil : $0 }
+        let api = GitHubAPI(tokenProvider: GitHubCLITokenProvider(explicitPath: ghPath))
+        var configuration = GitHubPullRequestSource.Configuration()
+        if let query = defaults.string(forKey: SettingsKey.searchQuery), !query.isEmpty {
+            configuration.searchQuery = query
+        }
+        if let marker = defaults.string(forKey: SettingsKey.agentEmailMarker) {
+            configuration.agentEmailMarker = marker
+        }
+        return GitHubPullRequestSource(api: api, configuration: configuration)
+    }
+
+    /// Rebuilds the source after a GitHub setting changed, then refreshes.
+    func reconfigureSource() {
+        source = Self.makeSource()
+        startPolling()
+    }
+
+    var policy: SelfReviewPolicy {
+        let defaults = UserDefaults.standard
+        return SelfReviewPolicy(
+            requireCopilot: defaults.object(forKey: SettingsKey.requireCopilot) as? Bool ?? true,
+            requireApproval: defaults.bool(forKey: SettingsKey.requireApproval),
+            requireResolvedThreads: defaults.object(forKey: SettingsKey.requireResolvedThreads) as? Bool ?? true,
+            includeDrafts: defaults.bool(forKey: SettingsKey.includeDrafts),
+            agentOnly: defaults.object(forKey: SettingsKey.agentOnly) as? Bool ?? true
+        )
+    }
+
+    var pollInterval: Duration {
+        let stored = UserDefaults.standard.integer(forKey: SettingsKey.pollIntervalSeconds)
+        let seconds = stored == 0 ? SettingsKey.defaultPollIntervalSeconds : stored
+        let clamped = min(max(seconds, SettingsKey.minimumPollIntervalSeconds), SettingsKey.maximumPollIntervalSeconds)
+        return .seconds(clamped)
+    }
+
+    var rollup: Rollup {
+        Rollup(phases: pullRequests.map(phase(for:)))
+    }
+
+    /// Head SHAs the owner marked as reviewed, for every tracked pull request.
+    private var reviewedSHAs: Set<String> { Set(reviewedHeads.values) }
+
+    func phase(for pr: PullRequest) -> Phase {
+        Phase.of(pr, policy: policy, reviewedHeads: reviewedSHAs)
+    }
+
+    /// Pull requests sorted with the most urgent first, then by repository and number.
+    var sortedPullRequests: [PullRequest] {
+        pullRequests.sorted { lhs, rhs in
+            let lp = phase(for: lhs)
+            let rp = phase(for: rhs)
+            if lp != rp { return lp > rp }
+            if lhs.id.repositoryName != rhs.id.repositoryName {
+                return lhs.id.repositoryName < rhs.id.repositoryName
+            }
+            return lhs.id.number < rhs.id.number
+        }
+    }
+
+    func refresh() async {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        defer { isRefreshing = false }
+        do {
+            let snapshot = try await source.fetchSnapshot()
+            pullRequests = snapshot.pullRequests
+            rateLimit = snapshot.rateLimit
+            lastRefresh = snapshot.fetchedAt
+            lastError = nil
+            pruneReviewedHeads()
+        } catch {
+            lastError = error.localizedDescription
+        }
+    }
+
+    /// Refreshes when the menu opens, unless the last refresh is very recent.
+    func refreshIfStale() {
+        if let lastRefresh, Date().timeIntervalSince(lastRefresh) < SettingsKey.menuOpenRefreshThreshold {
+            return
+        }
+        Task { await refresh() }
+    }
+
+    func startPolling() {
+        pollTask?.cancel()
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                await self.refresh()
+                let interval = self.pollInterval
+                try? await Task.sleep(for: interval)
+            }
+        }
+    }
+
+    func markReviewed(_ pr: PullRequest) {
+        reviewedHeads[pr.id.description] = pr.headSHA
+        persistReviewedHeads()
+    }
+
+    func clearReviewed(_ pr: PullRequest) {
+        reviewedHeads.removeValue(forKey: pr.id.description)
+        persistReviewedHeads()
+    }
+
+    func isReviewed(_ pr: PullRequest) -> Bool {
+        reviewedHeads[pr.id.description] == pr.headSHA
+    }
+
+    /// Drops marks for pull requests that are no longer open.
+    private func pruneReviewedHeads() {
+        let open = Set(pullRequests.map(\.id.description))
+        let pruned = reviewedHeads.filter { open.contains($0.key) }
+        if pruned.count != reviewedHeads.count {
+            reviewedHeads = pruned
+            persistReviewedHeads()
+        }
+    }
+
+    private func persistReviewedHeads() {
+        do {
+            try store.save(reviewedHeads)
+        } catch {
+            lastError = "Cannot save review marks: \(error.localizedDescription)"
+        }
+    }
+}

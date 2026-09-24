@@ -1,0 +1,123 @@
+import MargeCore
+import SwiftUI
+
+extension Phase {
+    var title: String {
+        switch self {
+        case .draft: "Draft"
+        case .working: "Working"
+        case .merging: "Merging"
+        case .readyToMerge: "Ready to merge"
+        case .blocked: "Blocked"
+        case .needsSelfReview: "Needs your review"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .draft: "pencil"
+        case .working: "clock"
+        case .merging: "bolt"
+        case .readyToMerge: "checkmark.circle.fill"
+        case .blocked: "exclamationmark.triangle.fill"
+        case .needsSelfReview: "eye.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .draft: .secondary
+        case .working: .yellow
+        case .merging: .purple
+        case .readyToMerge: .green
+        case .blocked: .red
+        case .needsSelfReview: .blue
+        }
+    }
+}
+
+extension CopilotReviewState {
+    var title: String {
+        switch self {
+        case .none: "not requested"
+        case .requested: "requested"
+        case .inProgress: "reviewing"
+        case .red: "changes required"
+        case .yellow: "changes recommended"
+        case .blue: "needs a closer look"
+        case .green: "approval recommended"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .none: "sparkles"
+        case .requested: "sparkles"
+        case .inProgress: "sparkles"
+        case .red, .yellow, .blue, .green: "sparkles"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .none: .secondary.opacity(0.4)
+        case .requested: .secondary
+        case .inProgress: .yellow
+        case .red: .red
+        case .yellow: .yellow
+        case .blue: .blue
+        case .green: .green
+        }
+    }
+}
+
+extension ReviewDecision {
+    var title: String {
+        switch self {
+        case .none: "none"
+        case .reviewRequired: "review required"
+        case .changesRequested: "changes requested"
+        case .approved: "approved"
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .none: "person"
+        case .reviewRequired: "person.badge.clock"
+        case .changesRequested: "person.badge.minus"
+        case .approved: "person.fill.checkmark"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .none: .secondary.opacity(0.4)
+        case .reviewRequired: .yellow
+        case .changesRequested: .red
+        case .approved: .green
+        }
+    }
+}
+
+extension CIState {
+    var symbolName: String {
+        switch self {
+        case .none: "circle.dashed"
+        case .queued: "clock"
+        case .inProgress: "circle.dotted"
+        case .failed: "xmark.circle.fill"
+        case .passed: "checkmark.circle.fill"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .none: .secondary.opacity(0.4)
+        case .queued: .secondary
+        case .inProgress: .yellow
+        case .failed: .red
+        case .passed: .green
+        }
+    }
+}

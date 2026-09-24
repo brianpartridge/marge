@@ -1,0 +1,33 @@
+excluded:
+  - .build
+  - build
+  - Resources
+
+# swift-format adds trailing commas in multi-line literals. Match it.
+trailing_comma:
+  mandatory_comma: true
+
+# GraphQL reply structs mirror the reply shape, which nests a few levels.
+nesting:
+  type_level: 4
+
+line_length:
+  warning: 120
+  error: 160
+
+identifier_name:
+  min_length: 2
+  excluded:
+    - id
+    - pr
+    - ci
+
+# swift-format owns brace placement and prefers the lossless `String(decoding:as:)`.
+disabled_rules:
+  - opening_brace
+  - optional_data_string_conversion
+
+opt_in_rules:
+  - empty_count
+  - sorted_imports
+  - unneeded_parentheses_in_closure_argument

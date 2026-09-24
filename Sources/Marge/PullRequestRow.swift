@@ -1,0 +1,164 @@
+import AppKit
+import MargeCore
+import SwiftUI
+
+/// One pull request in the pop-down list.
+struct PullRequestRow: View {
+    let pr: PullRequest
+    let phase: Phase
+    let isReviewed: Bool
+    let onMarkReviewed: () -> Void
+    let onClearReviewed: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            stackIndent
+            VStack(alignment: .leading, spacing: 3) {
+                titleLine
+                statusLine
+            }
+            Spacer(minLength: 0)
+            Image(systemName: phase.symbolName)
+                .foregroundStyle(phase.tint)
+                .help(phase.title)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: open)
+        .contextMenu {
+            Button("Open on GitHub", action: open)
+            Button("Copy URL") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(pr.url.absoluteString, forType: .string)
+            }
+            Divider()
+            if isReviewed {
+                Button("Clear Self-Review Mark", action: onClearReviewed)
+            } else {
+                Button("Mark as Self-Reviewed", action: onMarkReviewed)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var stackIndent: some View {
+        if let stack = pr.stack {
+            HStack(spacing: 0) {
+                Color.clear.frame(width: CGFloat(stack.position - 1) * 10)
+                Image(systemName: stack.kind == .official ? "square.stack.3d.up.fill" : "square.stack.3d.up")
+                    .foregroundStyle(.secondary)
+                    .help(stackHelp(stack))
+            }
+        }
+    }
+
+    private func stackHelp(_ stack: StackInfo) -> String {
+        let kind = stack.kind == .official ? "Official" : "Unofficial"
+        return "\(kind) stack, \(stack.position) of \(stack.size)"
+    }
+
+    private var titleLine: some View {
+        HStack(spacing: 6) {
+            if pr.isDraft {
+                Chip(text: "Draft")
+            }
+            if pr.isAgentAuthored {
+                Image(systemName: "cpu")
+                    .foregroundStyle(.secondary)
+                    .help("Agent-authored")
+            }
+            Text(pr.title)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+    }
+
+    private var statusLine: some View {
+        HStack(spacing: 10) {
+            Text(pr.id.description)
+                .foregroundStyle(.secondary)
+            StatusBadge(symbol: pr.copilot.state.symbolName, tint: pr.copilot.state.tint, help: copilotHelp)
+            StatusBadge(symbol: pr.reviewDecision.symbolName, tint: pr.reviewDecision.tint, help: reviewHelp)
+            StatusBadge(symbol: pr.checks.state.symbolName, tint: checksTint, help: checksHelp)
+            if pr.autoMergeEnabled {
+                StatusBadge(symbol: "bolt.fill", tint: .purple, help: "Auto-merge enabled")
+            }
+            if pr.mergeability == .conflicting {
+                StatusBadge(symbol: "arrow.triangle.branch", tint: .red, help: "Merge conflicts")
+            }
+            if pr.unresolvedThreads > 0 {
+                StatusBadge(symbol: "bubble.left", tint: .orange, help: "\(pr.unresolvedThreads) unresolved threads")
+            }
+        }
+        .font(.caption)
+    }
+
+    private var copilotHelp: String {
+        var text = "Copilot: \(pr.copilot.state.title)"
+        if let findings = pr.copilot.findings {
+            text += ", \(findings) findings"
+        }
+        if pr.copilot.isStale {
+            text += " (stale, reviewed an older commit)"
+        }
+        return text
+    }
+
+    private var reviewHelp: String {
+        var lines = ["Review: \(pr.reviewDecision.title)"]
+        for reviewer in pr.reviewers {
+            lines.append("\(reviewer.login): \(reviewer.state.rawValue)\(reviewer.isStale ? " (stale)" : "")")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    private var checksTint: Color {
+        if pr.checks.state == .failed, !pr.checks.blocksMerge {
+            return .orange
+        }
+        return pr.checks.state.tint
+    }
+
+    private var checksHelp: String {
+        let checks = pr.checks
+        var text = "Checks: \(checks.state.rawValue), \(checks.passed)/\(checks.total) passed"
+        if checks.failed > 0 {
+            text += ", failed: \(checks.failedNames.joined(separator: ", "))"
+            if !checks.blocksMerge {
+                text += " (optional)"
+            }
+        }
+        return text
+    }
+
+    private func open() {
+        NSWorkspace.shared.open(pr.url)
+    }
+}
+
+/// A small capsule label.
+struct Chip: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .background(.quaternary, in: Capsule())
+    }
+}
+
+/// A single status glyph with a tooltip.
+struct StatusBadge: View {
+    let symbol: String
+    let tint: Color
+    let help: String
+
+    var body: some View {
+        Image(systemName: symbol)
+            .foregroundStyle(tint)
+            .help(help)
+    }
+}

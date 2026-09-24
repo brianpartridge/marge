@@ -1,0 +1,358 @@
+# Marge product spec
+
+Status: decisions recorded 2026-09-24 after the first review round. M1 (live data) is implemented.
+
+## 1. Summary
+
+Marge is a macOS menu bar app that monitors the owner's open GitHub pull requests.
+It shows, per pull request, whether it is a draft, the state of the Copilot code
+review, reviewer approval, CI, auto-merge, and stack membership. It rolls that state
+up into the menu bar icon. It polls GitHub at a configurable, rate-limit-aware
+interval and can later accept a webhook trigger through a relay.
+
+The driving scenario: an agent opens a pull request, watches CI, and answers review
+feedback. The owner wants one signal that says "every other gate has passed, look at
+it now" and nothing before that.
+
+## 2. Goals
+
+- Show the status of every open pull request the owner authored in one glance.
+- Tell the owner when a pull request needs their own review, and only then.
+- Stay within GitHub rate limits with a polling interval the owner controls.
+- React quickly to changes when a cheap trigger or a webhook relay is available.
+- Later: post macOS notifications for merge success, merge failure, mergeability, and
+  needs-your-review.
+
+## 3. Non-goals
+
+- Marge does not review code, comment, or merge. It is read-only in v1.
+- Marge is not a general GitHub notifications client.
+- Marge does not manage stacks. It detects and displays them.
+
+## 4. Pull requests in scope
+
+Decision: all open pull requests authored by the token owner, in every repository the
+token can see, excluding archived repositories.
+
+```
+is:pr is:open author:@me archived:false
+```
+
+The query is editable in Settings. A later feature adds favorite repositories as an
+opt-in filter.
+
+## 5. Per-pull-request state
+
+Every field below has a source in the GitHub GraphQL API (v4) or the REST timeline.
+Field names refer to the `PullRequest` object unless noted. The samples come from
+real replies captured on 2026-09-24.
+
+### 5.1 Draft
+
+`isDraft`. Drafts get a Draft chip and stay out of the self-review flow unless the
+owner enables "Include drafts".
+
+### 5.2 Copilot review
+
+Copilot code review appears as a `Bot` reviewer with login
+`copilot-pull-request-reviewer` in GraphQL and `Copilot` in REST. It appears in
+`reviewRequests` while a review is pending. It submits a `COMMENTED` review whose
+body carries the verdict:
+
+```
+<!-- ccr-overview-v2 -->
+
+## Copilot review overview
+
+### 🟡 Changes recommended
+
+The updated guidance contains inaccurate claims ...
+
+**Review effort:** Balanced
+**Findings:** 2
+```
+
+The older body format starts at the `### 🟡 ...` heading with no marker. Legacy
+bodies say "Copilot reviewed N files and generated no comments".
+
+| State | Rule |
+| --- | --- |
+| none | Copilot is not in `reviewRequests` and has no review. |
+| requested | Copilot is in `reviewRequests` and no `copilot_work_started` event follows the latest request. |
+| in progress | Copilot is in `reviewRequests` and the REST timeline has a `copilot_work_started` event after the latest `review_requested` for Copilot and after its latest review. |
+| red | Latest Copilot review heading has 🔴. Not yet seen in practice. |
+| yellow | `🟡 Changes recommended`. |
+| blue | `🔵 Needs a closer look`. |
+| green | `🟢 Approval recommended`. |
+
+`isStale` is true when the latest Copilot review's `commit.oid` is not the head.
+`findings` comes from the `**Findings:**` line, `None` maps to 0. The row tooltip
+shows both.
+
+Observed headings across 131 Copilot reviews: 52 yellow, 52 green, 27 blue, 0 red.
+
+### 5.3 Reviewer approval
+
+- Aggregate: `reviewDecision` (`APPROVED`, `CHANGES_REQUESTED`, `REVIEW_REQUIRED`,
+  or null when the repository requires no reviews). Null maps to `none`.
+- Per reviewer: `latestReviews` gives each reviewer's latest state. `reviewRequests`
+  gives pending requests. Copilot and the pull request author are excluded. A review
+  whose `commit.oid` is not the head is marked stale.
+
+The row shows the aggregate glyph. The tooltip lists each reviewer and state.
+
+### 5.4 CI
+
+Source: `commits(last: 1).nodes.commit.statusCheckRollup`. `state` gives the
+aggregate. `contexts` gives each `CheckRun` (`status` + `conclusion`) and
+`StatusContext` (`state`). `isRequired(pullRequestNumber:)` tells required from
+optional checks.
+
+| Marge state | Rule |
+| --- | --- |
+| none | No contexts. |
+| queued | At least one check is `QUEUED`, `WAITING`, `PENDING`, or `REQUESTED`, and none is `IN_PROGRESS`. |
+| in progress | At least one check is `IN_PROGRESS`. |
+| failed | Any conclusion other than `SUCCESS`, `NEUTRAL`, `SKIPPED`, or status context `ERROR` / `FAILURE`. |
+| passed | Every check completed with `SUCCESS`, `NEUTRAL`, or `SKIPPED`. |
+
+Decision: a failed optional check does not block self-review. `blocksMerge` is true
+when a required check failed. When the repository marks no check as required, any
+failure blocks. The row shows an optional failure in orange and a blocking one in red.
+
+### 5.5 Auto-merge
+
+`autoMergeRequest` is non-null when auto-merge is enabled. The row shows a bolt.
+
+### 5.6 Mergeability
+
+`mergeable` (`MERGEABLE`, `CONFLICTING`, `UNKNOWN`) and `mergeStateStatus`
+(`BEHIND`, `BLOCKED`, `CLEAN`, `DIRTY`, `DRAFT`, `HAS_HOOKS`, `UNKNOWN`,
+`UNSTABLE`). `CONFLICTING` blocks and shows a branch glyph. GitHub runs no
+`pull_request` workflows on a conflicting branch, so this is the first thing to fix.
+
+### 5.7 Unresolved threads
+
+`reviewThreads` filtered by `isResolved == false` and `isOutdated == false`. The
+count shows when non-zero and feeds the "resolved threads" gate.
+
+### 5.8 Stacks
+
+A pull request is in a stack when its `baseRefName` equals the `headRefName` of
+another open pull request in the same repository. `StackDetector` links them and
+computes a 1-based position from the bottom, the stack size, parent, and children.
+
+Decision:
+
+- **Official**: `gh stack` or Graphite. `gh stack submit` appends this footer to the
+  body, and Marge matches `github.com/github/gh-stack` or `GitHub Stacks CLI`:
+
+  ```html
+  <sub>Stack created with <a href="https://github.com/github/gh-stack">GitHub Stacks CLI</a> • <a href="https://gh.io/stacks-feedback">Give Feedback 💬</a></sub>
+  ```
+
+  Graphite footers link to `graphite.dev`. One marker on any member marks the whole
+  stack as official.
+- **Unofficial**: any chain found by base branch matching with no marker.
+
+Rows in a stack are indented by position and carry a stack glyph. The tooltip gives
+the kind and `position of size`.
+
+### 5.9 Agent-authored pull requests
+
+Decision: a pull request is agent-authored when any commit's author email contains
+the marker `+claude` (for example `bp+claude@onesilo.com`). Source:
+`commits(first: 100).nodes.commit.author.email`. The marker is editable in
+Settings. The row shows a chip glyph for agent-authored pull requests.
+
+### 5.10 Phase and self-review
+
+`Phase` is Marge's summary of one pull request. In increasing urgency:
+
+| Phase | Rule |
+| --- | --- |
+| draft | `isDraft` and drafts are not included. |
+| working | Checks queued or running, Copilot requested or reviewing or stale, or approval pending when required. |
+| merging | Every gate passes, the owner has reviewed the head, and auto-merge is on. |
+| ready to merge | Every gate passes and the owner has reviewed the head (or self-review does not apply). |
+| blocked | A required check failed, changes requested, conflicts, Copilot red or yellow, or unresolved threads. |
+| needs your review | Every gate passes and the owner has not reviewed the head commit. |
+
+Self-review gates, each a toggle in Settings:
+
+- Only agent-authored pull requests need my review (default on). Human-authored
+  pull requests go straight to "ready to merge" once the gates pass.
+- Wait for Copilot review (default on). Green and blue pass. Yellow and red block.
+  A stale verdict waits for the re-review. "none" passes, because the repository
+  does not use Copilot.
+- Wait for reviewer approval (default off).
+- Wait for all threads to be resolved (default on).
+- Include drafts (default off).
+
+The owner marks a pull request as self-reviewed from the row's context menu. Marge
+stores `owner/repo#number -> head SHA` in
+`~/Library/Application Support/Marge/reviewed-heads.json`. A new push produces a
+new head SHA, so the mark no longer applies. Marks for closed pull requests are
+pruned on refresh.
+
+## 6. User interface
+
+### 6.1 Menu bar icon
+
+- Glyph: the most urgent phase across all pull requests. Eye for needs-your-review,
+  warning triangle for blocked, checkmark for ready, merge arrows otherwise.
+- Badge: count of needs-your-review plus blocked. Hidden when zero.
+
+### 6.2 Pop-down menu
+
+`MenuBarExtra` with `.window` style, 460 points wide.
+
+- Header: app name, compact counts (needs-review, blocked, working), refresh button
+  or spinner.
+- Rows, sorted by phase (most urgent first), then repository, then number.
+- Row anatomy: stack indent and glyph, Draft chip, agent glyph, title, then a status
+  line with `owner/repo#number`, Copilot glyph, review glyph, CI glyph, auto-merge
+  bolt, conflict glyph, unresolved thread count, and the phase glyph at the trailing
+  edge. Every glyph has a tooltip with the full state.
+- Click opens the pull request in the browser. Context menu: Open on GitHub, Copy
+  URL, Mark as Self-Reviewed or Clear Self-Review Mark.
+- Footer: last refresh time, API rate limit remaining, error indicator, Settings…,
+  Quit.
+- Opening the menu refreshes when the last refresh is older than 10 seconds.
+
+### 6.3 Settings
+
+- Polling interval (30 to 900 seconds, default 60).
+- GitHub: search query, path to `gh`, agent email marker.
+- Self-review gates.
+- Later: webhook relay, notifications, favorite repositories.
+
+## 7. Data acquisition
+
+### 7.1 Authentication
+
+Decision: reuse the GitHub CLI token. Marge runs `gh auth token`. A bundled app has
+a minimal `PATH`, so Marge looks in `/opt/homebrew/bin`, `/usr/local/bin`,
+`/opt/local/bin`, `~/.local/share/mise/shims`, `~/.nix-profile/bin`, then asks the
+login shell with `zsh -lc "command -v gh"`. Settings accept an explicit path. The
+token stays in memory and is re-read after a 401. The token needs the `repo` scope
+(and `read:org` for organization repositories), which `gh auth login` grants.
+
+### 7.2 Polling design
+
+GraphQL is the primary API. Cost is the number of nodes requested divided by 100,
+so nested connections are expensive. Marge uses three tiers. Measured costs come
+from real replies.
+
+| Tier | When | Query | Measured cost |
+| --- | --- | --- | --- |
+| List | Every interval | `search` for up to 100 pull requests with scalar fields: number, title, `updatedAt`, `headRefOid`, `isDraft`, `reviewDecision`, `mergeable`, `mergeStateStatus`, `autoMergeRequest`, `statusCheckRollup.state`. | 1 point |
+| Detail | When a pull request's list fingerprint changed, or its cached detail is older than 5 minutes | One query with an alias per pull request (batches of 10): `reviewRequests`, `latestReviews`, `reviews`, `reviewThreads`, `statusCheckRollup.contexts` with `isRequired`, commit author emails, body. | 1 point per pull request |
+| Timeline | While Copilot is a requested reviewer | REST `issues/{n}/timeline` with `If-None-Match`. | 1 request, free on 304 |
+
+The fingerprint is `headRefOid | updatedAt | reviewDecision | mergeable |
+mergeStateStatus | autoMerge | rollupState | draft`. Check completion does not bump
+`updatedAt`, so `rollupState` is part of it. Thread resolution bumps nothing Marge
+sees, so the 5 minute detail age covers it.
+
+At 60 seconds with 5 open pull requests the steady state is about 1 point per
+minute plus about 5 points every 5 minutes. The footer shows `remaining/limit` and
+Marge backs off when `remaining` drops under 500 (planned).
+
+Planned cheap trigger: `GET /notifications` with `If-Modified-Since`. A 304 costs no
+rate limit (verified). GitHub asks for a 60 second `X-Poll-Interval`. New
+`ci_activity`, `review_requested`, and `state_change` reasons name the pull
+request, so Marge can refresh only that one.
+
+Planned: pause polling when the screen locks, refresh at once on unlock.
+
+### 7.3 Webhook
+
+A laptop cannot receive GitHub webhooks directly. GitHub must reach a public HTTPS
+URL, so Marge needs a relay. Options, with what to look into:
+
+1. **smee.io** (recommended first). A free relay run by GitHub for local
+   development. You create a channel URL at https://smee.io, set it as the webhook
+   URL on the repository or organization, and Marge subscribes to the channel with
+   Server-Sent Events. No extra process, no account. Trade-off: anyone with the
+   channel URL can read the payloads, so Marge uses events only as a refresh trigger
+   and never trusts the payload. Look into: whether your organization allows
+   webhooks to third-party hosts.
+2. **Cloudflare Tunnel** (`cloudflared`). A free tunnel from a public hostname you
+   own to a local port. Marge runs a small HTTP listener and verifies
+   `X-Hub-Signature-256` with the webhook secret. Trade-off: needs a Cloudflare
+   account, a domain, and a `cloudflared` process running. Payloads stay private.
+3. **Tailscale Funnel**. Same shape as Cloudflare Tunnel with a Tailscale account.
+   Trade-off: needs Tailscale on the Mac and Funnel enabled on the tailnet.
+4. **ngrok**. Same shape, free tier gives a random hostname that changes on restart,
+   so the webhook URL needs updating.
+
+For all options you need admin rights on the repository or organization to add a
+webhook. Events of interest: `pull_request`, `pull_request_review`,
+`pull_request_review_thread`, `check_run`, `check_suite`, `status`, `workflow_run`.
+
+The notifications trigger in 7.2 gives most of the benefit without any of this
+setup, so Marge implements it first.
+
+## 8. Notifications (later)
+
+macOS `UNUserNotificationCenter`. Requires the bundled app with a bundle identifier,
+which `make app` produces.
+
+Events: needs your review, merged, merge failed (auto-merge disabled by GitHub, or
+CI failed after approval), became mergeable, Copilot finished. Each has a toggle.
+Clicking a notification opens the pull request.
+
+## 9. Architecture
+
+- `MargeCore` (library, no UI): models, `Phase`, `Rollup`, `StackDetector`,
+  `StackMarkers`, `SelfReviewPolicy`, `ReviewedHeadsStore`, and the `GitHub` folder:
+  `TokenProvider`, `GitHubAPI` (GraphQL + REST with ETag cache), `GraphQL` (queries
+  and reply structs), `CopilotOverview` (verdict parser), `Timeline`
+  (`copilot_work_started`), `PullRequestAssembler` (replies to model), and
+  `GitHubPullRequestSource` (the tiers). All types are `Sendable`. Every rule has a
+  unit test, with fixtures captured from real replies.
+- `Marge` (executable): SwiftUI `MenuBarExtra`, `AppModel` (`@Observable`,
+  `@MainActor`), settings, styles, and `Dump` for `Marge --dump`.
+- Persistence: `UserDefaults` for settings, a JSON file for self-review marks.
+- Build: SwiftPM plus a Makefile that assembles the `.app` bundle. Xcode can open
+  the package directly. No code signing for now; `make app` ad-hoc signs.
+- Platform: macOS 15 or later, Swift 6 language mode.
+
+## 10. Milestones
+
+1. **M0 Skeleton** (done): package, models, rules, tests, sample-data UI, docs.
+2. **M1 Live data** (done): `gh` token, list, detail, and timeline tiers, rate-limit
+   display, `--dump`, refresh on menu open, persisted self-review marks.
+3. **M2 Polish**: rate-limit backoff, pause on screen lock, stack grouping in the
+   menu, per-check tooltip, error recovery UX.
+4. **M3 Fast triggers**: notifications endpoint polling. A webhook relay is deferred.
+5. **M4 Notifications**: macOS notifications for the events in section 8.
+6. **M5 Favorites**: opt-in repository filter.
+7. **M6 Row actions** (if wanted): context-menu actions that write to GitHub, such as
+   enable auto-merge, mark ready for review, or re-request a Copilot review.
+
+## 11. Decisions from the first review
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Copilot colors | The emoji in Copilot's `###` heading. See 5.2. |
+| 2 | Copilot in progress | The `copilot_work_started` timeline event. See 5.2. |
+| 3 | Scope | All open pull requests authored by me. Favorites later. |
+| 4 | Auth | `gh auth token`. |
+| 5 | Webhook relay | Skipped for now. The notifications trigger in 7.2 comes first. 7.3 stays as reference. |
+| 6 | Official stacks | `gh stack` or Graphite footer. Unofficial = base-branch chain. |
+| 7 | Agent detection | Commit author email contains `+claude`. |
+| 8 | Project format | SwiftPM plus Makefile. |
+| 9 | Optional checks | A failed optional check does not block. |
+| 10 | Polling | 60 seconds, plus refresh when the menu opens. |
+| 11 | Row actions | Read-only for now. Write actions are M6 if wanted. |
+| 12 | Badge | Needs-your-review plus blocked. |
+| 13 | Platform | macOS 15, `com.brianpartridge.Marge`, no signing. |
+
+## 12. Open questions
+
+1. Copilot 🔴: none of the 131 captured reviews has a red heading. The parser
+   matches any `###` heading with 🔴. Confirm the heading text if you see one.
+
+Decided 2026-09-24: yellow blocks self-review. The webhook relay is skipped for now.

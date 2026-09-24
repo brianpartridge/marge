@@ -1,0 +1,169 @@
+import Foundation
+import Testing
+
+@testable import MargeCore
+
+private func pr(
+    number: Int = 1,
+    isDraft: Bool = false,
+    copilot: CopilotStatus = CopilotStatus(state: .green),
+    reviewDecision: ReviewDecision = .none,
+    checks: CheckSummary = CheckSummary(state: .passed, total: 1, passed: 1),
+    autoMerge: Bool = false,
+    mergeability: Mergeability = .mergeable,
+    unresolvedThreads: Int = 0,
+    agent: Bool = true
+) -> PullRequest {
+    PullRequest(
+        id: PullRequestID(owner: "o", repository: "r", number: number),
+        title: "PR \(number)",
+        url: URL(string: "https://github.com/o/r/pull/\(number)")!,
+        author: "me",
+        isDraft: isDraft,
+        headRef: "branch-\(number)",
+        headSHA: "sha-\(number)",
+        copilot: copilot,
+        reviewDecision: reviewDecision,
+        checks: checks,
+        autoMergeEnabled: autoMerge,
+        mergeability: mergeability,
+        unresolvedThreads: unresolvedThreads,
+        isAgentAuthored: agent
+    )
+}
+
+private func failed(required: Bool, hasRequired: Bool) -> CheckSummary {
+    CheckSummary(
+        state: .failed,
+        total: 2,
+        passed: 1,
+        failed: 1,
+        requiredFailed: required ? 1 : 0,
+        hasRequired: hasRequired,
+        failedNames: ["lint"]
+    )
+}
+
+@Suite("Phase")
+struct PhaseTests {
+    @Test func draftsAreDraft() {
+        #expect(Phase.of(pr(isDraft: true)) == .draft)
+    }
+
+    @Test func draftsCanBeIncluded() {
+        let policy = SelfReviewPolicy(includeDrafts: true)
+        #expect(Phase.of(pr(isDraft: true), policy: policy) == .needsSelfReview)
+    }
+
+    @Test func requiredCheckFailureBlocks() {
+        #expect(Phase.of(pr(checks: failed(required: true, hasRequired: true))) == .blocked)
+    }
+
+    @Test func optionalCheckFailureDoesNotBlock() {
+        #expect(Phase.of(pr(checks: failed(required: false, hasRequired: true))) == .needsSelfReview)
+    }
+
+    @Test func anyFailureBlocksWhenNothingIsRequired() {
+        #expect(Phase.of(pr(checks: failed(required: false, hasRequired: false))) == .blocked)
+    }
+
+    @Test func changesRequestedBlocks() {
+        #expect(Phase.of(pr(reviewDecision: .changesRequested)) == .blocked)
+    }
+
+    @Test func conflictsBlock() {
+        #expect(Phase.of(pr(mergeability: .conflicting)) == .blocked)
+    }
+
+    @Test func copilotRedBlocks() {
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: .red))) == .blocked)
+    }
+
+    @Test func copilotYellowBlocksByDefault() {
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: .yellow, findings: 2))) == .blocked)
+        let relaxed = SelfReviewPolicy(copilotPassingVerdicts: [.green, .blue, .yellow])
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: .yellow)), policy: relaxed) == .needsSelfReview)
+    }
+
+    @Test func copilotBluePasses() {
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: .blue))) == .needsSelfReview)
+    }
+
+    @Test func copilotNotRequestedPasses() {
+        #expect(Phase.of(pr(copilot: .none)) == .needsSelfReview)
+    }
+
+    @Test func staleCopilotReviewIsWorking() {
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: .green, isStale: true))) == .working)
+    }
+
+    @Test func unresolvedThreadsBlock() {
+        #expect(Phase.of(pr(unresolvedThreads: 1)) == .blocked)
+        let relaxed = SelfReviewPolicy(requireResolvedThreads: false)
+        #expect(Phase.of(pr(unresolvedThreads: 1), policy: relaxed) == .needsSelfReview)
+    }
+
+    @Test(arguments: [CIState.queued, .inProgress])
+    func pendingChecksAreWorking(state: CIState) {
+        #expect(Phase.of(pr(checks: CheckSummary(state: state, total: 1, pending: 1))) == .working)
+    }
+
+    @Test(arguments: [CopilotReviewState.requested, .inProgress])
+    func pendingCopilotIsWorking(state: CopilotReviewState) {
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: state))) == .working)
+        let relaxed = SelfReviewPolicy(requireCopilot: false)
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: state)), policy: relaxed) == .needsSelfReview)
+    }
+
+    @Test func approvalGateWaitsForApproval() {
+        let strict = SelfReviewPolicy(requireApproval: true)
+        #expect(Phase.of(pr(reviewDecision: .reviewRequired), policy: strict) == .working)
+        #expect(Phase.of(pr(reviewDecision: .approved), policy: strict) == .needsSelfReview)
+    }
+
+    @Test func reviewedHeadIsReadyToMerge() {
+        #expect(Phase.of(pr(), reviewedHeads: ["sha-1"]) == .readyToMerge)
+    }
+
+    @Test func reviewedHeadWithAutoMergeIsMerging() {
+        #expect(Phase.of(pr(autoMerge: true), reviewedHeads: ["sha-1"]) == .merging)
+    }
+
+    @Test func newHeadNeedsReviewAgain() {
+        #expect(Phase.of(pr(), reviewedHeads: ["old-sha"]) == .needsSelfReview)
+    }
+
+    @Test func humanAuthoredSkipsSelfReviewWhenAgentOnly() {
+        #expect(Phase.of(pr(agent: false)) == .readyToMerge)
+        let everyone = SelfReviewPolicy(agentOnly: false)
+        #expect(Phase.of(pr(agent: false), policy: everyone) == .needsSelfReview)
+    }
+
+    @Test func needsSelfReviewOutranksBlocked() {
+        #expect(Phase.needsSelfReview > Phase.blocked)
+        #expect(Phase.blocked > Phase.working)
+        #expect(Phase.working > Phase.draft)
+    }
+}
+
+@Suite("Rollup")
+struct RollupTests {
+    @Test func emptyRollupHasNoHeadline() {
+        let rollup = Rollup(phases: [])
+        #expect(rollup.total == 0)
+        #expect(rollup.headline == nil)
+        #expect(rollup.badge == nil)
+    }
+
+    @Test func headlineIsMostUrgentPhase() {
+        let rollup = Rollup(phases: [.draft, .working, .blocked, .working])
+        #expect(rollup.headline == .blocked)
+        #expect(rollup.count(.working) == 2)
+    }
+
+    @Test func badgeCountsWorkForOwner() {
+        let rollup = Rollup(phases: [.needsSelfReview, .blocked, .working, .readyToMerge])
+        #expect(rollup.needsOwner == 2)
+        #expect(rollup.badge == "2")
+    }
+}

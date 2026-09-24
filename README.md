@@ -1,0 +1,116 @@
+# Marge
+
+Marge is a macOS menu bar app that watches your GitHub pull requests and tells you
+when one needs you. It is built for a workflow where an agent opens a pull request,
+watches CI, and answers review feedback, and you only look at the code once every
+other gate has passed.
+
+**Status: alpha.** The product spec is in [docs/SPEC.md](docs/SPEC.md). The app
+reads live data from GitHub through the `gh` CLI token.
+
+## What it shows
+
+Each open pull request gets one row in the pop-down menu with:
+
+| Column | States |
+| --- | --- |
+| Draft | draft, ready |
+| Copilot review | none, requested, in progress, 🔴, 🟡 changes recommended, 🔵 needs a closer look, 🟢 approval recommended |
+| Reviewer approval | none, review required, changes requested, approved |
+| CI | none, queued, in progress, failed, passed |
+| Auto-merge | on, off |
+| Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches) |
+| Agent | chip glyph when a commit author email contains `+claude` |
+| Phase | draft, working, blocked, needs your review, ready to merge, merging |
+
+The menu bar icon rolls this up: the glyph shows the most urgent phase across all
+pull requests and the badge counts the ones that need you.
+
+## Self-review
+
+Marge computes a **needs your review** phase for an agent-authored pull request
+when every other gate passes: required checks are green, Copilot's verdict is green
+or blue for the head commit, every thread is resolved, nobody has requested changes,
+and the branch has no conflicts. Each gate is configurable in Settings. When you mark
+a pull request as self-reviewed, Marge remembers the head commit in
+`~/Library/Application Support/Marge/reviewed-heads.json`. A new push clears the mark.
+
+## Requirements
+
+- macOS 15 or later.
+- Xcode 26 or a Swift 6 toolchain.
+- The GitHub CLI, logged in: `brew install gh && gh auth login`. Marge reads the
+  token with `gh auth token`. The token needs the `repo` scope.
+- `swiftlint` for linting (`brew install swiftlint`). `swift-format` ships with Xcode.
+
+## Build and run
+
+```bash
+make run
+```
+
+This builds the debug binary with SwiftPM, assembles `build/Marge.app` with
+`Resources/Info.plist`, ad-hoc signs it, and opens it. The app has no Dock icon.
+Look for the merge glyph in the menu bar.
+
+Other targets:
+
+```bash
+make build     # swift build
+make test      # swift test
+make lint      # swift-format lint + swiftlint
+make format    # swift-format --in-place
+make release   # optimized build
+make app       # assemble build/Marge.app without launching
+```
+
+You can also open `Package.swift` in Xcode and run the `Marge` scheme.
+
+To check the GitHub client without the UI, dump one snapshot as text:
+
+```bash
+swift run Marge --dump
+```
+
+To run the UI with sample data instead of GitHub:
+
+```bash
+MARGE_SAMPLE=1 swift run Marge
+```
+
+## Configuration
+
+Open **Settings…** from the menu.
+
+- **Polling interval.** 30 to 900 seconds. Default 60. Opening the menu also
+  refreshes when the last refresh is older than 10 seconds. Marge uses a one-point
+  list query every interval and fetches details only for pull requests that
+  changed, so a 60 second interval costs about one rate-limit point per minute.
+  The footer shows the remaining budget.
+- **GitHub.** The search query (default `is:pr is:open author:@me archived:false`),
+  an optional path to `gh`, and the agent commit email marker (default `+claude`).
+- **Self-review gates.** Toggle which conditions must pass before a pull request
+  counts as needing your review, and whether only agent-authored pull requests
+  enter that flow.
+
+## Project layout
+
+```
+Sources/MargeCore         Models, status rules, stack detection (no UI)
+Sources/MargeCore/GitHub  Token provider, HTTP layer, GraphQL queries, Copilot parser, assembler
+Sources/Marge             SwiftUI app: menu bar label, pop-down menu, settings, --dump
+Tests/MargeCoreTests      Swift Testing suites with fixtures captured from real replies
+Resources/Info.plist      Bundle manifest for make app
+docs/SPEC.md              Product spec, decisions, and open questions
+```
+
+## Roadmap
+
+1. Rate-limit backoff, pause on screen lock, stack grouping in the menu.
+2. Cheap change trigger through the GitHub notifications endpoint, then a webhook relay.
+3. Notifications for merge success, merge failure, and needs-your-review.
+4. Favorite repositories as an opt-in filter.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
