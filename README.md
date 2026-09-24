@@ -86,9 +86,10 @@ swift run Marge --snapshot menu.png
 ```
 
 Debug environment variables: `MARGE_DEBUG=1` prints panel geometry, `MARGE_DELAY=6`
-delays sample data by six seconds, and `MARGE_AUTO_OPEN=1` opens the menu one second
-after launch. Together they reproduce the case where the menu opens before data
-arrives.
+delays sample data by six seconds, `MARGE_AUTO_OPEN=1` opens the menu one second
+after launch, and `MARGE_TOOLTIP=Copilot` forces the first tooltip whose text starts
+with that prefix, so `--snapshot` can render it. Together they reproduce the case
+where the menu opens before data arrives.
 
 ## Configuration
 
