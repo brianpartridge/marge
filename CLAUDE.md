@@ -11,6 +11,8 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - `make format` rewrites sources with swift-format.
 - `make app` assembles `build/Marge.app` and ad-hoc signs it.
 - `make run` builds the bundle and launches it.
+- `swift run Marge --dump` prints one live snapshot. `swift run Marge --snapshot out.png` renders the menu.
+- `MARGE_DEBUG=1 MARGE_DELAY=6 MARGE_AUTO_OPEN=1 .build/debug/Marge` logs the panel frame while data arrives late.
 
 ## Layout
 
@@ -24,4 +26,6 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - Swift 6 language mode with strict concurrency. Keep `MargeCore` types `Sendable`.
 - Put all GitHub-specific parsing in `MargeCore`. Views only render model state.
 - Add a unit test for every status rule. The rules are the product.
+- The menu bar window takes the content's ideal height and does not grow for a flexible
+  scroll view. Give the list an explicit measured height (see `MenuView`).
 - Commit as `Brian Partridge <brianpartridge@gmail.com>` (set in the local git config).

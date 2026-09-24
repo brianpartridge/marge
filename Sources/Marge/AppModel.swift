@@ -24,6 +24,17 @@ enum SettingsKey {
     static let menuOpenRefreshThreshold: TimeInterval = 10
 }
 
+/// Delays another source. Used to test the menu before data arrives.
+struct DelayedPullRequestSource: PullRequestSource {
+    let delay: Duration
+    let wrapped: any PullRequestSource
+
+    func fetchSnapshot() async throws -> Snapshot {
+        try await Task.sleep(for: delay)
+        return try await wrapped.fetchSnapshot()
+    }
+}
+
 /// Owns the pull request snapshot, the polling loop, and the owner's self-review marks.
 @MainActor
 @Observable
@@ -39,11 +50,13 @@ final class AppModel {
     private let store: ReviewedHeadsStore
     private var pollTask: Task<Void, Never>?
 
-    init(source: (any PullRequestSource)? = nil, store: ReviewedHeadsStore = .default()) {
+    init(source: (any PullRequestSource)? = nil, store: ReviewedHeadsStore = .default(), autoStart: Bool = true) {
         self.store = store
         self.source = source ?? Self.makeSource()
         self.reviewedHeads = store.load()
-        startPolling()
+        if autoStart {
+            startPolling()
+        }
     }
 
     /// Builds the GitHub source from settings, or the sample source with `MARGE_SAMPLE=1`.
@@ -53,6 +66,10 @@ final class AppModel {
             || CommandLine.arguments.contains("--sample")
         if wantsSample {
             return SamplePullRequestSource()
+        }
+        if let delay = ProcessInfo.processInfo.environment["MARGE_DELAY"].flatMap(Double.init), delay > 0 {
+            // Debug aid: open the menu before data arrives.
+            return DelayedPullRequestSource(delay: .seconds(delay), wrapped: SamplePullRequestSource())
         }
         let defaults = UserDefaults.standard
         let ghPath = defaults.string(forKey: SettingsKey.ghPath).flatMap { $0.isEmpty ? nil : $0 }

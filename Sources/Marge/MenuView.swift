@@ -6,6 +6,10 @@ import SwiftUI
 struct MenuView: View {
     let model: AppModel
 
+    /// Measured height of the row list. Starts at one row so the window is never zero-height.
+    @State private var listHeight: CGFloat = 44
+    @State private var window: NSWindow?
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
@@ -15,7 +19,28 @@ struct MenuView: View {
             footer
         }
         .frame(width: 460)
+        .background(
+            WindowReader { window in
+                self.window = window
+                describe("window attached")
+            }
+        )
         .onAppear(perform: model.refreshIfStale)
+        .onChange(of: listHeight) {
+            describe("list height \(listHeight)")
+        }
+    }
+
+    private func describe(_ event: String) {
+        guard MenuDebug.enabled else { return }
+        guard let window else {
+            MenuDebug.log("\(event): no window")
+            return
+        }
+        let content = window.contentView
+        let typeName = content.map { String(describing: type(of: $0)) } ?? "nil"
+        let fitting = content?.fittingSize ?? .zero
+        MenuDebug.log("\(event): frame=\(window.frame) content=\(typeName) fitting=\(fitting)")
     }
 
     private var header: some View {
@@ -56,8 +81,11 @@ struct MenuView: View {
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.vertical, 24)
         } else {
+            // The menu bar window takes the view's ideal size. A scroll view has no
+            // ideal height of its own, so measure the list and ask for exactly that,
+            // capped so a long list scrolls.
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
                     ForEach(model.sortedPullRequests) { pr in
                         PullRequestRow(
                             pr: pr,
@@ -69,10 +97,17 @@ struct MenuView: View {
                         Divider().padding(.leading, 12)
                     }
                 }
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height
+                } action: { height in
+                    listHeight = height
+                }
             }
-            .frame(maxHeight: 520)
+            .frame(height: min(listHeight, Self.maxListHeight))
         }
     }
+
+    private static let maxListHeight: CGFloat = 520
 
     private var footer: some View {
         HStack(spacing: 10) {

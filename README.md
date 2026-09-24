@@ -78,6 +78,18 @@ To run the UI with sample data instead of GitHub:
 MARGE_SAMPLE=1 swift run Marge
 ```
 
+To render the menu with sample data to a PNG, sized the way the menu window sizes
+itself:
+
+```bash
+swift run Marge --snapshot menu.png
+```
+
+Debug environment variables: `MARGE_DEBUG=1` prints panel geometry, `MARGE_DELAY=6`
+delays sample data by six seconds, and `MARGE_AUTO_OPEN=1` opens the menu one second
+after launch. Together they reproduce the case where the menu opens before data
+arrives.
+
 ## Configuration
 
 Open **Settings…** from the menu.
