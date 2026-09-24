@@ -20,6 +20,10 @@ enum MenuDebug {
     /// `MARGE_DEBUG=1` prints panel geometry to stdout.
     static let enabled = ProcessInfo.processInfo.environment["MARGE_DEBUG"] == "1"
 
+    /// `MARGE_TOOLTIP=<prefix>` shows the first tooltip whose text starts with the prefix.
+    /// Used by `--snapshot` to render a tooltip without a pointer.
+    static let forcedTooltip = ProcessInfo.processInfo.environment["MARGE_TOOLTIP"]
+
     static func log(_ message: @autoclosure () -> String) {
         if enabled {
             print("Marge: \(message())")

@@ -19,6 +19,7 @@ struct MenuView: View {
             footer
         }
         .frame(width: 460)
+        .tooltipHost()
         .background(
             WindowReader { window in
                 self.window = window
@@ -49,18 +50,6 @@ struct MenuView: View {
                 .font(.headline)
             Spacer()
             RollupSummary(rollup: model.rollup)
-            if model.isRefreshing {
-                ProgressView()
-                    .controlSize(.small)
-            } else {
-                Button {
-                    Task { await model.refresh() }
-                } label: {
-                    Image(systemName: "arrow.clockwise")
-                }
-                .buttonStyle(.borderless)
-                .help("Refresh now")
-            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -111,17 +100,18 @@ struct MenuView: View {
 
     private var footer: some View {
         HStack(spacing: 10) {
+            refreshControl
             if let lastRefresh = model.lastRefresh {
                 Text("Updated \(lastRefresh, style: .relative) ago")
             }
             if let rateLimit = model.rateLimit {
                 Text("API \(rateLimit.remaining)/\(rateLimit.limit)")
-                    .help("GitHub rate limit resets \(rateLimit.resetAt, style: .relative) from now")
+                    .tooltip(rateLimitHelp(rateLimit))
             }
             if let error = model.lastError, !model.pullRequests.isEmpty {
                 Image(systemName: "exclamationmark.circle")
                     .foregroundStyle(.red)
-                    .help(error)
+                    .tooltip(error)
             }
             Spacer()
             SettingsLink {
@@ -137,6 +127,33 @@ struct MenuView: View {
         .foregroundStyle(.secondary)
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
+    }
+}
+
+extension MenuView {
+    @ViewBuilder
+    fileprivate var refreshControl: some View {
+        if model.isRefreshing {
+            ProgressView()
+                .controlSize(.mini)
+                .frame(width: 16, height: 16)
+        } else {
+            Button {
+                Task { await model.refresh() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .frame(width: 16, height: 16)
+            }
+            .buttonStyle(.borderless)
+            .tooltip("Refresh now")
+        }
+    }
+
+    fileprivate func rateLimitHelp(_ rateLimit: RateLimit) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .full
+        let reset = formatter.localizedString(for: rateLimit.resetAt, relativeTo: .now)
+        return "GitHub API budget: \(rateLimit.remaining) of \(rateLimit.limit) points left, resets \(reset)"
     }
 }
 
@@ -159,7 +176,7 @@ struct RollupSummary: View {
         if value > 0 {
             Label(String(value), systemImage: phase.symbolName)
                 .foregroundStyle(phase.tint)
-                .help(phase.title)
+                .tooltip("\(value) \(phase.title.lowercased())")
         }
     }
 }

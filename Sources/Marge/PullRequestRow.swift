@@ -20,7 +20,7 @@ struct PullRequestRow: View {
             Spacer(minLength: 0)
             Image(systemName: phase.symbolName)
                 .foregroundStyle(phase.tint)
-                .help(phase.title)
+                .tooltip("Phase: \(phase.title)")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -48,7 +48,7 @@ struct PullRequestRow: View {
                 Color.clear.frame(width: CGFloat(stack.position - 1) * 10)
                 Image(systemName: stack.kind == .official ? "square.stack.3d.up.fill" : "square.stack.3d.up")
                     .foregroundStyle(.secondary)
-                    .help(stackHelp(stack))
+                    .tooltip(stackHelp(stack))
             }
         }
     }
@@ -62,11 +62,12 @@ struct PullRequestRow: View {
         HStack(spacing: 6) {
             if pr.isDraft {
                 Chip(text: "Draft")
+                    .tooltip("Draft pull request")
             }
             if pr.isAgentAuthored {
                 Image(systemName: "cpu")
                     .foregroundStyle(.secondary)
-                    .help("Agent-authored")
+                    .tooltip("Agent-authored: a commit email contains the agent marker")
             }
             Text(pr.title)
                 .lineLimit(1)
@@ -78,6 +79,7 @@ struct PullRequestRow: View {
         HStack(spacing: 10) {
             Text(pr.id.description)
                 .foregroundStyle(.secondary)
+                .tooltip("\(pr.headRef) into \(pr.baseRef)")
             StatusBadge(symbol: pr.copilot.state.symbolName, tint: pr.copilot.state.tint, help: copilotHelp)
             StatusBadge(symbol: pr.reviewDecision.symbolName, tint: pr.reviewDecision.tint, help: reviewHelp)
             StatusBadge(symbol: pr.checks.state.symbolName, tint: checksTint, help: checksHelp)
@@ -106,7 +108,7 @@ struct PullRequestRow: View {
     }
 
     private var reviewHelp: String {
-        var lines = ["Review: \(pr.reviewDecision.title)"]
+        var lines = ["Reviews: \(pr.reviewDecision.title)"]
         for reviewer in pr.reviewers {
             lines.append("\(reviewer.login): \(reviewer.state.rawValue)\(reviewer.isStale ? " (stale)" : "")")
         }
@@ -159,6 +161,6 @@ struct StatusBadge: View {
     var body: some View {
         Image(systemName: symbol)
             .foregroundStyle(tint)
-            .help(help)
+            .tooltip(help)
     }
 }
