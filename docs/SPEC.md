@@ -49,8 +49,8 @@ real replies captured on 2026-09-24.
 
 ### 5.1 Draft
 
-`isDraft`. Drafts get a Draft chip and stay out of the self-review flow unless the
-owner enables "Include drafts".
+`isDraft`. Drafts stay out of the self-review flow unless the owner enables "Include
+drafts". A draft row carries no marker: it shows no phase glyph and sorts last.
 
 ### 5.2 Copilot review
 
@@ -210,7 +210,7 @@ pruned on refresh.
 - Header: app name, compact counts (needs-review, blocked, working), refresh button
   or spinner.
 - Rows, sorted by phase (most urgent first), then repository, then number.
-- Row anatomy: stack indent and glyph, Draft chip, agent glyph, title, then a status
+- Row anatomy: stack indent and glyph, agent glyph, title, then a status
   line with `owner/repo#number`, Copilot glyph, review glyph, CI glyph, auto-merge
   bolt, conflict glyph, unresolved thread count, and the phase glyph at the trailing
   edge. Every glyph has a tooltip with the full state.
@@ -317,6 +317,8 @@ Clicking a notification opens the pull request.
 - Persistence: `UserDefaults` for settings, a JSON file for self-review marks.
 - Build: SwiftPM plus a Makefile that assembles the `.app` bundle. Xcode can open
   the package directly. No code signing for now; `make app` ad-hoc signs.
+- CI: the GitHub Actions workflow is manual-only (`workflow_dispatch`) until further
+  notice, to avoid macOS runner charges on the private repository.
 - Platform: macOS 15 or later, Swift 6 language mode.
 
 ## 10. Milestones

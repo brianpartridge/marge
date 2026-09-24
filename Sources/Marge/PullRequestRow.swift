@@ -18,9 +18,11 @@ struct PullRequestRow: View {
                 statusLine
             }
             Spacer(minLength: 0)
-            Image(systemName: phase.symbolName)
-                .foregroundStyle(phase.tint)
-                .tooltip("Phase: \(phase.title)")
+            if phase != .draft {
+                Image(systemName: phase.symbolName)
+                    .foregroundStyle(phase.tint)
+                    .tooltip("Phase: \(phase.title)")
+            }
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
@@ -60,10 +62,6 @@ struct PullRequestRow: View {
 
     private var titleLine: some View {
         HStack(spacing: 6) {
-            if pr.isDraft {
-                Chip(text: "Draft")
-                    .tooltip("Draft pull request")
-            }
             if pr.isAgentAuthored {
                 Image(systemName: "cpu")
                     .foregroundStyle(.secondary)
@@ -136,19 +134,6 @@ struct PullRequestRow: View {
 
     private func open() {
         NSWorkspace.shared.open(pr.url)
-    }
-}
-
-/// A small capsule label.
-struct Chip: View {
-    let text: String
-
-    var body: some View {
-        Text(text)
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 4)
-            .padding(.vertical, 1)
-            .background(.quaternary, in: Capsule())
     }
 }
 

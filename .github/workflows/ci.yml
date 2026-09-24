@@ -1,9 +1,12 @@
 name: CI
 
+# CI is off until further notice to avoid macOS runner charges on a private repo.
+# Run it by hand from the Actions tab, or restore the push and pull_request triggers:
+#   push:
+#     branches: [main]
+#   pull_request:
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

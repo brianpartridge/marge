@@ -14,14 +14,13 @@ Each open pull request gets one row in the pop-down menu with:
 
 | Column | States |
 | --- | --- |
-| Draft | draft, ready |
 | Copilot review | none, requested, in progress, 🔴, 🟡 changes recommended, 🔵 needs a closer look, 🟢 approval recommended |
 | Reviewer approval | none, review required, changes requested, approved |
 | CI | none, queued, in progress, failed, passed |
 | Auto-merge | on, off |
 | Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches) |
 | Agent | chip glyph when a commit author email contains `+claude` |
-| Phase | draft, working, blocked, needs your review, ready to merge, merging |
+| Phase | working, blocked, needs your review, ready to merge, merging. Drafts show no phase glyph and sort last. |
 
 The menu bar icon rolls this up: the glyph shows the most urgent phase across all
 pull requests and the badge counts the ones that need you.
