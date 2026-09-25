@@ -12,6 +12,7 @@ enum SettingsKey {
     static let requireResolvedThreads = "policy.requireResolvedThreads"
     static let includeDrafts = "policy.includeDrafts"
     static let agentOnly = "policy.agentOnly"
+    static let detached = "window.detached"
 
     static let defaultPollIntervalSeconds = 60
     static let minimumPollIntervalSeconds = 30
@@ -45,12 +46,15 @@ final class AppModel {
     private(set) var rateLimit: RateLimit?
     private(set) var isRefreshing = false
     private(set) var lastError: String?
+    /// True while the floating panel is open.
+    private(set) var isDetached = false
 
     private var source: any PullRequestSource
     private let store: ReviewedHeadsStore
     /// When set, the index is fixed and never reloaded from disk. Used with sample data.
     private let fixedSessionIndex: ClaudeSessionIndex?
     private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private let floatingPanel = FloatingPanelController()
 
     init(
         source: (any PullRequestSource)? = nil,
@@ -65,7 +69,32 @@ final class AppModel {
         self.reviewedHeads = store.load()
         if autoStart {
             startPolling()
+            let reopen =
+                UserDefaults.standard.bool(forKey: SettingsKey.detached)
+                || ProcessInfo.processInfo.environment["MARGE_AUTO_DETACH"] == "1"
+            if reopen {
+                // Reopen the floating panel once the app has finished launching.
+                DispatchQueue.main.async { [weak self] in self?.detach() }
+            }
         }
+    }
+
+    // MARK: - Floating panel
+
+    /// Opens the floating panel with the same content as the menu.
+    func detach() {
+        floatingPanel.onClose = { [weak self] in
+            self?.isDetached = false
+            UserDefaults.standard.set(false, forKey: SettingsKey.detached)
+        }
+        floatingPanel.show(MenuView(model: self, isDetached: true))
+        isDetached = true
+        UserDefaults.standard.set(true, forKey: SettingsKey.detached)
+    }
+
+    /// Closes the floating panel. The menu bar item keeps working.
+    func attach() {
+        floatingPanel.close()
     }
 
     static var wantsSample: Bool {

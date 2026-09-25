@@ -5,6 +5,8 @@ import SwiftUI
 /// The pop-down content under the menu bar item.
 struct MenuView: View {
     let model: AppModel
+    /// True inside the floating panel, false inside the menu bar pop-down.
+    var isDetached = false
 
     /// Measured height of the row list. Starts at one row so the window is never zero-height.
     @State private var listHeight: CGFloat = 44
@@ -29,6 +31,27 @@ struct MenuView: View {
         .onAppear(perform: model.refreshIfStale)
         .onChange(of: listHeight) {
             describe("list height \(listHeight)")
+            fitDetachedWindow()
+        }
+        .onChange(of: model.pullRequests.isEmpty) {
+            fitDetachedWindow()
+        }
+    }
+
+    /// The floating panel follows its content height. The menu bar window does this itself.
+    private func fitDetachedWindow() {
+        guard isDetached, let window else { return }
+        DispatchQueue.main.async {
+            guard let content = window.contentView else { return }
+            FloatingPanelController.fit(window: window, to: content.fittingSize)
+        }
+    }
+
+    /// Opens the floating panel and closes the pop-down it was opened from.
+    private func detach() {
+        model.detach()
+        if !isDetached, let window, window.isVisible {
+            AppDelegate.openStatusItemMenu()
         }
     }
 
@@ -51,7 +74,9 @@ struct MenuView: View {
             Spacer()
             RollupSummary(rollup: model.rollup)
         }
-        .padding(.horizontal, 12)
+        // In the panel, leave room for the close button at the top left.
+        .padding(.leading, isDetached ? 28 : 12)
+        .padding(.trailing, 12)
         .padding(.vertical, 8)
     }
 
@@ -124,6 +149,21 @@ struct MenuView: View {
                     .tooltip(error)
             }
             Spacer()
+            if isDetached {
+                Button {
+                    model.attach()
+                } label: {
+                    Image(systemName: "menubar.rectangle")
+                }
+                .buttonStyle(.borderless)
+                .tooltip("Attach back to the menu bar")
+            } else {
+                Button(action: detach) {
+                    Image(systemName: "macwindow")
+                }
+                .buttonStyle(.borderless)
+                .tooltip(model.isDetached ? "Show the floating window" : "Detach into a floating window")
+            }
             SettingsLink {
                 Text("Settings…")
             }

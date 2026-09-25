@@ -28,6 +28,11 @@ The list has three sections:
 - **Waiting for others.** The same gates pass, but a reviewer has not approved yet.
 - **WIP.** Copilot, CI, or the agent are still iterating. Drafts sit here.
 
+The window button in the footer detaches the list into a floating panel. The panel
+stays above other windows, follows you across Spaces, moves by dragging, and
+remembers its position. Close it, or use its footer button, to go back to the menu
+bar only.
+
 A grey chip at the start of a row's status line means a Claude desktop session
 worked on that pull request. Click it to open the session in the Claude app. When several sessions
 match, the context menu lists them all. Marge reads the app's session files under
@@ -98,9 +103,11 @@ swift run Marge --snapshot menu.png
 
 Debug environment variables: `MARGE_DEBUG=1` prints panel geometry, `MARGE_DELAY=6`
 delays sample data by six seconds, `MARGE_AUTO_OPEN=1` opens the menu one second
-after launch, and `MARGE_TOOLTIP=Copilot` forces the first tooltip whose text starts
-with that prefix, so `--snapshot` can render it. Together they reproduce the case
-where the menu opens before data arrives.
+after launch, `MARGE_AUTO_DETACH=1` opens the floating panel at launch,
+`MARGE_PANEL_SNAPSHOT=out.png` writes the floating panel's content after it settles,
+`MARGE_DETACHED=1` makes `--snapshot` render the panel variant, `MARGE_EMPTY=1`
+renders the state with no pull requests, and `MARGE_TOOLTIP=Copilot` forces the first
+tooltip whose text starts with that prefix.
 
 ## Configuration
 

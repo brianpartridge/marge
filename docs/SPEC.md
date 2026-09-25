@@ -266,7 +266,21 @@ pruned on refresh.
   Quit.
 - Opening the menu refreshes when the last refresh is older than 10 seconds.
 
-### 6.3 Settings
+### 6.3 Floating panel
+
+The footer's Detach button opens the same content in a floating panel and closes
+the pop-down. The panel:
+
+- floats above other windows (`NSPanel`, level `.floating`) and joins every Space;
+- never takes focus from the app in front (`.nonactivatingPanel`);
+- moves by dragging its background, and has only a close button;
+- follows its content height, like the pop-down, with the top edge fixed;
+- remembers its position between launches, and reopens on launch if it was open.
+
+The footer inside the panel has an Attach button that closes it. The menu bar item
+keeps working while the panel is open. Both views read the same model.
+
+### 6.4 Settings
 
 - Polling interval (30 to 900 seconds, default 60).
 - GitHub: search query, path to `gh`, agent email marker.

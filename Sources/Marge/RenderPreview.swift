@@ -25,7 +25,9 @@ enum RenderPreview {
         let source = DelayedPullRequestSource(delay: .seconds(1), wrapped: wrapped)
         let model = AppModel(source: source, store: tempStore, sessionIndex: .sample, autoStart: false)
 
-        let hosting = NSHostingView(rootView: MenuView(model: model).background(Color.white))
+        // `MARGE_DETACHED=1` renders the floating panel variant.
+        let detached = ProcessInfo.processInfo.environment["MARGE_DETACHED"] == "1"
+        let hosting = NSHostingView(rootView: MenuView(model: model, isDetached: detached).background(Color.white))
         hosting.sizingOptions = [.intrinsicContentSize]
         hosting.appearance = NSAppearance(named: .aqua)
         let window = NSWindow(
@@ -85,7 +87,7 @@ enum RenderPreview {
 
     /// Draws the view tree to a PNG. Reports failures on stderr.
     @MainActor
-    private static func writePNG(of view: NSView, to path: String) -> Bool {
+    static func writePNG(of view: NSView, to path: String) -> Bool {
         let bounds = view.bounds
         guard let bitmap = view.bitmapImageRepForCachingDisplay(in: bounds) else {
             FileHandle.standardError.write(Data("Error: could not create a bitmap.\n".utf8))
