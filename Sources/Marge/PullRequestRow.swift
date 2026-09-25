@@ -72,11 +72,6 @@ struct PullRequestRow: View {
 
     private var titleLine: some View {
         HStack(spacing: 6) {
-            if pr.isAgentAuthored {
-                Image(systemName: "cpu")
-                    .foregroundStyle(.secondary)
-                    .tooltip("Agent-authored: a commit email contains the agent marker")
-            }
             Text(pr.title)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -87,7 +82,15 @@ struct PullRequestRow: View {
         HStack(spacing: 10) {
             Text(pr.id.description)
                 .foregroundStyle(.secondary)
-                .tooltip("\(pr.headRef) into \(pr.baseRef)")
+                .tooltip(branchHelp)
+            if let session = sessions.first {
+                Image(systemName: "cpu")
+                    .foregroundStyle(.secondary)
+                    .tooltip(sessionHelp(session))
+                    .onTapGesture {
+                        NSWorkspace.shared.open(session.link)
+                    }
+            }
             StatusBadge(symbol: pr.copilot.state.symbolName, tint: pr.copilot.state.tint, help: copilotHelp)
             StatusBadge(symbol: pr.reviewDecision.symbolName, tint: pr.reviewDecision.tint, help: reviewHelp)
             StatusBadge(symbol: pr.checks.state.symbolName, tint: checksTint, help: checksHelp)
@@ -100,16 +103,16 @@ struct PullRequestRow: View {
             if pr.unresolvedThreads > 0 {
                 StatusBadge(symbol: "bubble.left", tint: .orange, help: "\(pr.unresolvedThreads) unresolved threads")
             }
-            if let session = sessions.first {
-                Image(systemName: "asterisk.circle.fill")
-                    .foregroundStyle(.orange)
-                    .tooltip(sessionHelp(session))
-                    .onTapGesture {
-                        NSWorkspace.shared.open(session.link)
-                    }
-            }
         }
         .font(.caption)
+    }
+
+    private var branchHelp: String {
+        var text = "\(pr.headRef) into \(pr.baseRef)"
+        if pr.isAgentAuthored {
+            text += "\nAgent-authored: a commit email contains the agent marker"
+        }
+        return text
     }
 
     private func sessionHelp(_ session: ClaudeSession) -> String {

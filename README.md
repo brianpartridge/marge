@@ -19,13 +19,13 @@ Each open pull request gets one row in the pop-down menu with:
 | CI | none, queued, in progress, failed, passed |
 | Auto-merge | on, off |
 | Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches) |
-| Agent | chip glyph when a commit author email contains `+claude` |
+| Claude session | grey chip that opens the desktop session that worked on the PR |
 | Phase | working, blocked, needs your review, ready to merge, merging |
 
 Draft pull requests sit under a **Drafts** section header at the bottom of the list.
 
-An orange asterisk on a row means a Claude desktop session worked on that pull
-request. Click it to open the session in the Claude app. When several sessions
+A grey chip at the start of a row's status line means a Claude desktop session
+worked on that pull request. Click it to open the session in the Claude app. When several sessions
 match, the context menu lists them all. Marge reads the app's session files under
 `~/Library/Application Support/Claude/claude-code-sessions/`, so this works only on
 the Mac where the sessions ran.

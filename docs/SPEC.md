@@ -165,7 +165,7 @@ the kind and `position of size`.
 Decision: a pull request is agent-authored when any commit's author email contains
 the marker `+claude` (for example `bp+claude@onesilo.com`). Source:
 `commits(first: 100).nodes.commit.author.email`. The marker is editable in
-Settings. The row shows a chip glyph for agent-authored pull requests.
+Settings. The `owner/repo#number` tooltip says when a pull request is agent-authored.
 
 ### 5.10 Claude session link
 
@@ -182,9 +182,10 @@ actor, and matches sessions to a pull request:
 2. Otherwise a session on the head branch, unless that session has pull requests
    in another repository.
 
-Open sessions sort before archived ones, then by last activity. The row shows an
-orange asterisk when at least one session matches. Click it to open the most
-recent session. The context menu lists every match as "Open in Claude: <title>".
+Open sessions sort before archived ones, then by last activity. The row shows a
+grey chip glyph as the first icon of its status line when at least one session
+matches. It carries no state color. Click it to open the most recent session. The
+context menu lists every match as "Open in Claude: <title>".
 
 The file format is internal to the desktop app. Parsing is lenient and a file that
 does not fit is skipped, so a format change turns the feature off instead of
@@ -236,11 +237,13 @@ pruned on refresh.
   or spinner.
 - Rows, sorted by phase (most urgent first), then repository, then number. Drafts
   come last under a "Drafts" section header.
-- Row anatomy: stack indent and glyph, agent glyph, title, then a status
-  line with `owner/repo#number`, Copilot glyph, review glyph, CI glyph, auto-merge
-  bolt, conflict glyph, unresolved thread count, Claude session asterisk, and the
-  phase glyph at the trailing edge. Every glyph has a tooltip with the full state.
-- Click opens the pull request in the browser. Click the asterisk to open the
+- Row anatomy: stack indent and glyph, title, then a status line with
+  `owner/repo#number`, Claude session chip, Copilot glyph, review glyph, CI glyph,
+  auto-merge bolt, conflict glyph, unresolved thread count, and the phase glyph at
+  the trailing edge. Every glyph has a tooltip with the full state. The
+  `owner/repo#number` tooltip names the branches and says when the commits are
+  agent-authored.
+- Click opens the pull request in the browser. Click the chip to open the
   Claude session. Context menu: Open on GitHub, Copy URL, Open in Claude for each
   matching session, Mark as Self-Reviewed or Clear Self-Review Mark.
 - Footer: last refresh time, API rate limit remaining, error indicator, Settings…,
