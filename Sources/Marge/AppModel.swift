@@ -9,6 +9,8 @@ enum SettingsKey {
     static let searchQuery = "github.searchQuery"
     static let ghPath = "github.ghPath"
     static let agentEmailMarker = "github.agentEmailMarker"
+    static let useFeedTrigger = "github.useFeedTrigger"
+    static let copilotBluePasses = "policy.copilotBluePasses"
     static let requireCopilot = "policy.requireCopilot"
     static let requireResolvedThreads = "policy.requireResolvedThreads"
     static let includeDrafts = "policy.includeDrafts"
@@ -63,6 +65,11 @@ final class AppModel {
     }()
 
     private var source: any PullRequestSource
+    /// The notifications feed, when the source is GitHub and the trigger is on.
+    @ObservationIgnored var feed: GitHubNotificationsFeed?
+    @ObservationIgnored var feedTask: Task<Void, Never>?
+    /// What the last feed poll did. Shown in Settings.
+    var feedStatus = "Not started"
     private let store: ReviewedHeadsStore
     private let rowStateStore: RowStateStore
     /// Row states from the last refresh, or from the last run when just launched.
@@ -99,6 +106,7 @@ final class AppModel {
                 Notifier.shared.requestAuthorization()
             }
             startPolling()
+            startFeedPolling()
             let reopen =
                 UserDefaults.standard.bool(forKey: SettingsKey.detached)
                 || ProcessInfo.processInfo.environment["MARGE_AUTO_DETACH"] == "1"
@@ -108,6 +116,9 @@ final class AppModel {
             }
         }
     }
+
+    /// The API client behind the current GitHub source, for the notifications feed.
+    nonisolated(unsafe) static var lastAPI: GitHubAPI?
 
     static var wantsSample: Bool {
         ProcessInfo.processInfo.environment["MARGE_SAMPLE"] == "1" || CommandLine.arguments.contains("--sample")
@@ -125,6 +136,7 @@ final class AppModel {
         let defaults = UserDefaults.standard
         let ghPath = defaults.string(forKey: SettingsKey.ghPath).flatMap { $0.isEmpty ? nil : $0 }
         let api = GitHubAPI(tokenProvider: GitHubCLITokenProvider(explicitPath: ghPath))
+        lastAPI = api
         var configuration = GitHubPullRequestSource.Configuration()
         if let query = defaults.string(forKey: SettingsKey.searchQuery), !query.isEmpty {
             configuration.searchQuery = query
@@ -139,6 +151,7 @@ final class AppModel {
     func reconfigureSource() {
         source = Self.makeSource()
         startPolling()
+        startFeedPolling()
     }
 
     var notificationSettings: NotificationSettings {
@@ -157,8 +170,10 @@ final class AppModel {
 
     var policy: SelfReviewPolicy {
         let defaults = UserDefaults.standard
+        let bluePasses = defaults.object(forKey: SettingsKey.copilotBluePasses) as? Bool ?? true
         return SelfReviewPolicy(
             requireCopilot: defaults.object(forKey: SettingsKey.requireCopilot) as? Bool ?? true,
+            copilotPassingVerdicts: bluePasses ? [.green, .blue] : [.green],
             requireResolvedThreads: defaults.object(forKey: SettingsKey.requireResolvedThreads) as? Bool ?? true,
             includeDrafts: defaults.bool(forKey: SettingsKey.includeDrafts),
             agentOnly: defaults.object(forKey: SettingsKey.agentOnly) as? Bool ?? true

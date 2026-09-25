@@ -128,11 +128,17 @@ Open **Settings…** from the menu.
   list query every interval and fetches details only for pull requests that
   changed, so a 60 second interval costs about one rate-limit point per minute.
   The footer shows the remaining budget.
+- **Early refresh.** Marge also polls GitHub's notifications feed every 60 seconds.
+  An unchanged reply costs no API budget. When the feed reports activity on a pull
+  request, Marge refreshes right away instead of waiting for the next poll. CI
+  completion shows up here only if Actions notifications are on in your GitHub
+  settings.
 - **GitHub.** The search query (default `is:pr is:open author:@me archived:false`),
   an optional path to `gh`, and the agent commit email marker (default `+claude`).
 - **Self-review gates.** Toggle which conditions must pass before a pull request
-  counts as needing your review, and whether only agent-authored pull requests
-  enter that flow.
+  counts as needing your review, whether Copilot's blue "needs a closer look"
+  verdict counts as ready, and whether only agent-authored pull requests enter
+  that flow.
 
 ## Project layout
 
@@ -147,9 +153,8 @@ docs/SPEC.md              Product spec, decisions, and open questions
 
 ## Roadmap
 
-1. Rate-limit backoff, pause on screen lock, stack grouping in the menu.
-2. Cheap change trigger through the GitHub notifications endpoint, then a webhook relay.
-3. Favorite repositories as an opt-in filter.
+1. Rate-limit backoff, pause on screen lock.
+2. Favorite repositories as an opt-in filter.
 
 ## License
 

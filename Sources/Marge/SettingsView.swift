@@ -10,6 +10,8 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.ghPath) private var ghPath = ""
     @AppStorage(SettingsKey.agentEmailMarker) private var agentEmailMarker = SettingsKey.defaultAgentEmailMarker
     @AppStorage(SettingsKey.requireCopilot) private var requireCopilot = true
+    @AppStorage(SettingsKey.copilotBluePasses) private var copilotBluePasses = true
+    @AppStorage(SettingsKey.useFeedTrigger) private var useFeedTrigger = true
     @AppStorage(SettingsKey.requireResolvedThreads) private var requireResolvedThreads = true
     @AppStorage(SettingsKey.includeDrafts) private var includeDrafts = false
     @AppStorage(SettingsKey.agentOnly) private var agentOnly = true
@@ -35,6 +37,16 @@ struct SettingsView: View {
                 Text("Opening the menu also refreshes when the last refresh is older than 10 seconds.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                Toggle("Refresh early when GitHub reports pull request activity", isOn: $useFeedTrigger)
+                    .onChange(of: useFeedTrigger) {
+                        model.startFeedPolling()
+                    }
+                Text(
+                    "Polls the notifications feed every 60 seconds. "
+                        + "Unchanged replies cost no API budget. \(model.feedStatus)."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             Section("GitHub") {
@@ -68,6 +80,8 @@ struct SettingsView: View {
             Section("Self-review gates") {
                 Toggle("Only agent-authored pull requests need my review", isOn: $agentOnly)
                 Toggle("Wait for Copilot review", isOn: $requireCopilot)
+                Toggle("Copilot \u{1F535} \"needs a closer look\" counts as ready", isOn: $copilotBluePasses)
+                    .disabled(!requireCopilot)
                 Toggle("Wait for all threads to be resolved", isOn: $requireResolvedThreads)
                 Toggle("Include drafts", isOn: $includeDrafts)
             }

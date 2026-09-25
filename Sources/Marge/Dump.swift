@@ -30,10 +30,29 @@ enum Dump {
             for pr in sorted {
                 describe(pr, policy: policy, reviewed: reviewed, sessions: sessions)
             }
+            await pollFeedTwice()
             return 0
         } catch {
             FileHandle.standardError.write(Data("Error: \(error.localizedDescription)\n".utf8))
             return 1
+        }
+    }
+
+    /// Polls the notifications feed twice: the second reply should be a free 304.
+    @MainActor
+    private static func pollFeedTwice() async {
+        guard !AppModel.wantsSample, let api = AppModel.lastAPI else { return }
+        let feed = GitHubNotificationsFeed(api: api, since: Date.now.addingTimeInterval(-3600))
+        print()
+        for attempt in 1...2 {
+            do {
+                let poll = try await feed.poll()
+                let ids = poll.events.map(\.id.description).joined(separator: ", ")
+                let summary = "notModified=\(poll.notModified) interval=\(Int(poll.interval))s"
+                print("Feed poll \(attempt): \(summary) events=\(ids)")
+            } catch {
+                print("Feed poll \(attempt) failed: \(error.localizedDescription)")
+            }
         }
     }
 

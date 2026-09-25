@@ -99,6 +99,50 @@ public actor GitHubAPI {
         if let etag = response.value(forHTTPHeaderField: "ETag") {
             etagCache[url] = (etag, data)
         }
+        recordRateLimit(from: response)
+        return try decode(data)
+    }
+
+    /// The reply to a conditional GET keyed on `Last-Modified`.
+    public struct ConditionalReply: Sendable {
+        /// Nil on 304 Not Modified.
+        public let data: Data?
+        public let lastModified: String?
+        /// Seconds GitHub asks between polls, from `X-Poll-Interval`.
+        public let pollInterval: Int?
+    }
+
+    /// Runs one REST GET with `If-Modified-Since`. A 304 costs no rate limit.
+    public func conditionalGet(
+        path: String,
+        query: [URLQueryItem] = [],
+        ifModifiedSince: String?
+    ) async throws -> ConditionalReply {
+        var components = URLComponents(url: Self.restBaseURL.appending(path: path), resolvingAgainstBaseURL: false)!
+        if !query.isEmpty {
+            components.queryItems = query
+        }
+        var request = try await makeRequest(url: components.url!)
+        if let ifModifiedSince {
+            request.setValue(ifModifiedSince, forHTTPHeaderField: "If-Modified-Since")
+        }
+        let (data, response) = try await send(request)
+        let lastModified = response.value(forHTTPHeaderField: "Last-Modified")
+        let pollInterval = response.value(forHTTPHeaderField: "X-Poll-Interval").flatMap(Int.init)
+        if response.statusCode == 304 {
+            return ConditionalReply(data: nil, lastModified: ifModifiedSince, pollInterval: pollInterval)
+        }
+        if response.statusCode == 401 {
+            cachedToken = nil
+        }
+        guard (200..<300).contains(response.statusCode) else {
+            throw GitHubError.http(status: response.statusCode, body: String(decoding: data, as: UTF8.self))
+        }
+        recordRateLimit(from: response)
+        return ConditionalReply(data: data, lastModified: lastModified, pollInterval: pollInterval)
+    }
+
+    private func recordRateLimit(from response: HTTPURLResponse) {
         if let remaining = response.value(forHTTPHeaderField: "X-RateLimit-Remaining").flatMap(Int.init),
             let limit = response.value(forHTTPHeaderField: "X-RateLimit-Limit").flatMap(Int.init),
             let reset = response.value(forHTTPHeaderField: "X-RateLimit-Reset").flatMap(TimeInterval.init)
@@ -106,7 +150,6 @@ public actor GitHubAPI {
             lastRateLimit = RateLimit(
                 cost: 1, remaining: remaining, limit: limit, resetAt: Date(timeIntervalSince1970: reset))
         }
-        return try decode(data)
     }
 
     private func decode<Value: Decodable>(_ data: Data) throws -> Value {
@@ -126,6 +169,9 @@ public actor GitHubAPI {
             cachedToken = token
         }
         var request = URLRequest(url: url)
+        // Marge does its own conditional requests. URLSession's cache would otherwise
+        // revalidate on its own and hide 304 replies behind a cached 200.
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("2022-11-28", forHTTPHeaderField: "X-GitHub-Api-Version")

@@ -216,9 +216,10 @@ Self-review gates, each a toggle in Settings:
 
 - Only agent-authored pull requests need my review (default on). Human-authored
   pull requests go straight to "ready to merge" once the gates pass.
-- Wait for Copilot review (default on). Green and blue pass. Yellow and red block.
-  A stale verdict waits for the re-review. "none" passes, because the repository
-  does not use Copilot.
+- Wait for Copilot review (default on). Green passes. Blue ("needs a closer look")
+  passes by default and has its own toggle. Yellow and red block. A stale verdict
+  waits for the re-review. "none" passes, because the repository does not use
+  Copilot.
 - Wait for all threads to be resolved (default on).
 - Include drafts (default off).
 
@@ -349,10 +350,16 @@ At 60 seconds with 5 open pull requests the steady state is about 1 point per
 minute plus about 5 points every 5 minutes. The footer shows `remaining/limit` and
 Marge backs off when `remaining` drops under 500 (planned).
 
-Planned cheap trigger: `GET /notifications` with `If-Modified-Since`. A 304 costs no
-rate limit (verified). GitHub asks for a 60 second `X-Poll-Interval`. New
-`ci_activity`, `review_requested`, and `state_change` reasons name the pull
-request, so Marge can refresh only that one.
+Change trigger (implemented): `GitHubNotificationsFeed` polls `GET /notifications`
+with `If-Modified-Since` at the interval GitHub asks for in `X-Poll-Interval`,
+normally 60 seconds. A 304 costs no rate limit. Entries of type `PullRequest` that
+are newer than the last poll trigger a refresh right away, which costs the usual
+one list point plus detail points for the changed pull requests. Observed reasons
+on this account are `author` (activity on a pull request you opened, such as a
+Copilot review) and `review_requested`. `ci_activity` only appears when GitHub's
+Actions notifications are on, so CI completion otherwise waits for the regular
+poll. The first poll after launch never replays old activity. Settings has a toggle
+and shows the last poll's result.
 
 Planned: pause polling when the screen locks, refresh at once on unlock.
 
@@ -435,7 +442,7 @@ permission prompt.
    display, `--dump`, refresh on menu open, persisted self-review marks.
 3. **M2 Polish**: rate-limit backoff, pause on screen lock, stack grouping in the
    menu, per-check tooltip, error recovery UX.
-4. **M3 Fast triggers**: notifications endpoint polling. A webhook relay is deferred.
+4. **M3 Fast triggers** (done): notifications endpoint polling. A webhook relay is deferred.
 5. **M4 Notifications** (done): macOS notifications for the events in section 8.
 6. **M5 Favorites**: opt-in repository filter.
 7. **M6 Row actions** (if wanted): context-menu actions that write to GitHub, such as
