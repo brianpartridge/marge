@@ -26,6 +26,9 @@ extension AppModel {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(interval))
                 guard let self, !Task.isCancelled else { return }
+                if self.isPaused {
+                    continue
+                }
                 do {
                     let poll = try await feed.poll()
                     interval = poll.interval
@@ -36,9 +39,13 @@ extension AppModel {
                         self.feedStatus = "No pull request activity at \(stamp)"
                     } else {
                         let ids = poll.events.map(\.id.description).joined(separator: ", ")
-                        self.feedStatus = "Activity at \(stamp): \(ids)"
                         MenuDebug.log("feed trigger: \(ids)")
-                        await self.refresh()
+                        if PollingBackoff.shouldSkipExtraRefresh(self.rateLimit) {
+                            self.feedStatus = "Activity at \(stamp), refresh skipped: API budget low"
+                        } else {
+                            self.feedStatus = "Activity at \(stamp): \(ids)"
+                            await self.refresh()
+                        }
                     }
                 } catch {
                     self.feedStatus = "Error: \(error.localizedDescription)"

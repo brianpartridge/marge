@@ -30,6 +30,8 @@ struct MenuView: View {
         }
         .frame(width: 460)
         .panelChrome()
+        .contentShape(Rectangle())
+        .gesture(windowDrag)
         .tooltipHost()
         .background(
             WindowReader { window in
@@ -104,14 +106,12 @@ struct MenuView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .contentShape(Rectangle())
-        .gesture(headerDrag)
     }
 
-    /// Dragging the header moves the window. Releasing the pop-down far from where it
-    /// started detaches it into the floating panel at that spot. The panel docks back
-    /// through its own drop watcher.
-    private var headerDrag: some Gesture {
+    /// Dragging anywhere in the list moves the window. Clicks still reach the rows and
+    /// buttons. Releasing the pop-down far from where it started detaches it into the
+    /// floating panel at that spot. The panel docks back through its own drop watcher.
+    private var windowDrag: some Gesture {
         DragGesture(minimumDistance: 6, coordinateSpace: .global)
             .onChanged { _ in
                 guard let window else { return }
@@ -205,7 +205,8 @@ struct MenuView: View {
                 Text("Updated \(lastRefresh, style: .relative) ago")
             }
             if let rateLimit = model.rateLimit {
-                Text("API \(rateLimit.remaining)/\(rateLimit.limit)")
+                Text("API \(rateLimit.remaining)/\(rateLimit.limit)\(model.isSlowed ? " · slowed" : "")")
+                    .foregroundStyle(model.isSlowed ? Color.orange : Color.secondary)
                     .tooltip(rateLimitHelp(rateLimit))
             }
             if let error = model.lastError, !model.pullRequests.isEmpty {
@@ -266,7 +267,11 @@ extension MenuView {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .full
         let reset = formatter.localizedString(for: rateLimit.resetAt, relativeTo: .now)
-        return "GitHub API budget: \(rateLimit.remaining) of \(rateLimit.limit) points left, resets \(reset)"
+        var text = "GitHub API budget: \(rateLimit.remaining) of \(rateLimit.limit) points left, resets \(reset)"
+        if model.isSlowed {
+            text += "\nPolling every \(Int(model.nextPollInterval)) seconds until the budget recovers"
+        }
+        return text
     }
 }
 

@@ -283,7 +283,7 @@ the pop-down. The panel:
   panel window; the chrome is therefore an opaque `windowBackgroundColor`;
 - floats above other windows (`NSPanel`, level `.floating`) and joins every Space;
 - never takes focus from the app in front (`.nonactivatingPanel`);
-- moves by dragging its header or background, and has no title bar or buttons;
+- moves by dragging anywhere on it, and has no title bar or buttons;
 - follows its content height, like the pop-down, with the top edge fixed;
 - remembers its position between launches, and reopens on launch if it was open.
 
@@ -292,9 +292,9 @@ keeps working while the panel is open. Both views read the same model.
 
 Dragging also switches between the two:
 
-- The header of the pop-down is a drag handle. Dragging moves the pop-down window.
-  Releasing it more than 40 points from where it started opens the panel at that
-  spot and closes the pop-down. Releasing closer snaps it back.
+- Dragging anywhere in the list moves the window. Clicks still reach rows and
+  buttons. Releasing the pop-down more than 40 points from where it started opens
+  the panel at that spot and closes the pop-down. Releasing closer snaps it back.
 - Dropping the panel with its top edge within 16 points of the menu bar docks it: the
   panel slides over 0.25 seconds to the spot where the pop-down last appeared, then
   closes, and the pop-down opens in its place. A watcher on the panel's mouse events
@@ -347,8 +347,16 @@ mergeStateStatus | autoMerge | rollupState | draft`. Check completion does not b
 sees, so the 5 minute detail age covers it.
 
 At 60 seconds with 5 open pull requests the steady state is about 1 point per
-minute plus about 5 points every 5 minutes. The footer shows `remaining/limit` and
-Marge backs off when `remaining` drops under 500 (planned).
+minute plus about 5 points every 5 minutes. The footer shows `remaining/limit`.
+
+Backoff (`PollingBackoff`): under 500 points left, polls wait at least 5 minutes and
+the footer shows "slowed" in orange with the current interval in its tooltip. Under
+100 points, polls wait for the limit to reset and the feed trigger skips its extra
+refresh.
+
+Pause: while the screen is locked or the Mac sleeps (`ScreenLockObserver` on the
+`com.apple.screenIsLocked` and sleep notifications), the poll and feed loops skip
+their turns. Unlock or wake refreshes at once.
 
 Change trigger (implemented): `GitHubNotificationsFeed` polls `GET /notifications`
 with `If-Modified-Since` at the interval GitHub asks for in `X-Poll-Interval`,
@@ -360,8 +368,6 @@ Copilot review) and `review_requested`. `ci_activity` only appears when GitHub's
 Actions notifications are on, so CI completion otherwise waits for the regular
 poll. The first poll after launch never replays old activity. Settings has a toggle
 and shows the last poll's result.
-
-Planned: pause polling when the screen locks, refresh at once on unlock.
 
 ### 7.3 Webhook
 
@@ -440,8 +446,7 @@ permission prompt.
 1. **M0 Skeleton** (done): package, models, rules, tests, sample-data UI, docs.
 2. **M1 Live data** (done): `gh` token, list, detail, and timeline tiers, rate-limit
    display, `--dump`, refresh on menu open, persisted self-review marks.
-3. **M2 Polish**: rate-limit backoff, pause on screen lock, stack grouping in the
-   menu, per-check tooltip, error recovery UX.
+3. **M2 Polish** (done): rate-limit backoff, pause on screen lock, drag anywhere.
 4. **M3 Fast triggers** (done): notifications endpoint polling. A webhook relay is deferred.
 5. **M4 Notifications** (done): macOS notifications for the events in section 8.
 6. **M5 Favorites**: opt-in repository filter.

@@ -57,6 +57,9 @@ final class AppModel {
     private(set) var lastError: String?
     /// True while the floating panel is open.
     var isDetached = false
+    /// True while the screen is locked or the Mac sleeps. Polling waits.
+    var isPaused = false
+    @ObservationIgnored private var screenLock: ScreenLockObserver?
     /// Where the pop-down last appeared. The panel slides here when it docks.
     @ObservationIgnored var popDownFrame: NSRect? = {
         guard let stored = UserDefaults.standard.string(forKey: SettingsKey.popDownFrame) else { return nil }
@@ -76,7 +79,7 @@ final class AppModel {
     private var previousRowStates: [PullRequestID: RowState]
     /// When set, the index is fixed and never reloaded from disk. Used with sample data.
     private let fixedSessionIndex: ClaudeSessionIndex?
-    private var pollTask: Task<Void, Never>?
+    @ObservationIgnored var pollTask: Task<Void, Never>?
     @ObservationIgnored let floatingPanel = FloatingPanelController()
 
     init(
@@ -104,6 +107,9 @@ final class AppModel {
                     readyForYou: false, stackReady: false, mergeOutcome: false, autoMergeStopped: false)
             {
                 Notifier.shared.requestAuthorization()
+            }
+            screenLock = ScreenLockObserver { [weak self] paused in
+                self?.setPaused(paused)
             }
             startPolling()
             startFeedPolling()
@@ -286,18 +292,6 @@ final class AppModel {
             return
         }
         Task { await refresh() }
-    }
-
-    func startPolling() {
-        pollTask?.cancel()
-        pollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self else { return }
-                await self.refresh()
-                let interval = self.pollInterval
-                try? await Task.sleep(for: interval)
-            }
-        }
     }
 
     func markReviewed(_ pr: PullRequest) {

@@ -29,8 +29,8 @@ The list has three sections:
 - **Waiting for others.** The same gates pass, but a reviewer has not approved yet.
 - **WIP.** Copilot, CI, or the agent are still iterating. Drafts sit here.
 
-Drag the pop-down by its header away from the menu bar to detach it into a floating
-panel, or use the window button in the footer. The panel stays above other windows,
+Drag the pop-down away from the menu bar to detach it into a floating panel, or use
+the window button in the footer. The panel stays above other windows,
 follows you across Spaces, moves by dragging, and remembers its position. It looks
 the same as the pop-down. Drag it back until its top touches the menu bar and it
 slides into place and reattaches, or use its footer button.
@@ -127,7 +127,9 @@ Open **Settings…** from the menu.
   refreshes when the last refresh is older than 10 seconds. Marge uses a one-point
   list query every interval and fetches details only for pull requests that
   changed, so a 60 second interval costs about one rate-limit point per minute.
-  The footer shows the remaining budget.
+  The footer shows the remaining budget. Under 500 points Marge slows to five
+  minutes and the footer says so. Under 100 it waits for the reset. Polling pauses
+  while the screen is locked and refreshes on unlock.
 - **Early refresh.** Marge also polls GitHub's notifications feed every 60 seconds.
   An unchanged reply costs no API budget. When the feed reports activity on a pull
   request, Marge refreshes right away instead of waiting for the next poll. CI
@@ -153,8 +155,8 @@ docs/SPEC.md              Product spec, decisions, and open questions
 
 ## Roadmap
 
-1. Rate-limit backoff, pause on screen lock.
-2. Favorite repositories as an opt-in filter.
+1. Favorite repositories as an opt-in filter.
+2. Row actions that write to GitHub, such as marking a draft ready.
 
 ## License
 
