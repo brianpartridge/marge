@@ -92,7 +92,13 @@ make lint      # swift-format lint + swiftlint
 make format    # swift-format --in-place
 make release   # optimized build
 make app       # assemble build/Marge.app without launching
+make icon      # regenerate Resources/AppIcon.icns from Scripts/make-icon.swift
 ```
+
+The app icon is drawn by `Scripts/make-icon.swift`: a face under a tall blue hairdo
+that forks like a git branch, with commit nodes at the fork and the tips. It is an
+original drawing, not artwork from the show. `make icon` rebuilds the `.icns`, and
+`make app` copies it into the bundle so notifications and Finder show it.
 
 You can also open `Package.swift` in Xcode and run the `Marge` scheme.
 

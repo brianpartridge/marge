@@ -6,7 +6,7 @@ APP_DIR    := build
 APP        := $(APP_DIR)/$(APP_NAME).app
 LINT_PATHS := Sources Tests Package.swift
 
-.PHONY: all build release test lint format app run clean
+.PHONY: all build release test lint format app run clean icon
 
 all: build
 
@@ -31,11 +31,15 @@ app: build
 	mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
 	cp "$(BIN)" "$(APP)/Contents/MacOS/$(APP_NAME)"
 	cp Resources/Info.plist "$(APP)/Contents/Info.plist"
+	cp Resources/AppIcon.icns "$(APP)/Contents/Resources/AppIcon.icns"
 	codesign --force --sign - "$(APP)"
 	@echo "Built $(APP)"
 
 run: app
 	open "$(APP)"
+
+icon:
+	Scripts/make-icns.sh
 
 clean:
 	swift package clean

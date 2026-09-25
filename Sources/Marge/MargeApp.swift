@@ -42,6 +42,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Keep Marge out of the Dock. `LSUIElement` does the same for the bundled app.
         NSApp.setActivationPolicy(.accessory)
         Notifier.shared.activate()
+        MenuDebug.log("app icon: \(NSApp.applicationIconImage.size) bundle=\(Bundle.main.bundleIdentifier ?? "none")")
 
         // Debug aid: `MARGE_TEST_NOTIFICATION=1` posts a sample notification at launch.
         if ProcessInfo.processInfo.environment["MARGE_TEST_NOTIFICATION"] == "1" {

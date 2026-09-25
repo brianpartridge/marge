@@ -2,6 +2,7 @@ excluded:
   - .build
   - build
   - Resources
+  - Scripts
 
 # swift-format adds trailing commas in multi-line literals. Match it.
 trailing_comma:

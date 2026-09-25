@@ -11,6 +11,7 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - `make format` rewrites sources with swift-format.
 - `make app` assembles `build/Marge.app` and ad-hoc signs it.
 - `make run` builds the bundle and launches it.
+- `make icon` regenerates `Resources/AppIcon.icns` from `Scripts/make-icon.swift`.
 - `swift run Marge --dump` prints one live snapshot. `swift run Marge --snapshot out.png` renders the menu.
 - `MARGE_DEBUG=1 MARGE_DELAY=6 MARGE_AUTO_OPEN=1 .build/debug/Marge` logs the panel frame while data arrives late.
 
@@ -19,7 +20,8 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - `Sources/MargeCore` holds the models, status logic, GitHub client, and the Claude session index. It has no UI imports.
 - `Sources/Marge` holds the SwiftUI app: menu bar label, pop-down menu, settings.
 - `Tests/MargeCoreTests` holds Swift Testing tests for `MargeCore`.
-- `Resources/Info.plist` is the bundle manifest used by `make app`.
+- `Resources/Info.plist` is the bundle manifest used by `make app`. `Resources/AppIcon.icns` is the app icon.
+- `Scripts/` holds the icon renderer and the icns builder.
 
 ## Conventions
 
