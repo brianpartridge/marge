@@ -92,8 +92,8 @@ struct PullRequestRow: View {
                     }
             }
             StatusBadge(
-                symbol: pr.isDraft ? "pencil" : "paperplane",
-                tint: .secondary,
+                symbol: pr.isDraft ? "pencil" : "paperplane.fill",
+                tint: pr.isDraft ? .secondary : .green,
                 help: pr.isDraft ? "Draft pull request" : "Ready for review, not a draft"
             )
             StatusBadge(symbol: pr.copilot.state.symbolName, tint: pr.copilot.state.tint, help: copilotHelp)
