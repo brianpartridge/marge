@@ -1,9 +1,9 @@
 #!/bin/sh
 # Builds Resources/AppIcon.icns from Scripts/make-icon.swift.
-# ICON_STYLE picks the style (fork, highsplit, merge, lane, mark, dark). Default: fork.
+# ICON_STYLE picks the style; see Scripts/make-icon.swift. Default: stripes:scalloped.
 set -eu
 cd "$(dirname "$0")/.."
-style="${ICON_STYLE:-fork}"
+style="${ICON_STYLE:-stripes:scalloped}"
 tmp="$(mktemp -d)"
 set="$tmp/AppIcon.iconset"
 mkdir -p "$set"

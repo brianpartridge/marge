@@ -95,10 +95,12 @@ make app       # assemble build/Marge.app without launching
 make icon      # regenerate Resources/AppIcon.icns from Scripts/make-icon.swift
 ```
 
-The app icon is drawn by `Scripts/make-icon.swift`: a face under a tall blue hairdo
-that forks like a git branch, with commit nodes at the fork and the tips. It is an
-original drawing, not artwork from the show. `make icon` rebuilds the `.icns`, and
-`make app` copies it into the bundle so notifications and Finder show it.
+The app icon is drawn by `Scripts/make-icon.swift`: horizontal layers in Marge's
+colors, a scalloped blue hairdo over yellow skin, a row of red necklace beads,
+yellow again, and a green dress. It is an original drawing, not artwork from the
+show. `make icon` rebuilds the `.icns`, and `make app` copies it into the bundle so
+notifications and Finder show it. The script also holds the other candidates;
+`ICON_STYLE=<name> make icon` switches, and the `sheet` modes render them together.
 
 You can also open `Package.swift` in Xcode and run the `Marge` scheme.
 

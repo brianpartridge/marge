@@ -1,8 +1,8 @@
 import AppKit
 
 // Renders the Marge app icon in one of several styles, or a labeled sheet of all of them.
-// Usage: swift Scripts/make-icon.swift <output.png> [size] [style|sheet|marksheet]
-// Styles: fork (default), highsplit, merge, lane, mark, dark,
+// Usage: swift Scripts/make-icon.swift <output.png> [size] [style|sheet|marksheet|stripesheet]
+// The shipped icon is stripes:scalloped. Styles: fork (default here), highsplit, merge, lane, mark, dark,
 // mark:<beads|chain|necklace|rough|lavender|dark>, stripes:<flat|scalloped|eyes|solidbeads|dresscurve|outlined>.
 // Sheets: sheet, marksheet, stripesheet.
 
