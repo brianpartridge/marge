@@ -1,7 +1,9 @@
 import AppKit
 import SwiftUI
 
-/// The look of the menu bar pop-down, drawn by the view so the floating panel matches it.
+/// The chrome of the list: a popover material with rounded corners and a hairline
+/// border. `MenuView` draws it in both the pop-down and the floating panel, because
+/// the pop-down window paints nothing of its own that the panel could copy.
 struct PanelChrome: ViewModifier {
     static let cornerRadius: CGFloat = 10
 

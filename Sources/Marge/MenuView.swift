@@ -28,6 +28,7 @@ struct MenuView: View {
             footer
         }
         .frame(width: 460)
+        .panelChrome()
         .tooltipHost()
         .background(
             WindowReader { window in

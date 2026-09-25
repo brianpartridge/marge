@@ -5,14 +5,28 @@ import SwiftUI
 struct WindowReader: NSViewRepresentable {
     let onWindow: @MainActor (NSWindow?) -> Void
 
-    func makeNSView(context: Context) -> NSView {
-        let view = NSView()
-        DispatchQueue.main.async { onWindow(view.window) }
+    func makeNSView(context: Context) -> ReaderView {
+        let view = ReaderView()
+        view.onWindow = onWindow
         return view
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {
-        DispatchQueue.main.async { onWindow(nsView.window) }
+    func updateNSView(_ nsView: ReaderView, context: Context) {
+        nsView.onWindow = onWindow
+        DispatchQueue.main.async { [weak nsView] in
+            guard let nsView else { return }
+            nsView.onWindow?(nsView.window)
+        }
+    }
+
+    /// Reports every time it moves into or out of a window.
+    final class ReaderView: NSView {
+        var onWindow: (@MainActor (NSWindow?) -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            onWindow?(window)
+        }
     }
 }
 

@@ -31,11 +31,11 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
             return
         }
 
-        let hosting = NSHostingView(rootView: content.panelChrome())
+        let hosting = NSHostingView(rootView: content)
         hosting.sizingOptions = [.intrinsicContentSize]
 
         // Same chrome as the pop-down: no frame, no title bar, a shadow around
-        // the view's own rounded material background.
+        // the rounded material background that `MenuView` draws itself.
         let panel = NSPanel(
             contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
             styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
@@ -56,12 +56,15 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.isReleasedWhenClosed = false
         panel.delegate = self
 
+        // Setting the autosave name restores the saved frame, so set it first and
+        // place the panel afterwards when a frame is given.
+        let hasSavedFrame = panel.setFrameUsingName(Self.frameName)
+        panel.setFrameAutosaveName(Self.frameName)
         if let frame {
             panel.setFrame(frame, display: false)
-        } else if !panel.setFrameUsingName(Self.frameName) {
+        } else if !hasSavedFrame {
             panel.center()
         }
-        panel.setFrameAutosaveName(Self.frameName)
         panel.orderFrontRegardless()
         self.panel = panel
         installDockMonitor()

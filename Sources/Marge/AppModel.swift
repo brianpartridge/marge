@@ -79,9 +79,14 @@ final class AppModel {
         sessionIndex: ClaudeSessionIndex? = nil,
         autoStart: Bool = true
     ) {
-        self.store = store
-        self.rowStateStore = rowStateStore
-        self.previousRowStates = rowStateStore.load()
+        // Sample data must never touch the real marks and row states.
+        let temp = FileManager.default.temporaryDirectory
+        self.store =
+            Self.wantsSample ? ReviewedHeadsStore(fileURL: temp.appending(path: "marge-sample-reviewed.json")) : store
+        self.rowStateStore =
+            Self.wantsSample
+            ? RowStateStore(fileURL: temp.appending(path: "marge-sample-row-states.json")) : rowStateStore
+        self.previousRowStates = self.rowStateStore.load()
         self.source = source ?? Self.makeSource()
         self.fixedSessionIndex = sessionIndex ?? (Self.wantsSample ? .sample : nil)
         self.sessionIndex = fixedSessionIndex ?? .empty

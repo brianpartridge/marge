@@ -52,9 +52,10 @@ extension AppModel {
         }
         let screen = NSScreen.main
         let visible = screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        // The pop-down's left edge lines up with the status item's left edge.
         var originX = visible.midX - size.width / 2
         if let button = AppDelegate.statusBarButton(on: screen), let statusWindow = button.window {
-            originX = statusWindow.convertToScreen(button.frame).midX - size.width / 2
+            originX = statusWindow.convertToScreen(button.frame).minX
         }
         originX = min(max(originX, visible.minX), visible.maxX - size.width)
         return NSRect(x: originX, y: visible.maxY - 2 - size.height, width: size.width, height: size.height)
