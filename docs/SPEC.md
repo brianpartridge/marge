@@ -335,10 +335,15 @@ Marge, opens the window through SwiftUI's `openSettings` action, and then makes 
 window key, whether it already existed or not.
 
 
-- Polling interval (30 to 900 seconds, default 60).
-- GitHub: search query, path to `gh`, agent email marker.
-- Self-review gates.
-- Later: webhook relay, notifications, favorite repositories.
+The window is a sidebar of panes with a detail form, like System Settings. The last
+pane stays selected between openings.
+
+- **General**: where Marge shows itself, the polling interval, the early-refresh
+  trigger and its last result.
+- **GitHub**: the search query, the agent commit email marker, the path to `gh`.
+- **Review Gates**: who needs the owner's review, and the gates before a pull request
+  is ready for them.
+- **Notifications**: one toggle per event and a test button.
 
 ## 7. Data acquisition
 

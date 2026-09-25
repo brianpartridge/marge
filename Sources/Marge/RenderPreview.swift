@@ -25,9 +25,14 @@ enum RenderPreview {
         let source = DelayedPullRequestSource(delay: .seconds(1), wrapped: wrapped)
         let model = AppModel(source: source, store: tempStore, sessionIndex: .sample, autoStart: false)
 
-        // `MARGE_DETACHED=1` renders the floating panel variant.
+        // `MARGE_DETACHED=1` renders the floating panel variant. `MARGE_SETTINGS=1` renders Settings.
         let detached = ProcessInfo.processInfo.environment["MARGE_DETACHED"] == "1"
-        let hosting = NSHostingView(rootView: MenuView(model: model, isDetached: detached).background(Color.white))
+        let settings = ProcessInfo.processInfo.environment["MARGE_SETTINGS"] == "1"
+        let root: AnyView =
+            settings
+            ? AnyView(SettingsView(model: model).frame(width: 720, height: 480).background(Color.white))
+            : AnyView(MenuView(model: model, isDetached: detached).background(Color.white))
+        let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = [.intrinsicContentSize]
         hosting.appearance = NSAppearance(named: .aqua)
         let window = NSWindow(

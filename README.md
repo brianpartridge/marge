@@ -133,7 +133,8 @@ tooltip whose text starts with that prefix.
 
 ## Configuration
 
-Open **Settings…** from the menu.
+Open **Settings…** from the menu. Settings has four panes: General, GitHub, Review
+Gates, and Notifications.
 
 - **Show Marge in.** Menu bar, Dock, or both. In Dock mode the floating window is
   the app, and clicking the Dock icon shows it.
