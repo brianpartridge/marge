@@ -13,6 +13,11 @@ enum SettingsKey {
     static let includeDrafts = "policy.includeDrafts"
     static let agentOnly = "policy.agentOnly"
     static let detached = "window.detached"
+    static let notifyReadyForYou = "notify.readyForYou"
+    static let notifyStackReady = "notify.stackReady"
+    static let notifyMergeOutcome = "notify.mergeOutcome"
+    static let notifyAutoMergeStopped = "notify.autoMergeStopped"
+    static let notifyBlocked = "notify.blocked"
 
     static let defaultPollIntervalSeconds = 60
     static let minimumPollIntervalSeconds = 30
@@ -51,6 +56,9 @@ final class AppModel {
 
     private var source: any PullRequestSource
     private let store: ReviewedHeadsStore
+    private let rowStateStore: RowStateStore
+    /// Row states from the last refresh, or from the last run when just launched.
+    private var previousRowStates: [PullRequestID: RowState]
     /// When set, the index is fixed and never reloaded from disk. Used with sample data.
     private let fixedSessionIndex: ClaudeSessionIndex?
     private var pollTask: Task<Void, Never>?
@@ -59,15 +67,24 @@ final class AppModel {
     init(
         source: (any PullRequestSource)? = nil,
         store: ReviewedHeadsStore = .default(),
+        rowStateStore: RowStateStore = .default(),
         sessionIndex: ClaudeSessionIndex? = nil,
         autoStart: Bool = true
     ) {
         self.store = store
+        self.rowStateStore = rowStateStore
+        self.previousRowStates = rowStateStore.load()
         self.source = source ?? Self.makeSource()
         self.fixedSessionIndex = sessionIndex ?? (Self.wantsSample ? .sample : nil)
         self.sessionIndex = fixedSessionIndex ?? .empty
         self.reviewedHeads = store.load()
         if autoStart {
+            if notificationSettings
+                != NotificationSettings(
+                    readyForYou: false, stackReady: false, mergeOutcome: false, autoMergeStopped: false)
+            {
+                Notifier.shared.requestAuthorization()
+            }
             startPolling()
             let reopen =
                 UserDefaults.standard.bool(forKey: SettingsKey.detached)
@@ -127,6 +144,20 @@ final class AppModel {
     func reconfigureSource() {
         source = Self.makeSource()
         startPolling()
+    }
+
+    var notificationSettings: NotificationSettings {
+        let defaults = UserDefaults.standard
+        func flag(_ key: String, default value: Bool) -> Bool {
+            defaults.object(forKey: key) as? Bool ?? value
+        }
+        return NotificationSettings(
+            readyForYou: flag(SettingsKey.notifyReadyForYou, default: true),
+            stackReady: flag(SettingsKey.notifyStackReady, default: true),
+            mergeOutcome: flag(SettingsKey.notifyMergeOutcome, default: true),
+            autoMergeStopped: flag(SettingsKey.notifyAutoMergeStopped, default: true),
+            blocked: flag(SettingsKey.notifyBlocked, default: false)
+        )
     }
 
     var policy: SelfReviewPolicy {
@@ -193,12 +224,45 @@ final class AppModel {
             lastRefresh = snapshot.fetchedAt
             lastError = nil
             pruneReviewedHeads()
+            await notifyChanges()
         } catch {
             lastError = error.localizedDescription
         }
         if fixedSessionIndex == nil {
             sessionIndex = await Task.detached(priority: .utility) { ClaudeSessionIndex.load() }.value
         }
+    }
+
+    /// Compares this refresh with the last one and posts notifications for the changes.
+    private func notifyChanges() async {
+        let current = Dictionary(
+            pullRequests.map { pr in
+                (pr.id, RowState.make(pr, phase: phase(for: pr), readiness: stackReadiness(for: pr)))
+            },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let gone = previousRowStates.keys.filter { current[$0] == nil }
+        var outcomes: [PullRequestID: PullRequestOutcome] = [:]
+        if !gone.isEmpty {
+            outcomes = (try? await source.outcomes(for: Array(gone))) ?? [:]
+        }
+        let events = NotificationPlanner.plan(
+            before: previousRowStates,
+            after: current,
+            outcomes: outcomes,
+            settings: notificationSettings
+        )
+        Notifier.shared.post(events)
+        previousRowStates = current
+        do {
+            try rowStateStore.save(current)
+        } catch {
+            MenuDebug.log("cannot save row states: \(error.localizedDescription)")
+        }
+    }
+
+    func sendTestNotification() {
+        Notifier.shared.postTest()
     }
 
     /// Claude desktop sessions that worked on the pull request, most relevant first.

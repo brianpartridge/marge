@@ -3,6 +3,15 @@ import Foundation
 /// Anything that can produce the current set of open pull requests.
 public protocol PullRequestSource: Sendable {
     func fetchSnapshot() async throws -> Snapshot
+
+    /// What happened to pull requests that left the open list. Default: unknown.
+    func outcomes(for ids: [PullRequestID]) async throws -> [PullRequestID: PullRequestOutcome]
+}
+
+extension PullRequestSource {
+    public func outcomes(for ids: [PullRequestID]) async throws -> [PullRequestID: PullRequestOutcome] {
+        [:]
+    }
 }
 
 /// Returns fixed sample data. Used in previews and with `MARGE_SAMPLE=1`.

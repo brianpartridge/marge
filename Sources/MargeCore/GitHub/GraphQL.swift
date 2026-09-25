@@ -149,7 +149,7 @@ public enum GraphQL {
             """
     }
 
-    private static func quote(_ value: String) -> String {
+    static func quote(_ value: String) -> String {
         let escaped = value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         return "\"\(escaped)\""
     }

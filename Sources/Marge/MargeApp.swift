@@ -41,6 +41,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Keep Marge out of the Dock. `LSUIElement` does the same for the bundled app.
         NSApp.setActivationPolicy(.accessory)
+        Notifier.shared.activate()
+
+        // Debug aid: `MARGE_TEST_NOTIFICATION=1` posts a sample notification at launch.
+        if ProcessInfo.processInfo.environment["MARGE_TEST_NOTIFICATION"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                Notifier.shared.postTest()
+            }
+        }
 
         // Debug aid: `MARGE_AUTO_OPEN=<seconds>` opens the menu after a delay.
         if let seconds = ProcessInfo.processInfo.environment["MARGE_AUTO_OPEN"].flatMap(Double.init) {

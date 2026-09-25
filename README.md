@@ -52,6 +52,14 @@ and the branch has no conflicts. Each gate is configurable in Settings. When you
 a pull request as self-reviewed, Marge remembers the head commit in
 `~/Library/Application Support/Marge/reviewed-heads.json`. A new push clears the mark.
 
+## Notifications
+
+Marge posts a macOS notification when a pull request becomes ready for you, when a
+whole stack becomes ready, when a pull request merges or closes, and when auto-merge
+stops. A toggle per event lives in Settings, along with a test button. Clicking a
+notification opens the pull request. Notifications need the bundled app from
+`make run`; the bare `swift run` binary has no bundle identifier and cannot post them.
+
 ## Requirements
 
 - macOS 15 or later.
@@ -140,8 +148,7 @@ docs/SPEC.md              Product spec, decisions, and open questions
 
 1. Rate-limit backoff, pause on screen lock, stack grouping in the menu.
 2. Cheap change trigger through the GitHub notifications endpoint, then a webhook relay.
-3. Notifications for merge success, merge failure, and needs-your-review.
-4. Favorite repositories as an opt-in filter.
+3. Favorite repositories as an opt-in filter.
 
 ## License
 

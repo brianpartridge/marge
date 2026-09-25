@@ -94,6 +94,19 @@ public actor GitHubPullRequestSource: PullRequestSource {
         )
     }
 
+    /// Asks GitHub whether each pull request merged or closed. One point per batch.
+    public func outcomes(for ids: [PullRequestID]) async throws -> [PullRequestID: PullRequestOutcome] {
+        var result: [PullRequestID: PullRequestOutcome] = [:]
+        for batch in ids.chunked(into: configuration.detailBatchSize) {
+            let reply = try await api.graphQL(GraphQL.outcomeQuery(for: batch), as: GraphQL.OutcomeReply.self)
+            for (index, id) in batch.enumerated() {
+                guard let state = reply.states["pr\(index)"] else { continue }
+                result[id] = state.merged ? .merged : state.state == "CLOSED" ? .closed : .open
+            }
+        }
+        return result
+    }
+
     private func fetchList() async throws -> [GraphQL.ListNode] {
         var nodes: [GraphQL.ListNode] = []
         var after: JSONValue = .null

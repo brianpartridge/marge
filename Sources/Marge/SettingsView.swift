@@ -13,6 +13,11 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.requireResolvedThreads) private var requireResolvedThreads = true
     @AppStorage(SettingsKey.includeDrafts) private var includeDrafts = false
     @AppStorage(SettingsKey.agentOnly) private var agentOnly = true
+    @AppStorage(SettingsKey.notifyReadyForYou) private var notifyReadyForYou = true
+    @AppStorage(SettingsKey.notifyStackReady) private var notifyStackReady = true
+    @AppStorage(SettingsKey.notifyMergeOutcome) private var notifyMergeOutcome = true
+    @AppStorage(SettingsKey.notifyAutoMergeStopped) private var notifyAutoMergeStopped = true
+    @AppStorage(SettingsKey.notifyBlocked) private var notifyBlocked = false
 
     var body: some View {
         Form {
@@ -42,6 +47,22 @@ struct SettingsView: View {
                 Text("Marge reads the token from `gh auth token`. Run `gh auth login` first.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+
+            Section("Notifications") {
+                Toggle("A pull request is ready for you", isOn: $notifyReadyForYou)
+                Toggle("A whole stack is ready", isOn: $notifyStackReady)
+                Toggle("A pull request merged or closed", isOn: $notifyMergeOutcome)
+                Toggle("Auto-merge stopped or was blocked", isOn: $notifyAutoMergeStopped)
+                Toggle("A pull request became blocked", isOn: $notifyBlocked)
+                HStack {
+                    Button("Send Test Notification", action: model.sendTestNotification)
+                    if !Notifier.shared.isAvailable {
+                        Text("Needs the bundled app (make run).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
 
             Section("Self-review gates") {

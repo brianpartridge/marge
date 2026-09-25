@@ -358,20 +358,36 @@ webhook. Events of interest: `pull_request`, `pull_request_review`,
 The notifications trigger in 7.2 gives most of the benefit without any of this
 setup, so Marge implements it first.
 
-## 8. Notifications (later)
+## 8. Notifications
 
-macOS `UNUserNotificationCenter`. Requires the bundled app with a bundle identifier,
-which `make app` produces.
+macOS notifications through `UNUserNotificationCenter`. They need the bundled app
+from `make app`, which has a bundle identifier. The bare executable from `swift run`
+logs what it would post under `MARGE_DEBUG=1` instead.
 
-Events: needs your review, merged, merge failed (auto-merge disabled by GitHub, or
-CI failed after approval), became mergeable, Copilot finished. Each has a toggle.
-Clicking a notification opens the pull request.
+`NotificationPlanner` in `MargeCore` compares the row states of two refreshes and
+returns events. `RowStateStore` keeps the last states in
+`~/Library/Application Support/Marge/row-states.json`, so a change that happens
+while Marge is closed still posts once at the next launch. The very first refresh
+ever posts nothing.
+
+| Event | Rule | Default |
+| --- | --- | --- |
+| Ready for you | A pull request enters the Ready for you section. Leaving and re-entering posts again. | on |
+| Stack ready | Every member of a stack became ready. One event per stack. | on |
+| Merged / Closed without merging | A pull request left the open list. Marge asks GitHub whether it merged or closed, one point per batch of ten. | on |
+| Auto-merge stopped / blocked | Auto-merge was on and is now off, or a merging pull request became blocked. | on |
+| Blocked | A pull request became blocked. | off |
+
+Each notification carries the pull request URL. Clicking it opens the pull request.
+A repeat for the same pull request and kind replaces the earlier banner. Settings has
+a toggle per event and a "Send Test Notification" button, which also triggers the
+permission prompt.
 
 ## 9. Architecture
 
 - `MargeCore` (library, no UI): models, `Phase`, `Rollup`, `StackDetector`,
   `StackMarkers`, `SelfReviewPolicy`, `ReviewedHeadsStore`, `ClaudeSessionIndex`,
-  and the `GitHub` folder:
+  `NotificationPlanner`, `RowStateStore`, and the `GitHub` folder:
   `TokenProvider`, `GitHubAPI` (GraphQL + REST with ETag cache), `GraphQL` (queries
   and reply structs), `CopilotOverview` (verdict parser), `Timeline`
   (`copilot_work_started`), `PullRequestAssembler` (replies to model), and
@@ -394,7 +410,7 @@ Clicking a notification opens the pull request.
 3. **M2 Polish**: rate-limit backoff, pause on screen lock, stack grouping in the
    menu, per-check tooltip, error recovery UX.
 4. **M3 Fast triggers**: notifications endpoint polling. A webhook relay is deferred.
-5. **M4 Notifications**: macOS notifications for the events in section 8.
+5. **M4 Notifications** (done): macOS notifications for the events in section 8.
 6. **M5 Favorites**: opt-in repository filter.
 7. **M6 Row actions** (if wanted): context-menu actions that write to GitHub, such as
    enable auto-merge, mark ready for review, or re-request a Copilot review.
