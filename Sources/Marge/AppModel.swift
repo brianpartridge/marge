@@ -14,6 +14,7 @@ enum SettingsKey {
     static let includeDrafts = "policy.includeDrafts"
     static let agentOnly = "policy.agentOnly"
     static let detached = "window.detached"
+    static let popDownFrame = "window.popDownFrame"
     static let notifyReadyForYou = "notify.readyForYou"
     static let notifyStackReady = "notify.stackReady"
     static let notifyMergeOutcome = "notify.mergeOutcome"
@@ -53,7 +54,13 @@ final class AppModel {
     private(set) var isRefreshing = false
     private(set) var lastError: String?
     /// True while the floating panel is open.
-    private(set) var isDetached = false
+    var isDetached = false
+    /// Where the pop-down last appeared. The panel slides here when it docks.
+    @ObservationIgnored var popDownFrame: NSRect? = {
+        guard let stored = UserDefaults.standard.string(forKey: SettingsKey.popDownFrame) else { return nil }
+        let rect = NSRectFromString(stored)
+        return rect.isEmpty ? nil : rect
+    }()
 
     private var source: any PullRequestSource
     private let store: ReviewedHeadsStore
@@ -63,7 +70,7 @@ final class AppModel {
     /// When set, the index is fixed and never reloaded from disk. Used with sample data.
     private let fixedSessionIndex: ClaudeSessionIndex?
     private var pollTask: Task<Void, Never>?
-    @ObservationIgnored private let floatingPanel = FloatingPanelController()
+    @ObservationIgnored let floatingPanel = FloatingPanelController()
 
     init(
         source: (any PullRequestSource)? = nil,
@@ -95,30 +102,6 @@ final class AppModel {
                 DispatchQueue.main.async { [weak self] in self?.detach() }
             }
         }
-    }
-
-    // MARK: - Floating panel
-
-    /// Opens the floating panel with the same content as the menu.
-    ///
-    /// - Parameter frame: Where to put it. Nil uses the remembered position.
-    func detach(at frame: NSRect? = nil) {
-        floatingPanel.onClose = { [weak self] in
-            self?.isDetached = false
-            UserDefaults.standard.set(false, forKey: SettingsKey.detached)
-        }
-        floatingPanel.onDock = { [weak self] in
-            self?.attach()
-            AppDelegate.openStatusItemMenu()
-        }
-        floatingPanel.show(MenuView(model: self, isDetached: true), at: frame)
-        isDetached = true
-        UserDefaults.standard.set(true, forKey: SettingsKey.detached)
-    }
-
-    /// Closes the floating panel. The menu bar item keeps working.
-    func attach() {
-        floatingPanel.close()
     }
 
     static var wantsSample: Bool {

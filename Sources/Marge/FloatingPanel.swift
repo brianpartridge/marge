@@ -19,6 +19,8 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     var isShown: Bool { panel?.isVisible ?? false }
 
+    var frame: NSRect? { panel?.frame }
+
     /// Shows the panel. `frame` places it there instead of at its remembered position.
     func show<Content: View>(_ content: Content, at frame: NSRect? = nil) {
         if let panel {
@@ -29,21 +31,22 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
             return
         }
 
-        let hosting = NSHostingView(rootView: content)
+        let hosting = NSHostingView(rootView: content.panelChrome())
         hosting.sizingOptions = [.intrinsicContentSize]
 
+        // Same chrome as the pop-down: no frame, no title bar, a shadow around
+        // the view's own rounded material background.
         let panel = NSPanel(
             contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
-            styleMask: [.titled, .closable, .nonactivatingPanel, .fullSizeContentView],
+            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         panel.contentView = hosting
         panel.title = "Marge"
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
-        panel.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        panel.standardWindowButton(.zoomButton)?.isHidden = true
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
         panel.isFloatingPanel = true
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -82,6 +85,21 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     func close() {
         panel?.close()
+    }
+
+    /// Slides the panel to `frame`, then calls `completion`.
+    func animate(to frame: NSRect, completion: @escaping @MainActor () -> Void) {
+        guard let panel else {
+            completion()
+            return
+        }
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.25
+            context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            panel.animator().setFrame(frame, display: true)
+        } completionHandler: {
+            Task { @MainActor in completion() }
+        }
     }
 
     /// Watches drags of the panel. A drop with the top edge against the menu bar docks it.

@@ -31,9 +31,9 @@ The list has three sections:
 
 Drag the pop-down by its header away from the menu bar to detach it into a floating
 panel, or use the window button in the footer. The panel stays above other windows,
-follows you across Spaces, moves by dragging, and remembers its position. Drag it
-back until its top touches the menu bar to reattach it, close it, or use its footer
-button.
+follows you across Spaces, moves by dragging, and remembers its position. It looks
+the same as the pop-down. Drag it back until its top touches the menu bar and it
+slides into place and reattaches, or use its footer button.
 
 A grey chip at the start of a row's status line means a Claude desktop session
 worked on that pull request. Click it to open the session in the Claude app. When several sessions

@@ -60,15 +60,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Clicks the status bar button that `MenuBarExtra` created.
     static func openStatusItemMenu() {
+        guard let button = statusBarButton() else {
+            MenuDebug.log("auto-open: no status bar button found in \(NSApp.windows.count) windows")
+            return
+        }
+        MenuDebug.log("auto-open: clicking status item")
+        button.performClick(nil)
+    }
+
+    /// The status bar button that `MenuBarExtra` created, if it exists yet.
+    ///
+    /// SwiftUI keeps more than one status bar window. With a screen, the one that
+    /// sits on that screen's menu bar wins.
+    static func statusBarButton(on screen: NSScreen? = nil) -> NSStatusBarButton? {
+        var candidates: [(NSStatusBarButton, NSRect)] = []
         for window in NSApp.windows {
             guard String(describing: type(of: window)).contains("StatusBarWindow"),
                 let button = findStatusBarButton(in: window.contentView)
             else { continue }
-            MenuDebug.log("auto-open: clicking status item")
-            button.performClick(nil)
-            return
+            candidates.append((button, window.frame))
         }
-        MenuDebug.log("auto-open: no status bar button found in \(NSApp.windows.count) windows")
+        if let screen {
+            let menuBarBottom = screen.visibleFrame.maxY
+            if let onMenuBar = candidates.first(where: { abs($0.1.minY - menuBarBottom) < 1 }) {
+                return onMenuBar.0
+            }
+        }
+        return candidates.first(where: { $0.1.minY >= 0 })?.0 ?? candidates.first?.0
     }
 
     private static func findStatusBarButton(in view: NSView?) -> NSStatusBarButton? {

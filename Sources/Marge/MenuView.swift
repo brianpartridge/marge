@@ -33,6 +33,9 @@ struct MenuView: View {
             WindowReader { window in
                 self.window = window
                 describe("window attached")
+                if !isDetached, let window, window.isVisible, dragStart == nil {
+                    model.notePopDownFrame(window.frame)
+                }
             }
         )
         .onAppear(perform: model.refreshIfStale)
@@ -72,6 +75,12 @@ struct MenuView: View {
         let typeName = content.map { String(describing: type(of: $0)) } ?? "nil"
         let fitting = content?.fittingSize ?? .zero
         MenuDebug.log("\(event): frame=\(window.frame) content=\(typeName) fitting=\(fitting)")
+        if let screen = window.screen ?? NSScreen.main {
+            MenuDebug.log("screen visible=\(screen.visibleFrame) level=\(window.level.rawValue)")
+        }
+        if let button = AppDelegate.statusBarButton(), let statusWindow = button.window {
+            MenuDebug.log("status item frame=\(statusWindow.convertToScreen(button.frame))")
+        }
     }
 
     private var header: some View {
@@ -81,9 +90,7 @@ struct MenuView: View {
             Spacer()
             RollupSummary(rollup: model.rollup)
         }
-        // In the panel, leave room for the close button at the top left.
-        .padding(.leading, isDetached ? 28 : 12)
-        .padding(.trailing, 12)
+        .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .gesture(headerDrag)
@@ -111,11 +118,13 @@ struct MenuView: View {
                 guard !isDetached else { return }
                 let moved = WindowDocking.distance(from: start.origin, to: window.frame.origin)
                 if moved > WindowDocking.detachDistance {
-                    let dropFrame = window.frame
-                    window.setFrameOrigin(start.origin)
-                    model.detach(at: dropFrame)
+                    // The panel appears under the pop-down first, so the swap is invisible.
+                    model.detach(at: window.frame)
                     if window.isVisible {
                         AppDelegate.openStatusItemMenu()
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        window.setFrameOrigin(start.origin)
                     }
                 } else {
                     window.setFrameOrigin(start.origin)

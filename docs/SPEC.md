@@ -275,9 +275,12 @@ pruned on refresh.
 The footer's Detach button opens the same content in a floating panel and closes
 the pop-down. The panel:
 
+- looks like the pop-down: a borderless, non-opaque window whose view draws a
+  popover material background with 10 point rounded corners and a hairline border
+  (`PanelChrome`), so a swap between the two is invisible;
 - floats above other windows (`NSPanel`, level `.floating`) and joins every Space;
 - never takes focus from the app in front (`.nonactivatingPanel`);
-- moves by dragging its background, and has only a close button;
+- moves by dragging its header or background, and has no title bar or buttons;
 - follows its content height, like the pop-down, with the top edge fixed;
 - remembers its position between launches, and reopens on launch if it was open.
 
@@ -289,10 +292,14 @@ Dragging also switches between the two:
 - The header of the pop-down is a drag handle. Dragging moves the pop-down window.
   Releasing it more than 40 points from where it started opens the panel at that
   spot and closes the pop-down. Releasing closer snaps it back.
-- Dropping the panel with its top edge within 16 points of the menu bar closes the
-  panel and opens the pop-down. A watcher on the panel's mouse events checks the
-  frame on every drop, so background drags dock too. A click without movement never
-  docks.
+- Dropping the panel with its top edge within 16 points of the menu bar docks it: the
+  panel slides over 0.25 seconds to the spot where the pop-down last appeared, then
+  closes, and the pop-down opens in its place. A watcher on the panel's mouse events
+  checks the frame on every drop, so background drags dock too. A click without
+  movement never docks.
+- Marge records the pop-down's frame each time it shows and keeps it in
+  `UserDefaults`, so the slide lands in the right place even after a relaunch. With
+  no record at all it aims under the status item.
 
 ### 6.4 Settings
 
