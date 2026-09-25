@@ -16,6 +16,7 @@ enum SettingsKey {
     static let includeDrafts = "policy.includeDrafts"
     static let agentOnly = "policy.agentOnly"
     static let detached = "window.detached"
+    static let presence = "app.presence"
     static let popDownFrame = "window.popDownFrame"
     static let layoutWidth = "layout.width"
     static let layoutMaxListHeight = "layout.maxListHeight"
@@ -57,13 +58,15 @@ struct DelayedPullRequestSource: PullRequestSource {
 final class AppModel {
     private(set) var pullRequests: [PullRequest] = []
     private(set) var sessionIndex: ClaudeSessionIndex
-    private(set) var reviewedHeads: [String: String] = [:]
+    var reviewedHeads: [String: String] = [:]
     private(set) var lastRefresh: Date?
     private(set) var rateLimit: RateLimit?
     private(set) var isRefreshing = false
-    private(set) var lastError: String?
+    var lastError: String?
     /// True while the floating panel is open.
     var isDetached = false
+    /// Menu bar, Dock, or both.
+    var presence = AppPresence.stored
     /// True while the screen is locked or the Mac sleeps. Polling waits.
     var isPaused = false
     /// Width of the list, set by resizing the window.
@@ -90,7 +93,7 @@ final class AppModel {
     @ObservationIgnored var feedTask: Task<Void, Never>?
     /// What the last feed poll did. Shown in Settings.
     var feedStatus = "Not started"
-    private let store: ReviewedHeadsStore
+    let store: ReviewedHeadsStore
     private let rowStateStore: RowStateStore
     /// Row states from the last refresh, or from the last run when just launched.
     private var previousRowStates: [PullRequestID: RowState]
@@ -118,6 +121,7 @@ final class AppModel {
         self.fixedSessionIndex = sessionIndex ?? (Self.wantsSample ? .sample : nil)
         self.sessionIndex = fixedSessionIndex ?? .empty
         self.reviewedHeads = store.load()
+        AppDelegate.model = self
         if autoStart {
             if notificationSettings
                 != NotificationSettings(
@@ -133,6 +137,7 @@ final class AppModel {
             let reopen =
                 UserDefaults.standard.bool(forKey: SettingsKey.detached)
                 || ProcessInfo.processInfo.environment["MARGE_AUTO_DETACH"] == "1"
+                || !presence.showsMenuBarItem
             if reopen {
                 // Reopen the floating panel once the app has finished launching.
                 DispatchQueue.main.async { [weak self] in self?.detach() }
@@ -320,37 +325,5 @@ final class AppModel {
             return
         }
         Task { await refresh() }
-    }
-
-    func markReviewed(_ pr: PullRequest) {
-        reviewedHeads[pr.id.description] = pr.headSHA
-        persistReviewedHeads()
-    }
-
-    func clearReviewed(_ pr: PullRequest) {
-        reviewedHeads.removeValue(forKey: pr.id.description)
-        persistReviewedHeads()
-    }
-
-    func isReviewed(_ pr: PullRequest) -> Bool {
-        reviewedHeads[pr.id.description] == pr.headSHA
-    }
-
-    /// Drops marks for pull requests that are no longer open.
-    private func pruneReviewedHeads() {
-        let open = Set(pullRequests.map(\.id.description))
-        let pruned = reviewedHeads.filter { open.contains($0.key) }
-        if pruned.count != reviewedHeads.count {
-            reviewedHeads = pruned
-            persistReviewedHeads()
-        }
-    }
-
-    private func persistReviewedHeads() {
-        do {
-            try store.save(reviewedHeads)
-        } catch {
-            lastError = "Cannot save review marks: \(error.localizedDescription)"
-        }
     }
 }

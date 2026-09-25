@@ -313,7 +313,21 @@ Dragging also switches between the two:
   no record at all it aims under the status item, left edges aligned, which is how
   the system places the pop-down.
 
-### 6.4 Settings
+### 6.4 Presence: menu bar, Dock, or both
+
+A setting decides where Marge shows itself:
+
+- **Menu bar** (default): an accessory app with the menu bar item and no Dock icon.
+- **Dock**: a regular app with a Dock icon and no menu bar item. The floating panel
+  is the app's window. It opens at launch and whenever the Dock icon is clicked.
+- **Both**: the menu bar item and the Dock icon. The Dock icon opens the panel.
+
+Switching applies at once through `NSApplication.setActivationPolicy` and the
+`isInserted` binding of `MenuBarExtra`. Dragging the item out of the menu bar in
+menu-bar mode moves Marge to Dock mode, so it stays reachable. In Dock mode the
+panel has no Attach button and dropping it against the menu bar does nothing.
+
+### 6.5 Settings
 
 Marge is an accessory app and never activates on its own, so a Settings window
 opened from the menu would open behind other apps. The Settings button activates

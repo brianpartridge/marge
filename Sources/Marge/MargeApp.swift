@@ -22,8 +22,21 @@ struct MargeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
 
+    /// Follows the presence setting. SwiftUI also clears it when the user drags the
+    /// item out of the menu bar; Marge then moves to the Dock so it stays reachable.
+    private var menuBarInserted: Binding<Bool> {
+        Binding(
+            get: { model.presence.showsMenuBarItem },
+            set: { inserted in
+                if !inserted, model.presence == .menuBar {
+                    model.setPresence(.dock)
+                }
+            }
+        )
+    }
+
     var body: some Scene {
-        MenuBarExtra {
+        MenuBarExtra(isInserted: menuBarInserted) {
             MenuView(model: model)
         } label: {
             MenuBarLabel(rollup: model.rollup)
@@ -38,9 +51,14 @@ struct MargeApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// The model, for Dock clicks and the presence setting.
+    static weak var model: AppModel?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Keep Marge out of the Dock. `LSUIElement` does the same for the bundled app.
-        NSApp.setActivationPolicy(.accessory)
+        // Menu bar only by default. `LSUIElement` in the bundle does the same until
+        // the presence setting says otherwise.
+        NSApp.setActivationPolicy(AppPresence.stored.activationPolicy)
+        MenuDebug.log("presence \(AppPresence.stored.rawValue): policy=\(NSApp.activationPolicy().rawValue)")
         Notifier.shared.activate()
         MenuDebug.log("app icon: \(NSApp.applicationIconImage.size) bundle=\(Bundle.main.bundleIdentifier ?? "none")")
 
@@ -57,6 +75,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Self.openStatusItemMenu()
             }
         }
+    }
+
+    /// A click on the Dock icon shows the floating panel.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        Self.model?.showFromDock()
+        return false
     }
 
     /// Clicks the status bar button that `MenuBarExtra` created.

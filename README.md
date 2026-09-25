@@ -135,6 +135,8 @@ tooltip whose text starts with that prefix.
 
 Open **Settings…** from the menu.
 
+- **Show Marge in.** Menu bar, Dock, or both. In Dock mode the floating window is
+  the app, and clicking the Dock icon shows it.
 - **Polling interval.** 30 to 900 seconds. Default 60. Opening the menu also
   refreshes when the last refresh is older than 10 seconds. Marge uses a one-point
   list query every interval and fetches details only for pull requests that

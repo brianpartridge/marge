@@ -251,13 +251,15 @@ struct MenuView: View {
             }
             Spacer()
             if isDetached {
-                Button {
-                    model.attach()
-                } label: {
-                    Image(systemName: "menubar.rectangle")
+                if model.presence.showsMenuBarItem {
+                    Button {
+                        model.attach()
+                    } label: {
+                        Image(systemName: "menubar.rectangle")
+                    }
+                    .buttonStyle(.borderless)
+                    .tooltip("Attach back to the menu bar")
                 }
-                .buttonStyle(.borderless)
-                .tooltip("Attach back to the menu bar")
             } else {
                 Button(action: detach) {
                     Image(systemName: "macwindow")

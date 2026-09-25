@@ -15,7 +15,8 @@ extension AppModel {
             UserDefaults.standard.set(false, forKey: SettingsKey.detached)
         }
         floatingPanel.onDock = { [weak self] in
-            self?.dock()
+            guard let self, self.presence.showsMenuBarItem else { return }
+            self.dock()
         }
         floatingPanel.show(MenuView(model: self, isDetached: true), at: frame)
         isDetached = true
@@ -64,5 +65,35 @@ extension AppModel {
     /// Closes the floating panel. The menu bar item keeps working.
     func attach() {
         floatingPanel.close()
+    }
+
+    // MARK: - Presence
+
+    /// Applies a new presence: Dock icon, menu bar item, and a window to reach the app.
+    func setPresence(_ newValue: AppPresence) {
+        presence = newValue
+        UserDefaults.standard.set(newValue.rawValue, forKey: SettingsKey.presence)
+        applyPresence()
+    }
+
+    /// Sets the activation policy for the current presence and makes sure a window exists.
+    func applyPresence() {
+        NSApp.setActivationPolicy(presence.activationPolicy)
+        if presence.showsDockIcon {
+            NSApp.activate(ignoringOtherApps: true)
+        }
+        if !presence.showsMenuBarItem, !isDetached {
+            detach()
+        }
+        MenuDebug.log("presence \(presence.rawValue): policy=\(NSApp.activationPolicy().rawValue)")
+    }
+
+    /// Shows the panel when the Dock icon is clicked and no window is visible.
+    func showFromDock() {
+        if isDetached {
+            floatingPanel.show(MenuView(model: self, isDetached: true))
+        } else {
+            detach()
+        }
     }
 }

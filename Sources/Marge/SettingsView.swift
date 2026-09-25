@@ -23,6 +23,18 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section("Appearance") {
+                Picker("Show Marge in", selection: presenceBinding) {
+                    ForEach(AppPresence.allCases) { presence in
+                        Text(presence.title).tag(presence)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Text(presenceHelp)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Polling") {
                 Stepper(
                     value: $pollIntervalSeconds,
@@ -89,5 +101,17 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 480)
         .padding()
+    }
+
+    private var presenceBinding: Binding<AppPresence> {
+        Binding(get: { model.presence }, set: { model.setPresence($0) })
+    }
+
+    private var presenceHelp: String {
+        switch model.presence {
+        case .menuBar: "The list drops down from the menu bar item. Drag it away to get a floating window."
+        case .dock: "The list lives in a floating window. Click the Dock icon to show it."
+        case .both: "The menu bar item and the Dock icon both open the list."
+        }
     }
 }
