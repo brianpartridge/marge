@@ -91,6 +91,11 @@ struct PullRequestRow: View {
                         NSWorkspace.shared.open(session.link)
                     }
             }
+            StatusBadge(
+                symbol: pr.isDraft ? "pencil" : "paperplane",
+                tint: .secondary,
+                help: pr.isDraft ? "Draft pull request" : "Ready for review, not a draft"
+            )
             StatusBadge(symbol: pr.copilot.state.symbolName, tint: pr.copilot.state.tint, help: copilotHelp)
             StatusBadge(symbol: pr.reviewDecision.symbolName, tint: pr.reviewDecision.tint, help: reviewHelp)
             StatusBadge(symbol: pr.checks.state.symbolName, tint: checksTint, help: checksHelp)

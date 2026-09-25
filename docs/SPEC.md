@@ -50,8 +50,10 @@ real replies captured on 2026-09-24.
 ### 5.1 Draft
 
 `isDraft`. Drafts stay out of the self-review flow unless the owner enables "Include
-drafts". Draft rows sit in the WIP section. The row itself carries no draft marker
-and shows no phase glyph unless drafts are included in the flow.
+drafts". Draft rows sit in the WIP section and show no phase glyph unless drafts are
+included in the flow. The status line carries a neutral two-state glyph before the
+Copilot icon: a pencil for a draft, a paper plane when the pull request is ready for
+review.
 
 ### 5.2 Copilot review
 
@@ -254,7 +256,7 @@ pruned on refresh.
   others, WIP. Each header shows its count. Empty sections are hidden. Inside a
   section rows sort by phase (most urgent first), then repository, then number.
 - Row anatomy: stack indent and glyph, title, then a status line with
-  `owner/repo#number`, Claude session chip, Copilot glyph, review glyph, CI glyph,
+  `owner/repo#number`, Claude session chip, draft glyph, Copilot glyph, review glyph, CI glyph,
   auto-merge bolt, conflict glyph, unresolved thread count, and the phase glyph at
   the trailing edge. Every glyph has a tooltip with the full state. The
   `owner/repo#number` tooltip names the branches and says when the commits are

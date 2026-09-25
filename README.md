@@ -20,6 +20,7 @@ Each open pull request gets one row in the pop-down menu with:
 | Auto-merge | on, off |
 | Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches) |
 | Claude session | grey chip that opens the desktop session that worked on the PR |
+| Draft | pencil for a draft, paper plane when ready for review |
 | Phase | working, waiting for review, blocked, needs your review, ready to merge, merging |
 
 The list has three sections:
