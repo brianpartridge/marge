@@ -2,7 +2,9 @@ import AppKit
 
 // Renders the Marge app icon in one of several styles, or a labeled sheet of all of them.
 // Usage: swift Scripts/make-icon.swift <output.png> [size] [style|sheet|marksheet]
-// Styles: fork (default), highsplit, merge, lane, mark, dark, and mark:<beads|chain|necklace|rough|lavender|dark>
+// Styles: fork (default), highsplit, merge, lane, mark, dark,
+// mark:<beads|chain|necklace|rough|lavender|dark>, stripes:<flat|scalloped|eyes|solidbeads|dresscurve|outlined>.
+// Sheets: sheet, marksheet, stripesheet.
 
 enum Style: String, CaseIterable {
     case fork
@@ -340,6 +342,130 @@ func render(mark variant: MarkVariant, size: CGFloat) -> NSImage {
     }
 }
 
+/// Horizontal layers in Marge's colors: hair, skin, necklace, skin, dress.
+enum StripeVariant: String, CaseIterable {
+    case flat
+    case scalloped
+    case eyes
+    case solidBeads = "solidbeads"
+    case dressCurve = "dresscurve"
+    case outlined
+
+    var caption: String {
+        switch self {
+        case .flat: "S1 · Flat layers, bead row"
+        case .scalloped: "S2 · Scalloped hair edge"
+        case .eyes: "S3 · Eyes in the skin band"
+        case .solidBeads: "S4 · Solid red band"
+        case .dressCurve: "S5 · Curved dress top"
+        case .outlined: "S6 · Ink lines between layers"
+        }
+    }
+}
+
+let green = NSColor(srgbRed: 0.55, green: 0.75, blue: 0.30, alpha: 1)
+
+func draw(stripes variant: StripeVariant) {
+    let plate = NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: 1024, height: 1024), xRadius: 230, yRadius: 230)
+    plate.addClip()
+
+    // Band edges from the bottom, in points: dress, skin, necklace, skin, hair.
+    let dressTop: CGFloat = 250
+    let beadsBottom: CGFloat = 372
+    let beadsTop: CGFloat = 458
+    let hairBottom: CGFloat = 560
+
+    yellow.setFill()
+    NSRect(x: 0, y: 0, width: 1024, height: 1024).fill()
+
+    // Dress.
+    let dress = NSBezierPath()
+    if variant == .dressCurve {
+        dress.move(to: NSPoint(x: 0, y: 0))
+        dress.line(to: NSPoint(x: 0, y: dressTop - 40))
+        dress.curve(
+            to: NSPoint(x: 1024, y: dressTop - 40), controlPoint1: NSPoint(x: 340, y: dressTop + 110),
+            controlPoint2: NSPoint(x: 684, y: dressTop + 110))
+        dress.line(to: NSPoint(x: 1024, y: 0))
+        dress.close()
+    } else {
+        dress.appendRect(NSRect(x: 0, y: 0, width: 1024, height: dressTop))
+    }
+    green.setFill()
+    dress.fill()
+
+    // Hair.
+    let hair = NSBezierPath()
+    if variant == .scalloped || variant == .outlined {
+        hair.move(to: NSPoint(x: 0, y: 1024))
+        hair.line(to: NSPoint(x: 0, y: hairBottom))
+        let bumps = 7
+        let step = 1024 / CGFloat(bumps)
+        for index in 0..<bumps {
+            let x0 = CGFloat(index) * step
+            hair.curve(
+                to: NSPoint(x: x0 + step, y: hairBottom), controlPoint1: NSPoint(x: x0 + step * 0.15, y: hairBottom - 95),
+                controlPoint2: NSPoint(x: x0 + step * 0.85, y: hairBottom - 95))
+        }
+        hair.line(to: NSPoint(x: 1024, y: 1024))
+        hair.close()
+    } else {
+        hair.appendRect(NSRect(x: 0, y: hairBottom, width: 1024, height: 1024 - hairBottom))
+    }
+    blue.setFill()
+    hair.fill()
+
+    // Necklace.
+    if variant == .solidBeads {
+        red.setFill()
+        NSRect(x: 0, y: beadsBottom, width: 1024, height: beadsTop - beadsBottom).fill()
+    } else {
+        let radius = (beadsTop - beadsBottom) / 2
+        let count = 8
+        let step = 1024 / CGFloat(count)
+        for index in 0..<count {
+            let center = NSPoint(x: step * (CGFloat(index) + 0.5), y: (beadsTop + beadsBottom) / 2)
+            circle(at: center, radius: radius, fill: red, outline: variant == .outlined ? ink : nil, width: 8)
+            circle(at: NSPoint(x: center.x - radius * 0.3, y: center.y + radius * 0.3), radius: radius * 0.2, fill: .white)
+        }
+    }
+
+    if variant == .eyes {
+        let eyeY = (hairBottom + beadsTop) / 2 + 6
+        for (cx, px) in [(CGFloat(430), CGFloat(446)), (CGFloat(594), CGFloat(610))] {
+            circle(at: NSPoint(x: cx, y: eyeY), radius: 46, fill: .white, outline: ink, width: 8)
+            circle(at: NSPoint(x: px, y: eyeY - 3), radius: 11, fill: ink)
+        }
+    }
+
+    if variant == .outlined {
+        // Ink only along the inner edges, never along the plate's outline.
+        let hairEdge = NSBezierPath()
+        hairEdge.move(to: NSPoint(x: -20, y: hairBottom))
+        let bumps = 7
+        let step = 1024 / CGFloat(bumps)
+        hairEdge.line(to: NSPoint(x: 0, y: hairBottom))
+        for index in 0..<bumps {
+            let x0 = CGFloat(index) * step
+            hairEdge.curve(
+                to: NSPoint(x: x0 + step, y: hairBottom), controlPoint1: NSPoint(x: x0 + step * 0.15, y: hairBottom - 95),
+                controlPoint2: NSPoint(x: x0 + step * 0.85, y: hairBottom - 95))
+        }
+        hairEdge.line(to: NSPoint(x: 1044, y: hairBottom))
+        stroke(hairEdge, width: 14, color: ink)
+        stroke(line(from: NSPoint(x: -20, y: dressTop), to: NSPoint(x: 1044, y: dressTop)), width: 14, color: ink)
+    }
+}
+
+func render(stripes variant: StripeVariant, size: CGFloat) -> NSImage {
+    NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
+        guard let context = NSGraphicsContext.current?.cgContext else { return false }
+        context.scaleBy(x: size / 1024, y: size / 1024)
+        draw(stripes: variant)
+        return true
+    }
+}
+
 func render(style: Style, size: CGFloat) -> NSImage {
     NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
         guard let context = NSGraphicsContext.current?.cgContext else { return false }
@@ -383,6 +509,10 @@ if mode == "sheet" {
     image = renderSheet(tile: size, tiles: MarkVariant.allCases.map { ($0.caption, render(mark: $0, size: size)) })
 } else if mode.hasPrefix("mark:"), let variant = MarkVariant(rawValue: String(mode.dropFirst(5))) {
     image = render(mark: variant, size: size)
+} else if mode == "stripesheet" {
+    image = renderSheet(tile: size, tiles: StripeVariant.allCases.map { ($0.caption, render(stripes: $0, size: size)) })
+} else if mode.hasPrefix("stripes:"), let variant = StripeVariant(rawValue: String(mode.dropFirst(8))) {
+    image = render(stripes: variant, size: size)
 } else {
     guard let style = Style(rawValue: mode) else {
         let names = Style.allCases.map(\.rawValue) + MarkVariant.allCases.map { "mark:\($0.rawValue)" }
