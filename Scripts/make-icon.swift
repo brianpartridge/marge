@@ -1,8 +1,8 @@
 import AppKit
 
 // Renders the Marge app icon in one of several styles, or a labeled sheet of all of them.
-// Usage: swift Scripts/make-icon.swift <output.png> [size] [style|sheet]
-// Styles: fork (default), highsplit, merge, lane, mark, dark
+// Usage: swift Scripts/make-icon.swift <output.png> [size] [style|sheet|marksheet]
+// Styles: fork (default), highsplit, merge, lane, mark, dark, and mark:<beads|chain|necklace|rough|lavender|dark>
 
 enum Style: String, CaseIterable {
     case fork
@@ -91,6 +91,10 @@ struct Strand {
     var scallops = 7
     /// 1 is the full hairdo width. Smaller values draw a thinner strand.
     var thickness: CGFloat = 1
+    /// 1 is the normal bump size. Larger values make rougher hair.
+    var bumpScale: CGFloat = 1
+    /// Alternate bump sizes so the edge looks less regular.
+    var ragged = false
 }
 
 /// Draws strands in two passes so the ink outline surrounds the whole hairdo.
@@ -104,8 +108,10 @@ func drawHair(_ strands: [Strand], color: NSColor) {
             stroke(strand.path, width: width, color: fill)
             guard strand.side != 0 else { continue }
             for (index, point) in points(on: strand.path, count: strand.scallops).enumerated() where index > 0 {
-                let offset = 88 * strand.thickness
-                circle(at: NSPoint(x: point.x + strand.side * offset, y: point.y + 20), radius: radius, fill: fill)
+                let wobble: CGFloat = strand.ragged ? (index % 2 == 0 ? 1.25 : 0.85) : 1
+                let bump = radius * strand.bumpScale * wobble
+                let offset = (88 * strand.thickness) * (0.7 + 0.3 * strand.bumpScale * wobble)
+                circle(at: NSPoint(x: point.x + strand.side * offset, y: point.y + 20), radius: bump, fill: fill)
             }
         }
     }
@@ -239,6 +245,101 @@ func draw(style: Style) {
     }
 }
 
+/// Variations of the mark-only icon with necklace beads as commit nodes.
+enum MarkVariant: String, CaseIterable {
+    case beads
+    case chain
+    case necklace
+    case rough
+    case lavender
+    case dark
+
+    var caption: String {
+        switch self {
+        case .beads: "E1 · Beads at fork and tips"
+        case .chain: "E2 · Bead chain along branches"
+        case .necklace: "E3 · Necklace at the base"
+        case .rough: "E4 · Rougher hair"
+        case .lavender: "E5 · Lavender plate"
+        case .dark: "E6 · Dark plate"
+        }
+    }
+}
+
+func drawBead(at point: NSPoint, radius: CGFloat = 32) {
+    circle(at: point, radius: radius, fill: red, outline: ink, width: 10)
+    circle(at: NSPoint(x: point.x - radius * 0.3, y: point.y + radius * 0.3), radius: radius * 0.22, fill: .white)
+}
+
+func draw(mark variant: MarkVariant) {
+    switch variant {
+    case .lavender:
+        drawPlate(
+            top: NSColor(srgbRed: 0.78, green: 0.72, blue: 0.90, alpha: 1),
+            bottom: NSColor(srgbRed: 0.55, green: 0.47, blue: 0.74, alpha: 1))
+    case .dark:
+        drawPlate(
+            top: NSColor(srgbRed: 0.16, green: 0.18, blue: 0.32, alpha: 1),
+            bottom: NSColor(srgbRed: 0.07, green: 0.08, blue: 0.16, alpha: 1))
+    default:
+        drawPlate(
+            top: NSColor(srgbRed: 0.99, green: 0.87, blue: 0.25, alpha: 1),
+            bottom: NSColor(srgbRed: 0.93, green: 0.73, blue: 0.06, alpha: 1))
+    }
+
+    let base = NSPoint(x: 512, y: 190)
+    let fork = NSPoint(x: 512, y: 450)
+    let leftTip = NSPoint(x: 290, y: 870)
+    let rightTip = NSPoint(x: 734, y: 870)
+    let trunk = line(from: base, to: fork)
+    let left = curve(from: fork, to: leftTip, via: NSPoint(x: 512, y: 600), NSPoint(x: 320, y: 680))
+    let right = curve(from: fork, to: rightTip, via: NSPoint(x: 512, y: 600), NSPoint(x: 704, y: 680))
+
+    let rough = variant == .rough
+    let bumpScale: CGFloat = rough ? 1.35 : 1.2
+    let count = rough ? 10 : 9
+    let strands = [
+        Strand(path: trunk, side: -1, scallops: 4, bumpScale: bumpScale, ragged: rough),
+        Strand(path: trunk, side: 1, scallops: 4, bumpScale: bumpScale, ragged: rough),
+        Strand(path: left, side: -1, scallops: count, bumpScale: bumpScale, ragged: rough),
+        Strand(path: left, side: 1, scallops: count - 3, thickness: 0.8, bumpScale: bumpScale, ragged: rough),
+        Strand(path: right, side: 1, scallops: count, bumpScale: bumpScale, ragged: rough),
+        Strand(path: right, side: -1, scallops: count - 3, thickness: 0.8, bumpScale: bumpScale, ragged: rough),
+    ]
+    drawHair(strands, color: variant == .dark ? blueBright : blue)
+
+    switch variant {
+    case .chain:
+        for branch in [left, right] {
+            for point in points(on: branch, count: 5).dropFirst() {
+                drawBead(at: point, radius: 28)
+            }
+        }
+        drawBead(at: fork)
+        drawBead(at: base)
+    case .necklace:
+        for step in 0..<5 {
+            let angle = (-0.85 + 0.70 * CGFloat(step) / 4) * .pi
+            drawBead(at: NSPoint(x: 512 + 150 * cos(angle), y: 250 + 120 * sin(angle)), radius: 30)
+        }
+        drawBead(at: leftTip)
+        drawBead(at: rightTip)
+    default:
+        for point in [base, fork, leftTip, rightTip] {
+            drawBead(at: point)
+        }
+    }
+}
+
+func render(mark variant: MarkVariant, size: CGFloat) -> NSImage {
+    NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
+        guard let context = NSGraphicsContext.current?.cgContext else { return false }
+        context.scaleBy(x: size / 1024, y: size / 1024)
+        draw(mark: variant)
+        return true
+    }
+}
+
 func render(style: Style, size: CGFloat) -> NSImage {
     NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
         guard let context = NSGraphicsContext.current?.cgContext else { return false }
@@ -248,10 +349,9 @@ func render(style: Style, size: CGFloat) -> NSImage {
     }
 }
 
-func renderSheet(tile: CGFloat) -> NSImage {
-    let styles = Style.allCases
+func renderSheet(tile: CGFloat, tiles: [(String, NSImage)]) -> NSImage {
     let columns = 3
-    let rows = (styles.count + columns - 1) / columns
+    let rows = (tiles.count + columns - 1) / columns
     let pad: CGFloat = 40
     let label: CGFloat = 44
     let width = pad + CGFloat(columns) * (tile + pad)
@@ -260,14 +360,13 @@ func renderSheet(tile: CGFloat) -> NSImage {
         NSColor.white.setFill()
         NSRect(x: 0, y: 0, width: width, height: height).fill()
         let font = NSFont.systemFont(ofSize: 22, weight: .semibold)
-        for (index, style) in styles.enumerated() {
+        for (index, entry) in tiles.enumerated() {
             let column = CGFloat(index % columns)
             let row = CGFloat(index / columns)
             let origin = NSPoint(x: pad + column * (tile + pad), y: pad + row * (tile + label + pad))
-            let image = render(style: style, size: tile)
-            image.draw(in: NSRect(x: origin.x, y: origin.y, width: tile, height: tile))
+            entry.1.draw(in: NSRect(x: origin.x, y: origin.y, width: tile, height: tile))
             let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
-            let text = NSAttributedString(string: style.caption, attributes: attributes)
+            let text = NSAttributedString(string: entry.0, attributes: attributes)
             text.draw(at: NSPoint(x: origin.x, y: origin.y + tile + 10))
         }
         return true
@@ -279,10 +378,15 @@ let size: CGFloat = CommandLine.arguments.count > 2 ? CGFloat(Double(CommandLine
 let mode = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : "fork"
 let image: NSImage
 if mode == "sheet" {
-    image = renderSheet(tile: size)
+    image = renderSheet(tile: size, tiles: Style.allCases.map { ($0.caption, render(style: $0, size: size)) })
+} else if mode == "marksheet" {
+    image = renderSheet(tile: size, tiles: MarkVariant.allCases.map { ($0.caption, render(mark: $0, size: size)) })
+} else if mode.hasPrefix("mark:"), let variant = MarkVariant(rawValue: String(mode.dropFirst(5))) {
+    image = render(mark: variant, size: size)
 } else {
     guard let style = Style(rawValue: mode) else {
-        fatalError("unknown style \(mode); use one of \(Style.allCases.map(\.rawValue)) or sheet")
+        let names = Style.allCases.map(\.rawValue) + MarkVariant.allCases.map { "mark:\($0.rawValue)" }
+        fatalError("unknown style \(mode); use one of \(names), sheet, or marksheet")
     }
     image = render(style: style, size: size)
 }
