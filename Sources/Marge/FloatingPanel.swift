@@ -10,13 +10,21 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     static let frameName = "MargeFloatingPanel"
 
     private var panel: NSPanel?
+    private var mouseMonitor: Any?
+    private var frameAtMouseDown: NSRect?
     /// Called after the user closes the panel.
     var onClose: (() -> Void)?
+    /// Called when the user drops the panel against the menu bar.
+    var onDock: (() -> Void)?
 
     var isShown: Bool { panel?.isVisible ?? false }
 
-    func show<Content: View>(_ content: Content) {
+    /// Shows the panel. `frame` places it there instead of at its remembered position.
+    func show<Content: View>(_ content: Content, at frame: NSRect? = nil) {
         if let panel {
+            if let frame {
+                panel.setFrame(frame, display: true)
+            }
             panel.orderFrontRegardless()
             return
         }
@@ -45,12 +53,15 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.isReleasedWhenClosed = false
         panel.delegate = self
 
-        if !panel.setFrameUsingName(Self.frameName) {
+        if let frame {
+            panel.setFrame(frame, display: false)
+        } else if !panel.setFrameUsingName(Self.frameName) {
             panel.center()
         }
         panel.setFrameAutosaveName(Self.frameName)
         panel.orderFrontRegardless()
         self.panel = panel
+        installDockMonitor()
 
         // The first SwiftUI layout lands after this run loop turn. Fit once more then.
         DispatchQueue.main.async { [weak self] in
@@ -73,6 +84,33 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel?.close()
     }
 
+    /// Watches drags of the panel. A drop with the top edge against the menu bar docks it.
+    private func installDockMonitor() {
+        mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp]) { [weak self] event in
+            guard let self, let panel = self.panel, event.window === panel else { return event }
+            switch event.type {
+            case .leftMouseDown:
+                self.frameAtMouseDown = panel.frame
+            case .leftMouseUp:
+                let moved = self.frameAtMouseDown.map { $0.origin != panel.frame.origin } ?? false
+                self.frameAtMouseDown = nil
+                if moved, WindowDocking.isAgainstMenuBar(panel.frame, on: panel.screen) {
+                    DispatchQueue.main.async { self.onDock?() }
+                }
+            default:
+                break
+            }
+            return event
+        }
+    }
+
+    private func removeDockMonitor() {
+        if let mouseMonitor {
+            NSEvent.removeMonitor(mouseMonitor)
+        }
+        mouseMonitor = nil
+    }
+
     /// Resizes the panel to its content, keeping the top-left corner in place.
     func fit() {
         guard let panel, let content = panel.contentView else { return }
@@ -90,6 +128,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        removeDockMonitor()
         panel = nil
         onClose?()
     }

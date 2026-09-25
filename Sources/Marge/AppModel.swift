@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MargeCore
 import Observation
@@ -99,12 +100,18 @@ final class AppModel {
     // MARK: - Floating panel
 
     /// Opens the floating panel with the same content as the menu.
-    func detach() {
+    ///
+    /// - Parameter frame: Where to put it. Nil uses the remembered position.
+    func detach(at frame: NSRect? = nil) {
         floatingPanel.onClose = { [weak self] in
             self?.isDetached = false
             UserDefaults.standard.set(false, forKey: SettingsKey.detached)
         }
-        floatingPanel.show(MenuView(model: self, isDetached: true))
+        floatingPanel.onDock = { [weak self] in
+            self?.attach()
+            AppDelegate.openStatusItemMenu()
+        }
+        floatingPanel.show(MenuView(model: self, isDetached: true), at: frame)
         isDetached = true
         UserDefaults.standard.set(true, forKey: SettingsKey.detached)
     }

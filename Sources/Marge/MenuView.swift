@@ -11,6 +11,13 @@ struct MenuView: View {
     /// Measured height of the row list. Starts at one row so the window is never zero-height.
     @State private var listHeight: CGFloat = 44
     @State private var window: NSWindow?
+    /// Mouse and window positions when a header drag started.
+    @State private var dragStart: DragStart?
+
+    private struct DragStart {
+        let mouse: NSPoint
+        let origin: NSPoint
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -78,6 +85,42 @@ struct MenuView: View {
         .padding(.leading, isDetached ? 28 : 12)
         .padding(.trailing, 12)
         .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .gesture(headerDrag)
+    }
+
+    /// Dragging the header moves the window. Releasing the pop-down far from where it
+    /// started detaches it into the floating panel at that spot. The panel docks back
+    /// through its own drop watcher.
+    private var headerDrag: some Gesture {
+        DragGesture(minimumDistance: 6, coordinateSpace: .global)
+            .onChanged { _ in
+                guard let window else { return }
+                let mouse = NSEvent.mouseLocation
+                if dragStart == nil {
+                    dragStart = DragStart(mouse: mouse, origin: window.frame.origin)
+                }
+                guard let start = dragStart else { return }
+                window.setFrameOrigin(
+                    NSPoint(x: start.origin.x + mouse.x - start.mouse.x, y: start.origin.y + mouse.y - start.mouse.y)
+                )
+            }
+            .onEnded { _ in
+                guard let window, let start = dragStart else { return }
+                dragStart = nil
+                guard !isDetached else { return }
+                let moved = WindowDocking.distance(from: start.origin, to: window.frame.origin)
+                if moved > WindowDocking.detachDistance {
+                    let dropFrame = window.frame
+                    window.setFrameOrigin(start.origin)
+                    model.detach(at: dropFrame)
+                    if window.isVisible {
+                        AppDelegate.openStatusItemMenu()
+                    }
+                } else {
+                    window.setFrameOrigin(start.origin)
+                }
+            }
     }
 
     @ViewBuilder

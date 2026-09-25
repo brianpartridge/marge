@@ -284,6 +284,16 @@ the pop-down. The panel:
 The footer inside the panel has an Attach button that closes it. The menu bar item
 keeps working while the panel is open. Both views read the same model.
 
+Dragging also switches between the two:
+
+- The header of the pop-down is a drag handle. Dragging moves the pop-down window.
+  Releasing it more than 40 points from where it started opens the panel at that
+  spot and closes the pop-down. Releasing closer snaps it back.
+- Dropping the panel with its top edge within 16 points of the menu bar closes the
+  panel and opens the pop-down. A watcher on the panel's mouse events checks the
+  frame on every drop, so background drags dock too. A click without movement never
+  docks.
+
 ### 6.4 Settings
 
 - Polling interval (30 to 900 seconds, default 60).
