@@ -52,8 +52,8 @@ real replies captured on 2026-09-24.
 `isDraft`. Drafts stay out of the self-review flow unless the owner enables "Include
 drafts". Draft rows sit in the WIP section and show no phase glyph unless drafts are
 included in the flow. The status line carries a two-state glyph before the Copilot
-icon: a grey pencil for a draft, a green paper plane when the pull request is ready
-for review.
+icon: a grey pencil for a draft, a green document-and-magnifier when the pull request
+is ready for review.
 
 ### 5.2 Copilot review
 

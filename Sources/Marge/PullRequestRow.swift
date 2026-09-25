@@ -92,7 +92,7 @@ struct PullRequestRow: View {
                     }
             }
             StatusBadge(
-                symbol: pr.isDraft ? "pencil" : "paperplane.fill",
+                symbol: pr.isDraft ? "pencil" : "doc.text.magnifyingglass",
                 tint: pr.isDraft ? .secondary : .green,
                 help: pr.isDraft ? "Draft pull request" : "Ready for review, not a draft"
             )
