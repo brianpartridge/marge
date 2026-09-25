@@ -8,6 +8,8 @@ struct PullRequestRow: View {
     let phase: Phase
     /// Claude desktop sessions that worked on this pull request, most relevant first.
     let sessions: [ClaudeSession]
+    /// How many members of the stack are ready. Nil outside a stack.
+    let stackReadiness: StackReadiness?
     let isReviewed: Bool
     let onMarkReviewed: () -> Void
     let onClearReviewed: () -> Void
@@ -59,7 +61,7 @@ struct PullRequestRow: View {
             HStack(spacing: 0) {
                 Color.clear.frame(width: CGFloat(stack.position - 1) * 10)
                 Image(systemName: stack.kind == .official ? "square.stack.3d.up.fill" : "square.stack.3d.up")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(stackReadiness?.isComplete == true ? Color.green : Color.secondary)
                     .tooltip(stackHelp(stack))
             }
         }
@@ -67,7 +69,13 @@ struct PullRequestRow: View {
 
     private func stackHelp(_ stack: StackInfo) -> String {
         let kind = stack.kind == .official ? "Official" : "Unofficial"
-        return "\(kind) stack, \(stack.position) of \(stack.size)"
+        var text = "\(kind) stack, position \(stack.position) of \(stack.size)"
+        if let readiness = stackReadiness {
+            text +=
+                readiness.isComplete
+                ? "\nEvery member is ready" : "\n\(readiness.ready) of \(readiness.total) members ready"
+        }
+        return text
     }
 
     private var titleLine: some View {

@@ -1,5 +1,19 @@
 import Foundation
 
+/// How many pull requests in a stack are ready.
+public struct StackReadiness: Hashable, Sendable {
+    public let ready: Int
+    public let total: Int
+
+    public init(ready: Int, total: Int) {
+        self.ready = ready
+        self.total = total
+    }
+
+    /// True when every member is ready and the stack is not empty.
+    public var isComplete: Bool { total > 0 && ready == total }
+}
+
 /// Links pull requests into stacks.
 ///
 /// A pull request is in a stack when its base branch is the head branch of
@@ -41,10 +55,28 @@ public enum StackDetector {
                 position: position(of: index, parent: parent),
                 size: members.count,
                 parent: parent[index].map { prs[$0].id },
-                children: (children[index] ?? []).map { prs[$0].id }.sorted { $0.number < $1.number }
+                children: (children[index] ?? []).map { prs[$0].id }.sorted { $0.number < $1.number },
+                members: members.map { prs[$0].id }.sorted { $0.number < $1.number }
             )
         }
         return result
+    }
+
+    /// How many members of a stack are ready: not a draft, and in the Ready for you section.
+    ///
+    /// - Returns: Nil when the pull request is not in a stack.
+    public static func readiness(
+        of pr: PullRequest,
+        in prs: [PullRequest],
+        phase: (PullRequest) -> Phase
+    ) -> StackReadiness? {
+        guard let stack = pr.stack else { return nil }
+        let byID = Dictionary(prs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let members = stack.members.compactMap { byID[$0] }
+        let ready = members.count { member in
+            !member.isDraft && ListSection(phase: phase(member)) == .readyForYou
+        }
+        return StackReadiness(ready: ready, total: members.count)
     }
 
     /// 1-based count of ancestors plus one. Cycles stop at the first repeated node.

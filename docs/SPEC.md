@@ -159,7 +159,9 @@ Decision:
 - **Unofficial**: any chain found by base branch matching with no marker.
 
 Rows in a stack are indented by position and carry a stack glyph. The tooltip gives
-the kind and `position of size`.
+the kind, `position of size`, and how many members are ready. The glyph turns green
+when every member of the stack is ready: not a draft, and in the Ready for you
+section. `StackInfo.members` lists the whole stack so the rule can check each one.
 
 ### 5.9 Agent-authored pull requests
 

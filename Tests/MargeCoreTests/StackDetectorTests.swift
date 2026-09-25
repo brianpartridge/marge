@@ -70,6 +70,46 @@ struct StackDetectorTests {
         #expect(result.map { $0.stack?.position } == [1, 2, 2])
     }
 
+    @Test func membersListTheWholeStack() {
+        let result = StackDetector.annotate([
+            pr(3, base: "b", head: "c"),
+            pr(1, head: "a"),
+            pr(2, base: "a", head: "b"),
+        ])
+        #expect(result.allSatisfy { $0.stack?.members.map(\.number) == [1, 2, 3] })
+    }
+
+    @Test func readinessCountsReadyNonDraftMembers() {
+        let prs = StackDetector.annotate([
+            pr(1, head: "a"),
+            pr(2, base: "a", head: "b"),
+            pr(3, base: "b", head: "c"),
+            pr(9, head: "solo"),
+        ])
+        let phases: [Int: Phase] = [1: .needsSelfReview, 2: .readyToMerge, 3: .working]
+        let readiness = StackDetector.readiness(of: prs[0], in: prs) { phases[$0.id.number] ?? .draft }
+        #expect(readiness == StackReadiness(ready: 2, total: 3))
+        #expect(readiness?.isComplete == false)
+        #expect(StackDetector.readiness(of: prs[3], in: prs) { _ in .needsSelfReview } == nil)
+    }
+
+    @Test func readinessIsCompleteWhenEveryMemberIsReady() {
+        let prs = StackDetector.annotate([pr(1, head: "a"), pr(2, base: "a", head: "b")])
+        let complete = StackDetector.readiness(of: prs[1], in: prs) { _ in .merging }
+        #expect(complete?.isComplete == true)
+    }
+
+    @Test func draftMembersAreNotReady() {
+        var draft = pr(2, base: "a", head: "b")
+        draft = PullRequest(
+            id: draft.id, title: draft.title, url: draft.url, author: draft.author, isDraft: true,
+            baseRef: draft.baseRef, headRef: draft.headRef, headSHA: draft.headSHA
+        )
+        let prs = StackDetector.annotate([pr(1, head: "a"), draft])
+        let readiness = StackDetector.readiness(of: prs[0], in: prs) { _ in .needsSelfReview }
+        #expect(readiness == StackReadiness(ready: 1, total: 2))
+    }
+
     @Test func cyclesTerminate() {
         let result = StackDetector.annotate([
             pr(1, base: "b", head: "a"),

@@ -196,13 +196,23 @@ public struct StackInfo: Hashable, Sendable, Codable {
     public let parent: PullRequestID?
     /// Pull requests that are based on this one.
     public let children: [PullRequestID]
+    /// Every pull request in the stack, including this one, sorted by number.
+    public let members: [PullRequestID]
 
-    public init(kind: StackKind, position: Int, size: Int, parent: PullRequestID?, children: [PullRequestID]) {
+    public init(
+        kind: StackKind,
+        position: Int,
+        size: Int,
+        parent: PullRequestID?,
+        children: [PullRequestID],
+        members: [PullRequestID] = []
+    ) {
         self.kind = kind
         self.position = position
         self.size = size
         self.parent = parent
         self.children = children
+        self.members = members
     }
 }
 

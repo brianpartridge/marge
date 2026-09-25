@@ -99,6 +99,19 @@ extension PullRequest {
                 copilot: .requested,
                 checks: CheckSummary(state: .queued, total: 4, pending: 4)
             ),
+            make(
+                108, "Cache 1/2: add store",
+                headRef: "cache/store",
+                copilot: .green,
+                checks: CheckSummary(state: .passed, total: 4, passed: 4)
+            ),
+            make(
+                109, "Cache 2/2: use store",
+                baseRef: "cache/store",
+                headRef: "cache/use",
+                copilot: .green,
+                checks: CheckSummary(state: .passed, total: 4, passed: 4)
+            ),
         ]
     }()
 }

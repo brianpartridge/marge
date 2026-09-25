@@ -18,7 +18,7 @@ Each open pull request gets one row in the pop-down menu with:
 | Reviewer approval | none, review required, changes requested, approved |
 | CI | none, queued, in progress, failed, passed |
 | Auto-merge | on, off |
-| Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches) |
+| Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches). Green when every member is ready and not a draft. |
 | Claude session | grey chip that opens the desktop session that worked on the PR |
 | Draft | grey pencil for a draft, green document-and-magnifier when ready for review |
 | Phase | working, waiting for review, blocked, needs your review, ready to merge, merging |

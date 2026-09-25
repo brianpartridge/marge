@@ -161,6 +161,11 @@ final class AppModel {
         ListSection(phase: phase(for: pr))
     }
 
+    /// How many members of the pull request's stack are ready. Nil outside a stack.
+    func stackReadiness(for pr: PullRequest) -> StackReadiness? {
+        StackDetector.readiness(of: pr, in: pullRequests, phase: phase(for:))
+    }
+
     /// Pull requests grouped by section, most urgent phase first, then by repository and number.
     var sortedPullRequests: [PullRequest] {
         pullRequests.sorted { lhs, rhs in
