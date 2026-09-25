@@ -29,6 +29,9 @@ The list has three sections:
 - **Waiting for others.** The same gates pass, but a reviewer has not approved yet.
 - **WIP.** Copilot, CI, or the agent are still iterating. Drafts sit here.
 
+Drag an edge of the pop-down or the panel to resize it. The width sticks, and the
+height sets how tall the list may grow before it scrolls.
+
 Drag the pop-down away from the menu bar to detach it into a floating panel, or use
 the window button in the footer. The panel stays above other windows,
 follows you across Spaces, moves by dragging, and remembers its position. It looks

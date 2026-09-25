@@ -251,7 +251,14 @@ pruned on refresh.
 
 ### 6.2 Pop-down menu
 
-`MenuBarExtra` with `.window` style, 460 points wide.
+`MenuBarExtra` with `.window` style, 460 points wide by default.
+
+Both the pop-down and the panel are resizable by dragging their edges. The width
+becomes the list width. The height becomes the maximum list height before it
+scrolls, so a taller window shows more rows and a shorter one scrolls sooner. The
+window still fits its content when the list is shorter than that maximum. Both
+values persist in `UserDefaults`. Minimums: 360 points wide, 120 points of list.
+Resizes Marge makes itself, such as fitting to content, never change these values.
 
 - Header: app name and the same section counts as the menu bar item.
 - Empty state: a checkmark, "No open pull requests", and the polling interval.

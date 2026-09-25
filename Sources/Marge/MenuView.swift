@@ -10,6 +10,8 @@ struct MenuView: View {
 
     /// Measured height of the row list. Starts at one row so the window is never zero-height.
     @State private var listHeight: CGFloat = 44
+    /// Measured height of the whole menu, to tell the chrome from the list.
+    @State private var totalHeight: CGFloat = 0
     @State private var window: NSWindow?
     @Environment(\.openSettings) private var openSettings
     /// Mouse and window positions when a header drag started.
@@ -28,19 +30,28 @@ struct MenuView: View {
             Divider()
             footer
         }
-        .frame(width: 460)
+        .frame(width: model.layoutWidth)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.size.height
+        } action: { height in
+            totalHeight = height
+        }
         .panelChrome()
         .contentShape(Rectangle())
         .gesture(windowDrag)
         .tooltipHost()
         .background(
-            WindowReader { window in
-                self.window = window
-                describe("window attached")
-                if !isDetached, let window, window.isVisible, dragStart == nil {
-                    model.notePopDownFrame(window.frame)
-                }
-            }
+            WindowReader(
+                onWindow: { window in
+                    self.window = window
+                    describe("window attached")
+                    makeResizable(window)
+                    if !isDetached, let window, window.isVisible, dragStart == nil {
+                        model.notePopDownFrame(window.frame)
+                    }
+                },
+                onResize: applyUserResize
+            )
         )
         .onAppear {
             model.refreshIfStale()
@@ -60,7 +71,7 @@ struct MenuView: View {
 
     /// The floating panel follows its content height. The menu bar window does this itself.
     private func fitDetachedWindow() {
-        guard isDetached, let window else { return }
+        guard isDetached, let window, !window.inLiveResize else { return }
         DispatchQueue.main.async {
             guard let content = window.contentView else { return }
             FloatingPanelController.fit(window: window, to: content.fittingSize)
@@ -184,11 +195,35 @@ struct MenuView: View {
                     listHeight = height
                 }
             }
-            .frame(height: min(listHeight, Self.maxListHeight))
+            .frame(height: shownListHeight)
         }
     }
 
-    private static let maxListHeight: CGFloat = 520
+    /// The list's current height: its content, capped by the user's chosen maximum.
+    private var shownListHeight: CGFloat {
+        min(listHeight, model.layoutMaxListHeight)
+    }
+
+    /// Lets the user drag the window edges. Both windows are borderless, and AppKit
+    /// still offers resize edges for a borderless window with this style.
+    private func makeResizable(_ window: NSWindow?) {
+        guard let window else { return }
+        window.styleMask.insert(.resizable)
+        window.minSize = NSSize(width: SettingsKey.minimumLayoutWidth, height: 200)
+        window.maxSize = NSSize(width: 1200, height: 4000)
+    }
+
+    /// Turns a resize by the user into the list width and its maximum height.
+    /// Resizes that Marge makes itself, such as fitting to content, are ignored.
+    private func applyUserResize(_ window: NSWindow) {
+        guard window.inLiveResize else {
+            fitDetachedWindow()
+            return
+        }
+        let size = window.contentRect(forFrameRect: window.frame).size
+        let chrome = totalHeight - shownListHeight
+        model.setLayout(width: size.width, maxListHeight: size.height - chrome)
+    }
 
     /// A header when `pr` is the first row of its section.
     private func sectionHeader(before pr: PullRequest, in sorted: [PullRequest]) -> SectionHeader? {

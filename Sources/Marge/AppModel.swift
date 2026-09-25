@@ -17,6 +17,13 @@ enum SettingsKey {
     static let agentOnly = "policy.agentOnly"
     static let detached = "window.detached"
     static let popDownFrame = "window.popDownFrame"
+    static let layoutWidth = "layout.width"
+    static let layoutMaxListHeight = "layout.maxListHeight"
+
+    static let defaultLayoutWidth: CGFloat = 460
+    static let defaultMaxListHeight: CGFloat = 520
+    static let minimumLayoutWidth: CGFloat = 360
+    static let minimumMaxListHeight: CGFloat = 120
     static let notifyReadyForYou = "notify.readyForYou"
     static let notifyStackReady = "notify.stackReady"
     static let notifyMergeOutcome = "notify.mergeOutcome"
@@ -59,6 +66,16 @@ final class AppModel {
     var isDetached = false
     /// True while the screen is locked or the Mac sleeps. Polling waits.
     var isPaused = false
+    /// Width of the list, set by resizing the window.
+    var layoutWidth: CGFloat = {
+        let stored = UserDefaults.standard.double(forKey: SettingsKey.layoutWidth)
+        return stored > 0 ? CGFloat(stored) : SettingsKey.defaultLayoutWidth
+    }()
+    /// Height the list may grow to before it scrolls, set by resizing the window.
+    var layoutMaxListHeight: CGFloat = {
+        let stored = UserDefaults.standard.double(forKey: SettingsKey.layoutMaxListHeight)
+        return stored > 0 ? CGFloat(stored) : SettingsKey.defaultMaxListHeight
+    }()
     @ObservationIgnored private var screenLock: ScreenLockObserver?
     /// Where the pop-down last appeared. The panel slides here when it docks.
     @ObservationIgnored var popDownFrame: NSRect? = {
@@ -279,6 +296,17 @@ final class AppModel {
 
     func sendTestNotification() {
         Notifier.shared.postTest()
+    }
+
+    /// Records a window size chosen by the user, within the minimums.
+    func setLayout(width: CGFloat, maxListHeight: CGFloat) {
+        let newWidth = max(width.rounded(), SettingsKey.minimumLayoutWidth)
+        let newHeight = max(maxListHeight.rounded(), SettingsKey.minimumMaxListHeight)
+        guard newWidth != layoutWidth || newHeight != layoutMaxListHeight else { return }
+        layoutWidth = newWidth
+        layoutMaxListHeight = newHeight
+        UserDefaults.standard.set(Double(newWidth), forKey: SettingsKey.layoutWidth)
+        UserDefaults.standard.set(Double(newHeight), forKey: SettingsKey.layoutMaxListHeight)
     }
 
     /// Claude desktop sessions that worked on the pull request, most relevant first.
