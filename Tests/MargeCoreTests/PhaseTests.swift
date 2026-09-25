@@ -8,6 +8,7 @@ private func pr(
     isDraft: Bool = false,
     copilot: CopilotStatus = CopilotStatus(state: .green),
     reviewDecision: ReviewDecision = .none,
+    reviewers: [ReviewerStatus] = [],
     checks: CheckSummary = CheckSummary(state: .passed, total: 1, passed: 1),
     autoMerge: Bool = false,
     mergeability: Mergeability = .mergeable,
@@ -24,6 +25,7 @@ private func pr(
         headSHA: "sha-\(number)",
         copilot: copilot,
         reviewDecision: reviewDecision,
+        reviewers: reviewers,
         checks: checks,
         autoMergeEnabled: autoMerge,
         mergeability: mergeability,
@@ -115,10 +117,38 @@ struct PhaseTests {
         #expect(Phase.of(pr(copilot: CopilotStatus(state: state)), policy: relaxed) == .needsSelfReview)
     }
 
-    @Test func approvalGateWaitsForApproval() {
-        let strict = SelfReviewPolicy(requireApproval: true)
-        #expect(Phase.of(pr(reviewDecision: .reviewRequired), policy: strict) == .working)
-        #expect(Phase.of(pr(reviewDecision: .approved), policy: strict) == .needsSelfReview)
+    @Test func requiredReviewWaits() {
+        #expect(Phase.of(pr(reviewDecision: .reviewRequired)) == .waitingForReview)
+        #expect(Phase.of(pr(reviewDecision: .approved)) == .needsSelfReview)
+    }
+
+    @Test func openReviewRequestWaits() {
+        let requested = [
+            ReviewerStatus(login: "alice", state: .approved), ReviewerStatus(login: "bob", state: .requested),
+        ]
+        #expect(Phase.of(pr(reviewers: requested)) == .waitingForReview)
+    }
+
+    @Test func reviewersWithoutApprovalWait() {
+        let commented = [ReviewerStatus(login: "alice", state: .commented)]
+        #expect(Phase.of(pr(reviewers: commented)) == .waitingForReview)
+    }
+
+    @Test func approvedReviewerIsReady() {
+        let approved = [
+            ReviewerStatus(login: "alice", state: .approved), ReviewerStatus(login: "bob", state: .commented),
+        ]
+        #expect(Phase.of(pr(reviewers: approved)) == .needsSelfReview)
+    }
+
+    @Test func noReviewersIsReady() {
+        #expect(Phase.of(pr()) == .needsSelfReview)
+    }
+
+    @Test func blockersOutrankWaiting() {
+        let requested = [ReviewerStatus(login: "bob", state: .requested)]
+        #expect(Phase.of(pr(reviewDecision: .changesRequested, reviewers: requested)) == .blocked)
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: .requested), reviewers: requested)) == .working)
     }
 
     @Test func reviewedHeadIsReadyToMerge() {
@@ -142,7 +172,25 @@ struct PhaseTests {
     @Test func needsSelfReviewOutranksBlocked() {
         #expect(Phase.needsSelfReview > Phase.blocked)
         #expect(Phase.blocked > Phase.working)
+        #expect(Phase.waitingForReview > Phase.working)
         #expect(Phase.working > Phase.draft)
+    }
+}
+
+@Suite("Section")
+struct SectionTests {
+    @Test func phasesMapToSections() {
+        #expect(Section(phase: .needsSelfReview) == .readyForYou)
+        #expect(Section(phase: .readyToMerge) == .readyForYou)
+        #expect(Section(phase: .merging) == .readyForYou)
+        #expect(Section(phase: .waitingForReview) == .waitingForOthers)
+        #expect(Section(phase: .blocked) == .wip)
+        #expect(Section(phase: .working) == .wip)
+        #expect(Section(phase: .draft) == .wip)
+    }
+
+    @Test func sectionsOrderReadyFirst() {
+        #expect(Section.allCases == [.readyForYou, .waitingForOthers, .wip])
     }
 }
 

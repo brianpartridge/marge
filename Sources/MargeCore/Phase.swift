@@ -6,8 +6,10 @@ import Foundation
 public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
     /// Draft. Nothing to do until it is marked ready.
     case draft
-    /// Checks, Copilot, or requested reviews are still pending.
+    /// Checks or Copilot are still pending.
     case working
+    /// Every gate passes, and a requested reviewer has not approved yet.
+    case waitingForReview
     /// Auto-merge is on and every gate passes. GitHub will merge it.
     case merging
     /// Every gate passes and the owner has reviewed the head commit.
@@ -55,8 +57,8 @@ public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
             return .blocked
         }
 
-        if policy.requireApproval, pr.reviewDecision != .approved {
-            return .working
+        if isWaitingForReviewers(pr) {
+            return .waitingForReview
         }
 
         let selfReviewApplies = !policy.agentOnly || pr.isAgentAuthored
@@ -65,6 +67,22 @@ public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
         }
 
         return pr.autoMergeEnabled ? .merging : .readyToMerge
+    }
+
+    /// True when a reviewer is involved and has not approved.
+    ///
+    /// Branch protection that still requires a review counts. So does any open
+    /// review request. With reviewers but no approval at all, the pull request waits.
+    /// With no reviewers, nothing is pending.
+    static func isWaitingForReviewers(_ pr: PullRequest) -> Bool {
+        if pr.reviewDecision == .reviewRequired {
+            return true
+        }
+        guard !pr.reviewers.isEmpty else { return false }
+        if pr.reviewers.contains(where: { $0.state == .requested }) {
+            return true
+        }
+        return !pr.reviewers.contains { $0.state == .approved }
     }
 
     /// Nil when the Copilot gate passes. Otherwise the phase that describes the wait.
@@ -80,6 +98,34 @@ public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
                 return .working
             }
             return policy.copilotPassingVerdicts.contains(copilot.state) ? nil : .blocked
+        }
+    }
+}
+
+/// The group a pull request is listed under. Sections appear in this order.
+public enum Section: Int, Sendable, Codable, CaseIterable, Comparable {
+    /// Every gate passes and any reviewer has approved. The owner acts next.
+    case readyForYou
+    /// Every gate passes. A reviewer has not approved yet.
+    case waitingForOthers
+    /// Copilot, CI, or the agent are still iterating. Drafts sit here too.
+    case wip
+
+    public static func < (lhs: Section, rhs: Section) -> Bool { lhs.rawValue < rhs.rawValue }
+
+    public init(phase: Phase) {
+        switch phase {
+        case .needsSelfReview, .readyToMerge, .merging: self = .readyForYou
+        case .waitingForReview: self = .waitingForOthers
+        case .draft, .working, .blocked: self = .wip
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .readyForYou: "Ready for you"
+        case .waitingForOthers: "Waiting for others"
+        case .wip: "WIP"
         }
     }
 }

@@ -10,7 +10,6 @@ struct SettingsView: View {
     @AppStorage(SettingsKey.ghPath) private var ghPath = ""
     @AppStorage(SettingsKey.agentEmailMarker) private var agentEmailMarker = SettingsKey.defaultAgentEmailMarker
     @AppStorage(SettingsKey.requireCopilot) private var requireCopilot = true
-    @AppStorage(SettingsKey.requireApproval) private var requireApproval = false
     @AppStorage(SettingsKey.requireResolvedThreads) private var requireResolvedThreads = true
     @AppStorage(SettingsKey.includeDrafts) private var includeDrafts = false
     @AppStorage(SettingsKey.agentOnly) private var agentOnly = true
@@ -48,7 +47,6 @@ struct SettingsView: View {
             Section("Self-review gates") {
                 Toggle("Only agent-authored pull requests need my review", isOn: $agentOnly)
                 Toggle("Wait for Copilot review", isOn: $requireCopilot)
-                Toggle("Wait for reviewer approval", isOn: $requireApproval)
                 Toggle("Wait for all threads to be resolved", isOn: $requireResolvedThreads)
                 Toggle("Include drafts", isOn: $includeDrafts)
             }

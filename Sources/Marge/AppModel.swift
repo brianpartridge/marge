@@ -9,7 +9,6 @@ enum SettingsKey {
     static let ghPath = "github.ghPath"
     static let agentEmailMarker = "github.agentEmailMarker"
     static let requireCopilot = "policy.requireCopilot"
-    static let requireApproval = "policy.requireApproval"
     static let requireResolvedThreads = "policy.requireResolvedThreads"
     static let includeDrafts = "policy.includeDrafts"
     static let agentOnly = "policy.agentOnly"
@@ -105,7 +104,6 @@ final class AppModel {
         let defaults = UserDefaults.standard
         return SelfReviewPolicy(
             requireCopilot: defaults.object(forKey: SettingsKey.requireCopilot) as? Bool ?? true,
-            requireApproval: defaults.bool(forKey: SettingsKey.requireApproval),
             requireResolvedThreads: defaults.object(forKey: SettingsKey.requireResolvedThreads) as? Bool ?? true,
             includeDrafts: defaults.bool(forKey: SettingsKey.includeDrafts),
             agentOnly: defaults.object(forKey: SettingsKey.agentOnly) as? Bool ?? true
@@ -130,12 +128,18 @@ final class AppModel {
         Phase.of(pr, policy: policy, reviewedHeads: reviewedSHAs)
     }
 
-    /// Pull requests with drafts last, then the most urgent first, then by repository and number.
+    func section(for pr: PullRequest) -> Section {
+        Section(phase: phase(for: pr))
+    }
+
+    /// Pull requests grouped by section, most urgent phase first, then by repository and number.
     var sortedPullRequests: [PullRequest] {
         pullRequests.sorted { lhs, rhs in
-            if lhs.isDraft != rhs.isDraft { return !lhs.isDraft }
             let lp = phase(for: lhs)
             let rp = phase(for: rhs)
+            let ls = Section(phase: lp)
+            let rs = Section(phase: rp)
+            if ls != rs { return ls < rs }
             if lp != rp { return lp > rp }
             if lhs.id.repositoryName != rhs.id.repositoryName {
                 return lhs.id.repositoryName < rhs.id.repositoryName

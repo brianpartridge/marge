@@ -20,9 +20,13 @@ Each open pull request gets one row in the pop-down menu with:
 | Auto-merge | on, off |
 | Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches) |
 | Claude session | grey chip that opens the desktop session that worked on the PR |
-| Phase | working, blocked, needs your review, ready to merge, merging |
+| Phase | working, waiting for review, blocked, needs your review, ready to merge, merging |
 
-Draft pull requests sit under a **Drafts** section header at the bottom of the list.
+The list has three sections:
+
+- **Ready for you.** Copilot, CI, and merge checks pass, and any reviewer has approved.
+- **Waiting for others.** The same gates pass, but a reviewer has not approved yet.
+- **WIP.** Copilot, CI, or the agent are still iterating. Drafts sit here.
 
 A grey chip at the start of a row's status line means a Claude desktop session
 worked on that pull request. Click it to open the session in the Claude app. When several sessions

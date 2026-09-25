@@ -77,8 +77,8 @@ struct MenuView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     let sorted = model.sortedPullRequests
                     ForEach(sorted) { pr in
-                        if pr.isDraft, sorted.first(where: \.isDraft)?.id == pr.id {
-                            SectionHeader(title: "Drafts")
+                        if let header = sectionHeader(before: pr, in: sorted) {
+                            header
                         }
                         PullRequestRow(
                             pr: pr,
@@ -102,6 +102,14 @@ struct MenuView: View {
     }
 
     private static let maxListHeight: CGFloat = 520
+
+    /// A header when `pr` is the first row of its section.
+    private func sectionHeader(before pr: PullRequest, in sorted: [PullRequest]) -> SectionHeader? {
+        let section = model.section(for: pr)
+        guard sorted.first(where: { model.section(for: $0) == section })?.id == pr.id else { return nil }
+        let count = sorted.count { model.section(for: $0) == section }
+        return SectionHeader(title: section.title, count: count)
+    }
 
     private var footer: some View {
         HStack(spacing: 10) {
@@ -165,16 +173,21 @@ extension MenuView {
 /// A label that starts a group of rows.
 struct SectionHeader: View {
     let title: String
+    let count: Int
 
     var body: some View {
-        Text(title.uppercased())
-            .font(.caption2.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.top, 8)
-            .padding(.bottom, 4)
-            .background(.quaternary.opacity(0.35))
+        HStack(spacing: 6) {
+            Text(title.uppercased())
+            Text(String(count))
+                .foregroundStyle(.tertiary)
+        }
+        .font(.caption2.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 4)
+        .background(.quaternary.opacity(0.35))
     }
 }
 

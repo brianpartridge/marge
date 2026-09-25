@@ -45,7 +45,7 @@ enum Dump {
         sessions: ClaudeSessionIndex
     ) {
         let phase = Phase.of(pr, policy: policy, reviewedHeads: reviewed)
-        print("\(pr.id)  [\(phase)]  \(pr.title)")
+        print("\(pr.id)  [\(Section(phase: phase).title) / \(phase)]  \(pr.title)")
         print(
             "  draft=\(pr.isDraft) agent=\(pr.isAgentAuthored) head=\(pr.headSHA.prefix(7)) base=\(pr.baseRef)")
         var copilot = "copilot=\(pr.copilot.state)"

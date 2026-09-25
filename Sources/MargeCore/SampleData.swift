@@ -56,10 +56,10 @@ extension PullRequest {
             make(
                 102, "Refactor settings storage",
                 headRef: "feature/settings",
-                copilot: .inProgress,
+                copilot: .green,
                 reviewDecision: .reviewRequired,
                 reviewers: [ReviewerStatus(login: "bob", state: .requested)],
-                checks: CheckSummary(state: .inProgress, total: 4, passed: 2, pending: 2)
+                checks: CheckSummary(state: .passed, total: 4, passed: 4)
             ),
             make(
                 103, "Fix crash on launch",

@@ -19,7 +19,7 @@ struct MenuBarLabel: View {
     private var symbolName: String {
         switch rollup.headline {
         case nil, .draft: "arrow.triangle.merge"
-        case .working: "arrow.triangle.merge"
+        case .working, .waitingForReview: "arrow.triangle.merge"
         case .merging: "arrow.triangle.merge"
         case .readyToMerge: "checkmark.circle"
         case .blocked: "exclamationmark.triangle"

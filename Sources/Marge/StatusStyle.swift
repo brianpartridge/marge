@@ -6,6 +6,7 @@ extension Phase {
         switch self {
         case .draft: "Draft"
         case .working: "Working"
+        case .waitingForReview: "Waiting for review"
         case .merging: "Merging"
         case .readyToMerge: "Ready to merge"
         case .blocked: "Blocked"
@@ -17,6 +18,7 @@ extension Phase {
         switch self {
         case .draft: "pencil"
         case .working: "clock"
+        case .waitingForReview: "person.2"
         case .merging: "bolt"
         case .readyToMerge: "checkmark.circle.fill"
         case .blocked: "exclamationmark.triangle.fill"
@@ -28,6 +30,7 @@ extension Phase {
         switch self {
         case .draft: .secondary
         case .working: .yellow
+        case .waitingForReview: .teal
         case .merging: .purple
         case .readyToMerge: .green
         case .blocked: .red
