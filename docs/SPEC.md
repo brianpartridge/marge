@@ -338,8 +338,9 @@ window key, whether it already existed or not.
 The window is a sidebar of panes with a detail form, like System Settings. The last
 pane stays selected between openings.
 
-- **General**: where Marge shows itself, the polling interval, the early-refresh
-  trigger and its last result.
+- **General**: start at login (through `SMAppService`, so it also appears under
+  System Settings › General › Login Items; needs the bundled app), where Marge
+  shows itself, the polling interval, the early-refresh trigger and its last result.
 - **GitHub**: the search query, the agent commit email marker, the path to `gh`.
 - **Review Gates**: who needs the owner's review, and the gates before a pull request
   is ready for them.

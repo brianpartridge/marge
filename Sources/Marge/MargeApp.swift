@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // the presence setting says otherwise.
         NSApp.setActivationPolicy(AppPresence.stored.activationPolicy)
         MenuDebug.log("presence \(AppPresence.stored.rawValue): policy=\(NSApp.activationPolicy().rawValue)")
+        MenuDebug.log("login item: \(LoginItem.statusText)")
         Notifier.shared.activate()
         MenuDebug.log("app icon: \(NSApp.applicationIconImage.size) bundle=\(Bundle.main.bundleIdentifier ?? "none")")
 

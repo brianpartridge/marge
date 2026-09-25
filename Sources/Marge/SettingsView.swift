@@ -72,9 +72,28 @@ struct GeneralPane: View {
     @AppStorage(SettingsKey.pollIntervalSeconds) private var pollIntervalSeconds = SettingsKey
         .defaultPollIntervalSeconds
     @AppStorage(SettingsKey.useFeedTrigger) private var useFeedTrigger = true
+    @State private var startsAtLogin = LoginItem.isEnabled
+    @State private var loginItemError: String?
 
     var body: some View {
         Form {
+            Section("Startup") {
+                Toggle("Start Marge at login", isOn: $startsAtLogin)
+                    .disabled(!LoginItem.isAvailable)
+                    .onChange(of: startsAtLogin) { _, enabled in
+                        do {
+                            try LoginItem.setEnabled(enabled)
+                            loginItemError = nil
+                        } catch {
+                            loginItemError = error.localizedDescription
+                            startsAtLogin = LoginItem.isEnabled
+                        }
+                    }
+                Text(loginItemError ?? LoginItem.statusText)
+                    .font(.caption)
+                    .foregroundStyle(loginItemError == nil ? Color.secondary : Color.red)
+            }
+
             Section("Appearance") {
                 Picker("Show Marge in", selection: presenceBinding) {
                     ForEach(AppPresence.allCases) { presence in

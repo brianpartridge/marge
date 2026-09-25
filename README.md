@@ -136,6 +136,8 @@ tooltip whose text starts with that prefix.
 Open **Settings…** from the menu. Settings has four panes: General, GitHub, Review
 Gates, and Notifications.
 
+- **Start at login.** Registers Marge as a login item. It needs the bundled app
+  from `make run`, and macOS may ask you to approve it under Login Items.
 - **Show Marge in.** Menu bar, Dock, or both. In Dock mode the floating window is
   the app, and clicking the Dock icon shows it.
 - **Polling interval.** 30 to 900 seconds. Default 60. Opening the menu also
