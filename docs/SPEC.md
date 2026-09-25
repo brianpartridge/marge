@@ -50,7 +50,9 @@ real replies captured on 2026-09-24.
 ### 5.1 Draft
 
 `isDraft`. Drafts stay out of the self-review flow unless the owner enables "Include
-drafts". A draft row carries no marker: it shows no phase glyph and sorts last.
+drafts". Draft rows sit under a "Drafts" section header at the bottom of the list.
+The row itself carries no draft marker and shows no phase glyph unless drafts are
+included in the flow.
 
 ### 5.2 Copilot review
 
@@ -209,7 +211,8 @@ pruned on refresh.
 
 - Header: app name, compact counts (needs-review, blocked, working), refresh button
   or spinner.
-- Rows, sorted by phase (most urgent first), then repository, then number.
+- Rows, sorted by phase (most urgent first), then repository, then number. Drafts
+  come last under a "Drafts" section header.
 - Row anatomy: stack indent and glyph, agent glyph, title, then a status
   line with `owner/repo#number`, Copilot glyph, review glyph, CI glyph, auto-merge
   bolt, conflict glyph, unresolved thread count, and the phase glyph at the trailing

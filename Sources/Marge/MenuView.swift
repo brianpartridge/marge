@@ -75,7 +75,11 @@ struct MenuView: View {
             // capped so a long list scrolls.
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    ForEach(model.sortedPullRequests) { pr in
+                    let sorted = model.sortedPullRequests
+                    ForEach(sorted) { pr in
+                        if pr.isDraft, sorted.first(where: \.isDraft)?.id == pr.id {
+                            SectionHeader(title: "Drafts")
+                        }
                         PullRequestRow(
                             pr: pr,
                             phase: model.phase(for: pr),
@@ -154,6 +158,22 @@ extension MenuView {
         formatter.unitsStyle = .full
         let reset = formatter.localizedString(for: rateLimit.resetAt, relativeTo: .now)
         return "GitHub API budget: \(rateLimit.remaining) of \(rateLimit.limit) points left, resets \(reset)"
+    }
+}
+
+/// A label that starts a group of rows.
+struct SectionHeader: View {
+    let title: String
+
+    var body: some View {
+        Text(title.uppercased())
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+            .background(.quaternary.opacity(0.35))
     }
 }
 

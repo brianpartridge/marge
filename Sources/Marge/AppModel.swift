@@ -119,9 +119,10 @@ final class AppModel {
         Phase.of(pr, policy: policy, reviewedHeads: reviewedSHAs)
     }
 
-    /// Pull requests sorted with the most urgent first, then by repository and number.
+    /// Pull requests with drafts last, then the most urgent first, then by repository and number.
     var sortedPullRequests: [PullRequest] {
         pullRequests.sorted { lhs, rhs in
+            if lhs.isDraft != rhs.isDraft { return !lhs.isDraft }
             let lp = phase(for: lhs)
             let rp = phase(for: rhs)
             if lp != rp { return lp > rp }

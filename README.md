@@ -20,7 +20,9 @@ Each open pull request gets one row in the pop-down menu with:
 | Auto-merge | on, off |
 | Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches) |
 | Agent | chip glyph when a commit author email contains `+claude` |
-| Phase | working, blocked, needs your review, ready to merge, merging. Drafts show no phase glyph and sort last. |
+| Phase | working, blocked, needs your review, ready to merge, merging |
+
+Draft pull requests sit under a **Drafts** section header at the bottom of the list.
 
 The menu bar icon rolls this up: the glyph shows the most urgent phase across all
 pull requests and the badge counts the ones that need you.
