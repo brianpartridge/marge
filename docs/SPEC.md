@@ -220,7 +220,7 @@ Self-review gates, each a toggle in Settings:
 
 #### Sections
 
-The list groups pull requests by `Section`, derived from the phase:
+The list groups pull requests by `ListSection`, derived from the phase:
 
 | Section | Phases | Meaning |
 | --- | --- | --- |
@@ -238,16 +238,18 @@ pruned on refresh.
 
 ### 6.1 Menu bar icon
 
-- Glyph: the most urgent phase across all pull requests. Eye for needs-your-review,
-  warning triangle for blocked, checkmark for ready, merge arrows otherwise.
-- Badge: count of needs-your-review plus blocked. Hidden when zero.
+- The Marge merge glyph, then a glyph and count for each non-empty section: eye for
+  Ready for you, two people for Waiting for others, hammer for WIP.
+- With no open pull requests only the merge glyph shows.
+- The glyphs render as template images, so they follow the menu bar's own color.
 
 ### 6.2 Pop-down menu
 
 `MenuBarExtra` with `.window` style, 460 points wide.
 
-- Header: app name, compact counts (needs-review, blocked, working), refresh button
-  or spinner.
+- Header: app name and the same section counts as the menu bar item.
+- Empty state: a checkmark, "No open pull requests", and the polling interval.
+  While the first fetch runs, a spinner and "Loading pull requests…".
 - Rows grouped under section headers in this order: Ready for you, Waiting for
   others, WIP. Each header shows its count. Empty sections are hidden. Inside a
   section rows sort by phase (most urgent first), then repository, then number.

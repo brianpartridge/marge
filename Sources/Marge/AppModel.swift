@@ -128,8 +128,8 @@ final class AppModel {
         Phase.of(pr, policy: policy, reviewedHeads: reviewedSHAs)
     }
 
-    func section(for pr: PullRequest) -> Section {
-        Section(phase: phase(for: pr))
+    func section(for pr: PullRequest) -> ListSection {
+        ListSection(phase: phase(for: pr))
     }
 
     /// Pull requests grouped by section, most urgent phase first, then by repository and number.
@@ -137,8 +137,8 @@ final class AppModel {
         pullRequests.sorted { lhs, rhs in
             let lp = phase(for: lhs)
             let rp = phase(for: rhs)
-            let ls = Section(phase: lp)
-            let rs = Section(phase: rp)
+            let ls = ListSection(phase: lp)
+            let rs = ListSection(phase: rp)
             if ls != rs { return ls < rs }
             if lp != rp { return lp > rp }
             if lhs.id.repositoryName != rhs.id.repositoryName {

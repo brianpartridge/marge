@@ -16,6 +16,13 @@ public struct Rollup: Hashable, Sendable {
 
     public func count(_ phase: Phase) -> Int { counts[phase] ?? 0 }
 
+    /// Count of pull requests in a section.
+    public func count(_ section: ListSection) -> Int {
+        counts.reduce(0) { total, entry in
+            ListSection(phase: entry.key) == section ? total + entry.value : total
+        }
+    }
+
     /// The most urgent phase present, or nil when there are no open pull requests.
     public var headline: Phase? { counts.keys.max() }
 

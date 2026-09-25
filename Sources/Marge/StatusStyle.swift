@@ -39,6 +39,24 @@ extension Phase {
     }
 }
 
+extension ListSection {
+    var symbolName: String {
+        switch self {
+        case .readyForYou: "eye"
+        case .waitingForOthers: "person.2"
+        case .wip: "hammer"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .readyForYou: .blue
+        case .waitingForOthers: .teal
+        case .wip: .secondary
+        }
+    }
+}
+
 extension CopilotReviewState {
     var title: String {
         switch self {

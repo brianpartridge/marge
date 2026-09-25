@@ -103,7 +103,7 @@ public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
 }
 
 /// The group a pull request is listed under. Sections appear in this order.
-public enum Section: Int, Sendable, Codable, CaseIterable, Comparable {
+public enum ListSection: Int, Sendable, Codable, CaseIterable, Comparable {
     /// Every gate passes and any reviewer has approved. The owner acts next.
     case readyForYou
     /// Every gate passes. A reviewer has not approved yet.
@@ -111,7 +111,7 @@ public enum Section: Int, Sendable, Codable, CaseIterable, Comparable {
     /// Copilot, CI, or the agent are still iterating. Drafts sit here too.
     case wip
 
-    public static func < (lhs: Section, rhs: Section) -> Bool { lhs.rawValue < rhs.rawValue }
+    public static func < (lhs: ListSection, rhs: ListSection) -> Bool { lhs.rawValue < rhs.rawValue }
 
     public init(phase: Phase) {
         switch phase {

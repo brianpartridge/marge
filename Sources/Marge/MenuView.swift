@@ -65,10 +65,7 @@ struct MenuView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)
         } else if model.pullRequests.isEmpty {
-            Text(model.lastRefresh == nil ? "Loading…" : "No open pull requests")
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.vertical, 24)
+            EmptyState(isLoading: model.lastRefresh == nil, interval: model.pollInterval)
         } else {
             // The menu bar window takes the view's ideal size. A scroll view has no
             // ideal height of its own, so measure the list and ask for exactly that,
@@ -191,26 +188,52 @@ struct SectionHeader: View {
     }
 }
 
-/// Compact counts shown in the header.
+/// Compact section counts shown in the header. Matches the menu bar item.
 struct RollupSummary: View {
     let rollup: Rollup
 
     var body: some View {
         HStack(spacing: 8) {
-            count(.needsSelfReview)
-            count(.blocked)
-            count(.working)
+            ForEach(ListSection.allCases, id: \.self, content: count)
         }
         .font(.caption)
     }
 
     @ViewBuilder
-    private func count(_ phase: Phase) -> some View {
-        let value = rollup.count(phase)
+    private func count(_ section: ListSection) -> some View {
+        let value = rollup.count(section)
         if value > 0 {
-            Label(String(value), systemImage: phase.symbolName)
-                .foregroundStyle(phase.tint)
-                .tooltip("\(value) \(phase.title.lowercased())")
+            Label(String(value), systemImage: section.symbolName)
+                .foregroundStyle(section.tint)
+                .tooltip("\(value) \(section.title.lowercased())")
         }
+    }
+}
+
+/// Shown while loading and when there are no open pull requests.
+struct EmptyState: View {
+    let isLoading: Bool
+    let interval: Duration
+
+    var body: some View {
+        VStack(spacing: 8) {
+            if isLoading {
+                ProgressView()
+                    .controlSize(.small)
+                Text("Loading pull requests…")
+                    .foregroundStyle(.secondary)
+            } else {
+                Image(systemName: "checkmark.circle")
+                    .font(.system(size: 28, weight: .light))
+                    .foregroundStyle(.secondary)
+                Text("No open pull requests")
+                    .font(.headline)
+                Text("Marge checks GitHub every \(Int(interval.components.seconds)) seconds.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 32)
     }
 }

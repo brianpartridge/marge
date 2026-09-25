@@ -18,7 +18,11 @@ enum RenderPreview {
             fileURL: FileManager.default.temporaryDirectory.appending(path: "marge-snapshot-reviewed.json")
         )
         // Start empty, like the real app: the menu window is sized before data arrives.
-        let source = DelayedPullRequestSource(delay: .seconds(1), wrapped: SamplePullRequestSource())
+        // `MARGE_EMPTY=1` renders the state with no open pull requests.
+        let wrapped: any PullRequestSource =
+            ProcessInfo.processInfo.environment["MARGE_EMPTY"] == "1"
+            ? EmptyPullRequestSource() : SamplePullRequestSource()
+        let source = DelayedPullRequestSource(delay: .seconds(1), wrapped: wrapped)
         let model = AppModel(source: source, store: tempStore, sessionIndex: .sample, autoStart: false)
 
         let hosting = NSHostingView(rootView: MenuView(model: model).background(Color.white))
@@ -65,7 +69,42 @@ enum RenderPreview {
         let size = bounds.size
         print("Wrote \(path) at \(Int(size.width))x\(Int(size.height)) points, \(model.pullRequests.count) rows")
         window.close()
+
+        let labelPath = (path as NSString).deletingPathExtension + "-menubar.png"
+        renderLabel(MenuBarLabel(rollup: model.rollup), to: labelPath)
         return 0
+    }
+
+    /// Renders the menu bar label at its fitting size, on a menu-bar-like background.
+    @MainActor
+    private static func renderLabel(_ label: MenuBarLabel, to path: String) {
+        let hosting = NSHostingView(rootView: label.padding(6).background(Color(white: 0.93)))
+        hosting.sizingOptions = [.intrinsicContentSize]
+        hosting.appearance = NSAppearance(named: .aqua)
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        window.contentView = hosting
+        window.orderFrontRegardless()
+        settle()
+        window.setContentSize(hosting.fittingSize)
+        settle()
+        guard let bitmap = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { return }
+        hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
+        if let png = bitmap.representation(using: .png, properties: [:]) {
+            try? png.write(to: URL(fileURLWithPath: path))
+            print("Wrote \(path) at \(Int(hosting.bounds.width))x\(Int(hosting.bounds.height)) points")
+        }
+        window.close()
+    }
+
+    struct EmptyPullRequestSource: PullRequestSource {
+        func fetchSnapshot() async throws -> Snapshot {
+            Snapshot(pullRequests: [], rateLimit: RateLimit(cost: 0, remaining: 5000, limit: 5000, resetAt: .now))
+        }
     }
 
     @MainActor

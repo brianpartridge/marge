@@ -1,29 +1,26 @@
 import MargeCore
 import SwiftUI
 
-/// The menu bar item. Shows a glyph for the most urgent phase and a badge count.
+/// The menu bar item: the Marge glyph, then a glyph and count for each non-empty section.
+///
+/// With no open pull requests only the Marge glyph shows.
 struct MenuBarLabel: View {
     let rollup: Rollup
 
     var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: symbolName)
-            if let badge = rollup.badge {
-                Text(badge)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
+        HStack(spacing: 5) {
+            Image(systemName: "arrow.triangle.merge")
+            ForEach(ListSection.allCases, id: \.self) { section in
+                let count = rollup.count(section)
+                if count > 0 {
+                    HStack(spacing: 2) {
+                        Image(systemName: section.symbolName)
+                        Text(String(count))
+                            .font(.system(size: 11, weight: .semibold, design: .rounded))
+                            .monospacedDigit()
+                    }
+                }
             }
-        }
-    }
-
-    private var symbolName: String {
-        switch rollup.headline {
-        case nil, .draft: "arrow.triangle.merge"
-        case .working, .waitingForReview: "arrow.triangle.merge"
-        case .merging: "arrow.triangle.merge"
-        case .readyToMerge: "checkmark.circle"
-        case .blocked: "exclamationmark.triangle"
-        case .needsSelfReview: "eye"
         }
     }
 }

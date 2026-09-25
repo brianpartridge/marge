@@ -177,20 +177,20 @@ struct PhaseTests {
     }
 }
 
-@Suite("Section")
+@Suite("ListSection")
 struct SectionTests {
     @Test func phasesMapToSections() {
-        #expect(Section(phase: .needsSelfReview) == .readyForYou)
-        #expect(Section(phase: .readyToMerge) == .readyForYou)
-        #expect(Section(phase: .merging) == .readyForYou)
-        #expect(Section(phase: .waitingForReview) == .waitingForOthers)
-        #expect(Section(phase: .blocked) == .wip)
-        #expect(Section(phase: .working) == .wip)
-        #expect(Section(phase: .draft) == .wip)
+        #expect(ListSection(phase: .needsSelfReview) == .readyForYou)
+        #expect(ListSection(phase: .readyToMerge) == .readyForYou)
+        #expect(ListSection(phase: .merging) == .readyForYou)
+        #expect(ListSection(phase: .waitingForReview) == .waitingForOthers)
+        #expect(ListSection(phase: .blocked) == .wip)
+        #expect(ListSection(phase: .working) == .wip)
+        #expect(ListSection(phase: .draft) == .wip)
     }
 
     @Test func sectionsOrderReadyFirst() {
-        #expect(Section.allCases == [.readyForYou, .waitingForOthers, .wip])
+        #expect(ListSection.allCases == [.readyForYou, .waitingForOthers, .wip])
     }
 }
 

@@ -34,8 +34,8 @@ match, the context menu lists them all. Marge reads the app's session files unde
 `~/Library/Application Support/Claude/claude-code-sessions/`, so this works only on
 the Mac where the sessions ran.
 
-The menu bar icon rolls this up: the glyph shows the most urgent phase across all
-pull requests and the badge counts the ones that need you.
+The menu bar item rolls this up: the Marge glyph, then a glyph and count for each
+section that has pull requests. With nothing open, only the Marge glyph shows.
 
 ## Self-review
 
