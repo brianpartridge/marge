@@ -11,6 +11,7 @@ struct MenuView: View {
     /// Measured height of the row list. Starts at one row so the window is never zero-height.
     @State private var listHeight: CGFloat = 44
     @State private var window: NSWindow?
+    @Environment(\.openSettings) private var openSettings
     /// Mouse and window positions when a header drag started.
     @State private var dragStart: DragStart?
 
@@ -39,7 +40,13 @@ struct MenuView: View {
                 }
             }
         )
-        .onAppear(perform: model.refreshIfStale)
+        .onAppear {
+            model.refreshIfStale()
+            // Debug aid: `MARGE_AUTO_SETTINGS=1` opens Settings one second after the menu shows.
+            if ProcessInfo.processInfo.environment["MARGE_AUTO_SETTINGS"] == "1" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: showSettings)
+            }
+        }
         .onChange(of: listHeight) {
             describe("list height \(listHeight)")
             fitDetachedWindow()
@@ -56,6 +63,10 @@ struct MenuView: View {
             guard let content = window.contentView else { return }
             FloatingPanelController.fit(window: window, to: content.fittingSize)
         }
+    }
+
+    private func showSettings() {
+        SettingsWindow.show(open: { openSettings() })
     }
 
     /// Opens the floating panel and closes the pop-down it was opened from.
@@ -218,10 +229,8 @@ struct MenuView: View {
                 .buttonStyle(.borderless)
                 .tooltip(model.isDetached ? "Show the floating window" : "Detach into a floating window")
             }
-            SettingsLink {
-                Text("Settings…")
-            }
-            .buttonStyle(.borderless)
+            Button("Settings…", action: showSettings)
+                .buttonStyle(.borderless)
             Button("Quit") {
                 NSApp.terminate(nil)
             }

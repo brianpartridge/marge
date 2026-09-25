@@ -1,15 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// The chrome of the list: a popover material with rounded corners and a hairline
-/// border. `MenuView` draws it in both the pop-down and the floating panel, because
-/// the pop-down window paints nothing of its own that the panel could copy.
+/// The chrome of the list: an opaque window background with rounded corners and a
+/// hairline border. `MenuView` draws it in both the pop-down and the floating panel.
+///
+/// The pop-down window carries its own dark backdrop under the view. A translucent
+/// material on top of it looks darker there than in the clear panel window, so the
+/// chrome is opaque and the two match in every appearance.
 struct PanelChrome: ViewModifier {
     static let cornerRadius: CGFloat = 10
 
     func body(content: Content) -> some View {
         content
-            .background(VisualEffect(material: .popover))
+            .background(Color(nsColor: .windowBackgroundColor))
             .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)

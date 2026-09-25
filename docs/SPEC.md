@@ -276,9 +276,10 @@ The footer's Detach button opens the same content in a floating panel and closes
 the pop-down. The panel:
 
 - looks exactly like the pop-down, because `MenuView` draws the chrome itself in
-  both windows: a popover material background with 10 point rounded corners and a
-  hairline border (`PanelChrome`). The pop-down window is clear and paints nothing
-  the panel could copy, so both rely on the view's chrome;
+  both windows: an opaque window background with 10 point rounded corners and a
+  hairline border (`PanelChrome`). The pop-down window carries its own dark backdrop
+  under the view, so a translucent material looked darker there than in the clear
+  panel window; the chrome is therefore an opaque `windowBackgroundColor`;
 - floats above other windows (`NSPanel`, level `.floating`) and joins every Space;
 - never takes focus from the app in front (`.nonactivatingPanel`);
 - moves by dragging its header or background, and has no title bar or buttons;
@@ -304,6 +305,12 @@ Dragging also switches between the two:
   the system places the pop-down.
 
 ### 6.4 Settings
+
+Marge is an accessory app and never activates on its own, so a Settings window
+opened from the menu would open behind other apps. The Settings button activates
+Marge, opens the window through SwiftUI's `openSettings` action, and then makes the
+window key, whether it already existed or not.
+
 
 - Polling interval (30 to 900 seconds, default 60).
 - GitHub: search query, path to `gh`, agent email marker.
