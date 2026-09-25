@@ -370,10 +370,14 @@ func draw(stripes variant: StripeVariant) {
     plate.addClip()
 
     // Band edges from the bottom, in points: dress, skin, necklace, skin, hair.
-    let dressTop: CGFloat = 250
-    let beadsBottom: CGFloat = 372
-    let beadsTop: CGFloat = 458
-    let hairBottom: CGFloat = 560
+    // Eight beads span the width and touch each other. The scallops of the hair
+    // stop well above the beads, so the skin shows between them.
+    let beadCount = 8
+    let beadRadius: CGFloat = 1024 / CGFloat(beadCount) / 2
+    let dressTop: CGFloat = 240
+    let beadsBottom: CGFloat = 336
+    let beadsTop: CGFloat = beadsBottom + beadRadius * 2
+    let hairBottom: CGFloat = 620
 
     yellow.setFill()
     NSRect(x: 0, y: 0, width: 1024, height: 1024).fill()
@@ -420,13 +424,10 @@ func draw(stripes variant: StripeVariant) {
         red.setFill()
         NSRect(x: 0, y: beadsBottom, width: 1024, height: beadsTop - beadsBottom).fill()
     } else {
-        let radius = (beadsTop - beadsBottom) / 2
-        let count = 8
-        let step = 1024 / CGFloat(count)
-        for index in 0..<count {
+        let step = 1024 / CGFloat(beadCount)
+        for index in 0..<beadCount {
             let center = NSPoint(x: step * (CGFloat(index) + 0.5), y: (beadsTop + beadsBottom) / 2)
-            circle(at: center, radius: radius, fill: red, outline: variant == .outlined ? ink : nil, width: 8)
-            circle(at: NSPoint(x: center.x - radius * 0.3, y: center.y + radius * 0.3), radius: radius * 0.2, fill: .white)
+            circle(at: center, radius: beadRadius, fill: red, outline: variant == .outlined ? ink : nil, width: 8)
         }
     }
 
