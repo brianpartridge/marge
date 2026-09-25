@@ -1,0 +1,45 @@
+import Foundation
+
+/// `Marge --help`.
+enum Help {
+    static var version: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String
+        let build = info?["CFBundleVersion"] as? String
+        guard let short, let build else { return "development build" }
+        return "\(short) (build \(build))"
+    }
+
+    static var text: String {
+        """
+        Marge \(version)
+        A menu bar app that watches your GitHub pull requests.
+
+        Usage:
+          Marge                    Run the app.
+          Marge --sample           Run the app with sample data instead of GitHub.
+          Marge --dump             Print one live snapshot as text and exit.
+          Marge --snapshot FILE    Render the menu with sample data to a PNG and exit.
+          Marge --help             Show this text.
+
+        Environment variables for testing:
+          MARGE_SAMPLE=1               Use sample data.
+          MARGE_DEBUG=1                Print window geometry and other diagnostics.
+          MARGE_DELAY=<seconds>        Delay sample data, to open the menu before it arrives.
+          MARGE_AUTO_OPEN=1            Open the menu one second after launch.
+          MARGE_AUTO_DETACH=1          Open the floating panel at launch.
+          MARGE_AUTO_DOCK=<seconds>    Dock the floating panel after a delay.
+          MARGE_AUTO_SETTINGS=1        Open Settings one second after the menu shows.
+          MARGE_PRESENCE=<mode>        menuBar, dock, or both, for this run only.
+          MARGE_TEST_NOTIFICATION=1    Post a sample notification at launch (bundled app only).
+          MARGE_PANEL_SNAPSHOT=FILE    Write the floating panel's content to a PNG after it settles.
+          MARGE_SETTINGS_SNAPSHOT=FILE Write the Settings window's content to a PNG after it opens.
+
+        Variables for --snapshot:
+          MARGE_DETACHED=1             Render the floating panel variant.
+          MARGE_EMPTY=1                Render the state with no pull requests.
+          MARGE_SETTINGS=1             Render Settings instead of the menu.
+          MARGE_TOOLTIP=<prefix>       Force the first tooltip whose text starts with the prefix.
+        """
+    }
+}

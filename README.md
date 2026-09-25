@@ -92,8 +92,15 @@ make lint      # swift-format lint + swiftlint
 make format    # swift-format --in-place
 make release   # optimized build
 make app       # assemble build/Marge.app without launching
+make install   # copy the bundle to ~/Applications/Marge.app
 make icon      # regenerate Resources/AppIcon.icns from Scripts/make-icon.swift
 ```
+
+`make install` gives the app a stable path, which the login item and the Dock need.
+Every `make app` stamps the version from the Makefile and the build number from the
+git commit count into the bundle. After an install, launch it with
+`open ~/Applications/Marge.app`, and turn the login item off and on again if it was
+pointing at the old path.
 
 The app icon is drawn by `Scripts/make-icon.swift`: horizontal layers in Marge's
 colors, a scalloped blue hairdo over yellow skin, a row of red necklace beads,
@@ -104,32 +111,25 @@ notifications and Finder show it. The script also holds the other candidates;
 
 You can also open `Package.swift` in Xcode and run the `Marge` scheme.
 
-To check the GitHub client without the UI, dump one snapshot as text:
+## Debug
+
+`Marge --help` lists every flag and variable. The main ones:
 
 ```bash
-swift run Marge --dump
+swift run Marge --dump                 # one live snapshot as text, plus a feed poll
+swift run Marge --snapshot menu.png    # render the menu with sample data
+MARGE_SAMPLE=1 swift run Marge         # run the UI on sample data
 ```
 
-To run the UI with sample data instead of GitHub:
-
-```bash
-MARGE_SAMPLE=1 swift run Marge
-```
-
-To render the menu with sample data to a PNG, sized the way the menu window sizes
-itself:
-
-```bash
-swift run Marge --snapshot menu.png
-```
-
-Debug environment variables: `MARGE_DEBUG=1` prints panel geometry, `MARGE_DELAY=6`
-delays sample data by six seconds, `MARGE_AUTO_OPEN=1` opens the menu one second
-after launch, `MARGE_AUTO_DETACH=1` opens the floating panel at launch,
-`MARGE_PANEL_SNAPSHOT=out.png` writes the floating panel's content after it settles,
-`MARGE_DETACHED=1` makes `--snapshot` render the panel variant, `MARGE_EMPTY=1`
-renders the state with no pull requests, and `MARGE_TOOLTIP=Copilot` forces the first
-tooltip whose text starts with that prefix.
+Environment variables: `MARGE_DEBUG=1` prints window geometry and other diagnostics.
+`MARGE_DELAY=<seconds>` delays sample data. `MARGE_AUTO_OPEN=1`,
+`MARGE_AUTO_DETACH=1`, `MARGE_AUTO_DOCK=<seconds>`, and `MARGE_AUTO_SETTINGS=1`
+drive the menu, the panel, and Settings after launch. `MARGE_PRESENCE=<mode>`
+overrides the presence setting for one run. `MARGE_TEST_NOTIFICATION=1` posts a
+sample notification from the bundled app. `MARGE_PANEL_SNAPSHOT=FILE` and
+`MARGE_SETTINGS_SNAPSHOT=FILE` capture the live windows. For `--snapshot`,
+`MARGE_DETACHED=1`, `MARGE_EMPTY=1`, `MARGE_SETTINGS=1`, and `MARGE_TOOLTIP=<prefix>`
+pick what to render.
 
 ## Configuration
 

@@ -10,7 +10,8 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - `make lint` runs swift-format and swiftlint. Run it before every commit.
 - `make format` rewrites sources with swift-format.
 - `make app` assembles `build/Marge.app` and ad-hoc signs it.
-- `make run` builds the bundle and launches it.
+- `make run` builds the bundle and launches it. `make install` copies it to `~/Applications`.
+- `Marge --help` lists the command-line flags and the `MARGE_*` test variables.
 - `make icon` regenerates `Resources/AppIcon.icns` from `Scripts/make-icon.swift`.
 - `swift run Marge --dump` prints one live snapshot. `swift run Marge --snapshot out.png` renders the menu.
 - `MARGE_DEBUG=1 MARGE_DELAY=6 MARGE_AUTO_OPEN=1 .build/debug/Marge` logs the panel frame while data arrives late.

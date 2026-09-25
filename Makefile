@@ -5,8 +5,11 @@ BIN        := $(BUILD_DIR)/$(CONFIG)/$(APP_NAME)
 APP_DIR    := build
 APP        := $(APP_DIR)/$(APP_NAME).app
 LINT_PATHS := Sources Tests Package.swift
+VERSION    ?= 0.2.0
+BUILD      := $(shell git rev-list --count HEAD 2>/dev/null || echo 0)
+INSTALL_DIR ?= $(HOME)/Applications
 
-.PHONY: all build release test lint format app run clean icon
+.PHONY: all build release test lint format app run clean icon install
 
 all: build
 
@@ -32,8 +35,15 @@ app: build
 	cp "$(BIN)" "$(APP)/Contents/MacOS/$(APP_NAME)"
 	cp Resources/Info.plist "$(APP)/Contents/Info.plist"
 	cp Resources/AppIcon.icns "$(APP)/Contents/Resources/AppIcon.icns"
+	/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $(VERSION)" -c "Set :CFBundleVersion $(BUILD)" "$(APP)/Contents/Info.plist"
 	codesign --force --sign - "$(APP)"
 	@echo "Built $(APP)"
+
+install: app
+	mkdir -p "$(INSTALL_DIR)"
+	rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"
+	cp -R "$(APP)" "$(INSTALL_DIR)/$(APP_NAME).app"
+	@echo "Installed $(INSTALL_DIR)/$(APP_NAME).app $(VERSION) (build $(BUILD)). Launch with: open $(INSTALL_DIR)/$(APP_NAME).app"
 
 run: app
 	open "$(APP)"

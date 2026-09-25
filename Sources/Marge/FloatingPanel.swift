@@ -11,6 +11,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     private var panel: NSPanel?
     private var mouseMonitor: Any?
+    private var screenToken: (any NSObjectProtocol)?
     private var frameAtMouseDown: NSRect?
     /// Called after the user closes the panel.
     var onClose: (() -> Void)?
@@ -34,27 +35,8 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         let hosting = NSHostingView(rootView: content)
         hosting.sizingOptions = [.intrinsicContentSize]
 
-        // Same chrome as the pop-down: no frame, no title bar, a shadow around
-        // the rounded material background that `MenuView` draws itself.
-        let panel = NSPanel(
-            contentRect: NSRect(origin: .zero, size: hosting.fittingSize),
-            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
-            backing: .buffered,
-            defer: false
-        )
+        let panel = makePanel(contentSize: hosting.fittingSize)
         panel.contentView = hosting
-        panel.title = "Marge"
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.isFloatingPanel = true
-        panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.hidesOnDeactivate = false
-        panel.isMovableByWindowBackground = true
-        panel.becomesKeyOnlyIfNeeded = true
-        panel.isReleasedWhenClosed = false
-        panel.delegate = self
 
         // Setting the autosave name restores the saved frame, so set it first and
         // place the panel afterwards when a frame is given.
@@ -65,9 +47,18 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         } else if !hasSavedFrame {
             panel.center()
         }
+        ensureOnScreen(panel)
         panel.orderFrontRegardless()
         self.panel = panel
         installDockMonitor()
+        screenToken = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let panel = self.panel else { return }
+                self.ensureOnScreen(panel)
+            }
+        }
 
         // The first SwiftUI layout lands after this run loop turn. Fit once more then.
         DispatchQueue.main.async { [weak self] in
@@ -88,6 +79,43 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     func close() {
         panel?.close()
+    }
+
+    /// Same chrome as the pop-down: no frame, no title bar, a shadow around the
+    /// rounded background that `MenuView` draws itself.
+    private func makePanel(contentSize: NSSize) -> NSPanel {
+        let panel = NSPanel(
+            contentRect: NSRect(origin: .zero, size: contentSize),
+            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        panel.title = "Marge"
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        panel.isFloatingPanel = true
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.hidesOnDeactivate = false
+        panel.isMovableByWindowBackground = true
+        panel.becomesKeyOnlyIfNeeded = true
+        panel.isReleasedWhenClosed = false
+        panel.delegate = self
+        return panel
+    }
+
+    /// Moves the panel onto a screen when a display change left it off every screen.
+    private func ensureOnScreen(_ panel: NSWindow) {
+        let visible = NSScreen.screens.map(\.visibleFrame)
+        let frame = panel.frame
+        let onScreen = visible.contains { $0.intersects(frame.insetBy(dx: 40, dy: 40)) }
+        guard !onScreen, let target = NSScreen.main?.visibleFrame ?? visible.first else { return }
+        var next = frame
+        next.origin.x = min(max(target.minX, frame.minX), target.maxX - frame.width)
+        next.origin.y = min(max(target.minY, frame.minY), target.maxY - frame.height)
+        MenuDebug.log("panel moved on screen: \(frame) -> \(next)")
+        panel.setFrame(next, display: true)
     }
 
     /// Slides the panel to `frame`, then calls `completion`.
@@ -150,6 +178,10 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         removeDockMonitor()
+        if let screenToken {
+            NotificationCenter.default.removeObserver(screenToken)
+        }
+        screenToken = nil
         panel = nil
         onClose?()
     }

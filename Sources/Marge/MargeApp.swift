@@ -6,6 +6,10 @@ import SwiftUI
 enum Entry {
     static func main() async {
         let arguments = CommandLine.arguments
+        if arguments.contains("--help") || arguments.contains("-h") {
+            print(Help.text)
+            exit(0)
+        }
         if arguments.contains("--dump") {
             let status = await Dump.run()
             exit(status)
