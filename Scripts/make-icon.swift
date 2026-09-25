@@ -1,146 +1,293 @@
 import AppKit
 
-// Renders the Marge app icon: a stylized face under a tall blue hairdo that forks
-// like a git branch. Usage: swift Scripts/make-icon.swift <output.png> [size]
+// Renders the Marge app icon in one of several styles, or a labeled sheet of all of them.
+// Usage: swift Scripts/make-icon.swift <output.png> [size] [style|sheet]
+// Styles: fork (default), highsplit, merge, lane, mark, dark
 
-let output = URL(fileURLWithPath: CommandLine.arguments[1])
-let size: CGFloat = CommandLine.arguments.count > 2 ? CGFloat(Double(CommandLine.arguments[2]) ?? 1024) : 1024
-let scale = size / 1024
+enum Style: String, CaseIterable {
+    case fork
+    case highsplit
+    case merge
+    case lane
+    case mark
+    case dark
 
-let image = NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
-    guard let context = NSGraphicsContext.current?.cgContext else { return false }
-    context.scaleBy(x: scale, y: scale)
-
-    let ink = NSColor(srgbRed: 0.10, green: 0.10, blue: 0.14, alpha: 1)
-    let blue = NSColor(srgbRed: 0.20, green: 0.34, blue: 0.86, alpha: 1)
-    let yellow = NSColor(srgbRed: 0.98, green: 0.83, blue: 0.14, alpha: 1)
-    let red = NSColor(srgbRed: 0.88, green: 0.26, blue: 0.18, alpha: 1)
-
-    // Background: macOS rounded square with a soft lavender gradient.
-    let plate = NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: 1024, height: 1024), xRadius: 230, yRadius: 230)
-    let gradient = NSGradient(
-        starting: NSColor(srgbRed: 0.78, green: 0.72, blue: 0.90, alpha: 1),
-        ending: NSColor(srgbRed: 0.55, green: 0.47, blue: 0.74, alpha: 1)
-    )!
-    gradient.draw(in: plate, angle: -90)
-
-    func stroke(_ path: NSBezierPath, width: CGFloat, color: NSColor) {
-        color.setStroke()
-        path.lineWidth = width
-        path.lineCapStyle = .round
-        path.lineJoinStyle = .round
-        path.stroke()
-    }
-
-    func circle(at center: NSPoint, radius: CGFloat, fill: NSColor, outline: NSColor? = nil, width: CGFloat = 10) {
-        let path = NSBezierPath(ovalIn: NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2))
-        fill.setFill()
-        path.fill()
-        if let outline {
-            stroke(path, width: width, color: outline)
+    var caption: String {
+        switch self {
+        case .fork: "A · Fork (current)"
+        case .highsplit: "B · High split"
+        case .merge: "C · Merge"
+        case .lane: "D · Branch lane"
+        case .mark: "E · Mark only"
+        case .dark: "F · Dark plate"
         }
     }
+}
 
-    // Hair: a trunk that forks into two curved branches, drawn as thick strokes with
-    // scallops along the outside so it reads as a beehive.
-    let fork = NSPoint(x: 512, y: 505)
-    let trunk = NSBezierPath()
-    trunk.move(to: NSPoint(x: 512, y: 300))
-    trunk.line(to: fork)
-    let left = NSBezierPath()
-    left.move(to: fork)
-    left.curve(to: NSPoint(x: 300, y: 880), controlPoint1: NSPoint(x: 512, y: 640), controlPoint2: NSPoint(x: 330, y: 700))
-    let right = NSBezierPath()
-    right.move(to: fork)
-    right.curve(to: NSPoint(x: 724, y: 880), controlPoint1: NSPoint(x: 512, y: 640), controlPoint2: NSPoint(x: 694, y: 700))
+let ink = NSColor(srgbRed: 0.10, green: 0.10, blue: 0.14, alpha: 1)
+let blue = NSColor(srgbRed: 0.20, green: 0.34, blue: 0.86, alpha: 1)
+let blueBright = NSColor(srgbRed: 0.30, green: 0.46, blue: 0.98, alpha: 1)
+let yellow = NSColor(srgbRed: 0.98, green: 0.83, blue: 0.14, alpha: 1)
+let red = NSColor(srgbRed: 0.88, green: 0.26, blue: 0.18, alpha: 1)
 
-    // Scallop centers along each branch, offset outward.
-    func points(on path: NSBezierPath, count: Int) -> [NSPoint] {
-        var result: [NSPoint] = []
-        let flat = path.flattened  // polyline
-        var pts: [NSPoint] = []
-        for i in 0..<flat.elementCount {
-            var p = [NSPoint](repeating: .zero, count: 3)
-            _ = flat.element(at: i, associatedPoints: &p)
-            pts.append(p[0])
-        }
-        guard pts.count > 1 else { return [] }
-        var lengths: [CGFloat] = [0]
-        for i in 1..<pts.count {
-            lengths.append(lengths[i - 1] + hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y))
-        }
-        let total = lengths.last!
-        for k in 0..<count {
-            let target = total * CGFloat(k) / CGFloat(max(count - 1, 1))
-            let idx = lengths.firstIndex { $0 >= target } ?? pts.count - 1
-            result.append(pts[idx])
-        }
-        return result
+func stroke(_ path: NSBezierPath, width: CGFloat, color: NSColor) {
+    color.setStroke()
+    path.lineWidth = width
+    path.lineCapStyle = .round
+    path.lineJoinStyle = .round
+    path.stroke()
+}
+
+func circle(at center: NSPoint, radius: CGFloat, fill: NSColor, outline: NSColor? = nil, width: CGFloat = 10) {
+    let rect = NSRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)
+    let path = NSBezierPath(ovalIn: rect)
+    fill.setFill()
+    path.fill()
+    if let outline {
+        stroke(path, width: width, color: outline)
     }
+}
 
-    for branch in [left, right] {
-        stroke(branch, width: 230, color: ink)
+/// Evenly spaced points along a path.
+func points(on path: NSBezierPath, count: Int) -> [NSPoint] {
+    let flat = path.flattened
+    var pts: [NSPoint] = []
+    for index in 0..<flat.elementCount {
+        var buffer = [NSPoint](repeating: .zero, count: 3)
+        _ = flat.element(at: index, associatedPoints: &buffer)
+        pts.append(buffer[0])
     }
-    stroke(trunk, width: 250, color: ink)
-    for (branch, sign) in [(left, CGFloat(-1)), (right, CGFloat(1))] {
-        for (i, p) in points(on: branch, count: 7).enumerated() {
-            let r: CGFloat = i == 0 ? 0 : 62
-            if r > 0 {
-                circle(at: NSPoint(x: p.x + sign * 88, y: p.y + 20), radius: r, fill: ink)
+    guard pts.count > 1 else { return [] }
+    var lengths: [CGFloat] = [0]
+    for index in 1..<pts.count {
+        lengths.append(lengths[index - 1] + hypot(pts[index].x - pts[index - 1].x, pts[index].y - pts[index - 1].y))
+    }
+    let total = lengths.last!
+    return (0..<count).map { step in
+        let target = total * CGFloat(step) / CGFloat(max(count - 1, 1))
+        let idx = lengths.firstIndex { $0 >= target } ?? pts.count - 1
+        return pts[idx]
+    }
+}
+
+func curve(from start: NSPoint, to end: NSPoint, via c1: NSPoint, _ c2: NSPoint) -> NSBezierPath {
+    let path = NSBezierPath()
+    path.move(to: start)
+    path.curve(to: end, controlPoint1: c1, controlPoint2: c2)
+    return path
+}
+
+func line(from start: NSPoint, to end: NSPoint) -> NSBezierPath {
+    let path = NSBezierPath()
+    path.move(to: start)
+    path.line(to: end)
+    return path
+}
+
+/// One piece of hair: a thick stroke, with scallops offset to one side when `side` is not zero.
+struct Strand {
+    let path: NSBezierPath
+    let side: CGFloat
+    var scallops = 7
+    /// 1 is the full hairdo width. Smaller values draw a thinner strand.
+    var thickness: CGFloat = 1
+}
+
+/// Draws strands in two passes so the ink outline surrounds the whole hairdo.
+func drawHair(_ strands: [Strand], color: NSColor) {
+    for pass in 0..<2 {
+        let outline = pass == 0
+        let fill = outline ? ink : color
+        for strand in strands {
+            let width: CGFloat = (outline ? 230 : 210) * strand.thickness
+            let radius: CGFloat = (outline ? 62 : 52) * strand.thickness
+            stroke(strand.path, width: width, color: fill)
+            guard strand.side != 0 else { continue }
+            for (index, point) in points(on: strand.path, count: strand.scallops).enumerated() where index > 0 {
+                let offset = 88 * strand.thickness
+                circle(at: NSPoint(x: point.x + strand.side * offset, y: point.y + 20), radius: radius, fill: fill)
             }
         }
     }
-    for (branch, sign) in [(left, CGFloat(-1)), (right, CGFloat(1))] {
-        stroke(branch, width: 210, color: blue)
-        for (i, p) in points(on: branch, count: 7).enumerated() where i > 0 {
-            circle(at: NSPoint(x: p.x + sign * 88, y: p.y + 20), radius: 52, fill: blue)
-        }
-    }
-    stroke(trunk, width: 230, color: blue)
+}
 
-    // Commit nodes: one at the fork and one at each branch tip.
-    for p in [fork, NSPoint(x: 300, y: 880), NSPoint(x: 724, y: 880)] {
-        circle(at: p, radius: 34, fill: .white, outline: ink, width: 12)
-        circle(at: p, radius: 14, fill: ink)
+func drawNodes(_ nodes: [NSPoint]) {
+    for point in nodes {
+        circle(at: point, radius: 34, fill: .white, outline: ink, width: 12)
+        circle(at: point, radius: 14, fill: ink)
     }
+}
 
-    // Head.
-    let headCenter = NSPoint(x: 512, y: 285)
-    let headRadii = NSPoint(x: 190, y: 165)
-    let head = NSBezierPath(
-        ovalIn: NSRect(
-            x: headCenter.x - headRadii.x, y: headCenter.y - headRadii.y,
-            width: headRadii.x * 2, height: headRadii.y * 2))
+func drawFace(center headCenter: NSPoint = NSPoint(x: 512, y: 285)) {
+    let radii = NSPoint(x: 190, y: 165)
+    let rect = NSRect(x: headCenter.x - radii.x, y: headCenter.y - radii.y, width: radii.x * 2, height: radii.y * 2)
+    let head = NSBezierPath(ovalIn: rect)
     yellow.setFill()
     head.fill()
     stroke(head, width: 12, color: ink)
 
-    // Eyes: two big whites with pupils looking slightly right.
-    for (cx, px) in [(CGFloat(452), CGFloat(468)), (CGFloat(574), CGFloat(590))] {
-        circle(at: NSPoint(x: cx, y: 340), radius: 62, fill: .white, outline: ink, width: 10)
-        circle(at: NSPoint(x: px, y: 336), radius: 14, fill: ink)
+    let eyeY = headCenter.y + 55
+    for (cx, px) in [(headCenter.x - 60, headCenter.x - 44), (headCenter.x + 62, headCenter.x + 78)] {
+        circle(at: NSPoint(x: cx, y: eyeY), radius: 62, fill: .white, outline: ink, width: 10)
+        circle(at: NSPoint(x: px, y: eyeY - 4), radius: 14, fill: ink)
     }
 
-    // A small smile.
-    let smile = NSBezierPath()
-    smile.move(to: NSPoint(x: 470, y: 232))
-    smile.curve(to: NSPoint(x: 580, y: 240), controlPoint1: NSPoint(x: 505, y: 204), controlPoint2: NSPoint(x: 550, y: 210))
+    let smile = curve(
+        from: NSPoint(x: headCenter.x - 42, y: headCenter.y - 53),
+        to: NSPoint(x: headCenter.x + 68, y: headCenter.y - 45),
+        via: NSPoint(x: headCenter.x - 7, y: headCenter.y - 81), NSPoint(x: headCenter.x + 38, y: headCenter.y - 75))
     stroke(smile, width: 10, color: ink)
 
-    // Necklace: beads on the neckline, half over the chin edge.
-    for i in 0..<7 {
-        let t = CGFloat(i) / 6
-        let angle = (-0.80 + 0.60 * t) * .pi  // from lower left to lower right
-        let cx = headCenter.x + headRadii.x * cos(angle)
-        let cy = headCenter.y + headRadii.y * sin(angle)
-        circle(at: NSPoint(x: cx, y: cy), radius: 24, fill: red, outline: ink, width: 8)
+    for step in 0..<7 {
+        let angle = (-0.80 + 0.60 * CGFloat(step) / 6) * .pi
+        let bead = NSPoint(x: headCenter.x + radii.x * cos(angle), y: headCenter.y + radii.y * sin(angle))
+        circle(at: bead, radius: 24, fill: red, outline: ink, width: 8)
     }
-
-    return true
 }
 
+func drawPlate(top: NSColor, bottom: NSColor) {
+    let plate = NSBezierPath(roundedRect: NSRect(x: 0, y: 0, width: 1024, height: 1024), xRadius: 230, yRadius: 230)
+    NSGradient(starting: top, ending: bottom)!.draw(in: plate, angle: -90)
+}
+
+func draw(style: Style) {
+    let lavenderTop = NSColor(srgbRed: 0.78, green: 0.72, blue: 0.90, alpha: 1)
+    let lavenderBottom = NSColor(srgbRed: 0.55, green: 0.47, blue: 0.74, alpha: 1)
+    let center = NSPoint(x: 512, y: 285)
+
+    switch style {
+    case .fork, .dark:
+        if style == .dark {
+            drawPlate(
+                top: NSColor(srgbRed: 0.16, green: 0.18, blue: 0.32, alpha: 1),
+                bottom: NSColor(srgbRed: 0.07, green: 0.08, blue: 0.16, alpha: 1))
+        } else {
+            drawPlate(top: lavenderTop, bottom: lavenderBottom)
+        }
+        let fork = NSPoint(x: 512, y: 505)
+        let left = curve(from: fork, to: NSPoint(x: 300, y: 880), via: NSPoint(x: 512, y: 640), NSPoint(x: 330, y: 700))
+        let right = curve(from: fork, to: NSPoint(x: 724, y: 880), via: NSPoint(x: 512, y: 640), NSPoint(x: 694, y: 700))
+        drawHair(
+            [
+                Strand(path: line(from: NSPoint(x: 512, y: 300), to: fork), side: 0),
+                Strand(path: left, side: -1), Strand(path: right, side: 1),
+            ],
+            color: style == .dark ? blueBright : blue)
+        drawNodes([fork, NSPoint(x: 300, y: 880), NSPoint(x: 724, y: 880)])
+        drawFace(center: center)
+
+    case .highsplit:
+        drawPlate(top: lavenderTop, bottom: lavenderBottom)
+        let split = NSPoint(x: 512, y: 740)
+        let left = curve(from: split, to: NSPoint(x: 372, y: 930), via: NSPoint(x: 512, y: 820), NSPoint(x: 400, y: 860))
+        let right = curve(from: split, to: NSPoint(x: 652, y: 930), via: NSPoint(x: 512, y: 820), NSPoint(x: 624, y: 860))
+        let trunk = line(from: NSPoint(x: 512, y: 300), to: split)
+        drawHair(
+            [
+                Strand(path: trunk, side: -1, scallops: 5), Strand(path: trunk, side: 1, scallops: 5),
+                Strand(path: left, side: -1, scallops: 3), Strand(path: right, side: 1, scallops: 3),
+            ],
+            color: blue)
+        drawNodes([split, NSPoint(x: 372, y: 930), NSPoint(x: 652, y: 930)])
+        drawFace(center: center)
+
+    case .merge:
+        drawPlate(top: lavenderTop, bottom: lavenderBottom)
+        let join = NSPoint(x: 512, y: 700)
+        let left = curve(from: NSPoint(x: 400, y: 330), to: join, via: NSPoint(x: 300, y: 520), NSPoint(x: 470, y: 620))
+        let right = curve(from: NSPoint(x: 624, y: 330), to: join, via: NSPoint(x: 724, y: 520), NSPoint(x: 554, y: 620))
+        let top = line(from: join, to: NSPoint(x: 512, y: 900))
+        drawHair(
+            [
+                Strand(path: left, side: -1, scallops: 6), Strand(path: right, side: 1, scallops: 6),
+                Strand(path: top, side: -1, scallops: 3), Strand(path: top, side: 1, scallops: 3),
+            ],
+            color: blue)
+        drawNodes([join, NSPoint(x: 512, y: 900)])
+        drawFace(center: center)
+
+    case .lane:
+        drawPlate(top: lavenderTop, bottom: lavenderBottom)
+        let main = line(from: NSPoint(x: 430, y: 300), to: NSPoint(x: 430, y: 900))
+        let branchOff = NSPoint(x: 430, y: 440)
+        let merge = NSPoint(x: 430, y: 800)
+        let sideLane = curve(
+            from: branchOff, to: merge, via: NSPoint(x: 800, y: 440), NSPoint(x: 800, y: 800))
+        drawHair(
+            [
+                Strand(path: main, side: -1, scallops: 8),
+                Strand(path: sideLane, side: 1, scallops: 6, thickness: 0.62),
+            ],
+            color: blue)
+        drawNodes([branchOff, NSPoint(x: 706, y: 620), merge, NSPoint(x: 430, y: 900)])
+        drawFace(center: NSPoint(x: 430, y: 285))
+
+    case .mark:
+        drawPlate(
+            top: NSColor(srgbRed: 0.99, green: 0.87, blue: 0.25, alpha: 1),
+            bottom: NSColor(srgbRed: 0.93, green: 0.73, blue: 0.06, alpha: 1))
+        let fork = NSPoint(x: 512, y: 440)
+        let left = curve(from: fork, to: NSPoint(x: 280, y: 880), via: NSPoint(x: 512, y: 600), NSPoint(x: 310, y: 680))
+        let right = curve(from: fork, to: NSPoint(x: 744, y: 880), via: NSPoint(x: 512, y: 600), NSPoint(x: 714, y: 680))
+        drawHair(
+            [
+                Strand(path: line(from: NSPoint(x: 512, y: 170), to: fork), side: 0),
+                Strand(path: left, side: -1), Strand(path: right, side: 1),
+            ],
+            color: blue)
+        drawNodes([fork, NSPoint(x: 280, y: 880), NSPoint(x: 744, y: 880), NSPoint(x: 512, y: 170)])
+    }
+}
+
+func render(style: Style, size: CGFloat) -> NSImage {
+    NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
+        guard let context = NSGraphicsContext.current?.cgContext else { return false }
+        context.scaleBy(x: size / 1024, y: size / 1024)
+        draw(style: style)
+        return true
+    }
+}
+
+func renderSheet(tile: CGFloat) -> NSImage {
+    let styles = Style.allCases
+    let columns = 3
+    let rows = (styles.count + columns - 1) / columns
+    let pad: CGFloat = 40
+    let label: CGFloat = 44
+    let width = pad + CGFloat(columns) * (tile + pad)
+    let height = pad + CGFloat(rows) * (tile + label + pad)
+    return NSImage(size: NSSize(width: width, height: height), flipped: true) { _ in
+        NSColor.white.setFill()
+        NSRect(x: 0, y: 0, width: width, height: height).fill()
+        let font = NSFont.systemFont(ofSize: 22, weight: .semibold)
+        for (index, style) in styles.enumerated() {
+            let column = CGFloat(index % columns)
+            let row = CGFloat(index / columns)
+            let origin = NSPoint(x: pad + column * (tile + pad), y: pad + row * (tile + label + pad))
+            let image = render(style: style, size: tile)
+            image.draw(in: NSRect(x: origin.x, y: origin.y, width: tile, height: tile))
+            let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.black]
+            let text = NSAttributedString(string: style.caption, attributes: attributes)
+            text.draw(at: NSPoint(x: origin.x, y: origin.y + tile + 10))
+        }
+        return true
+    }
+}
+
+let output = URL(fileURLWithPath: CommandLine.arguments[1])
+let size: CGFloat = CommandLine.arguments.count > 2 ? CGFloat(Double(CommandLine.arguments[2]) ?? 1024) : 1024
+let mode = CommandLine.arguments.count > 3 ? CommandLine.arguments[3] : "fork"
+let image: NSImage
+if mode == "sheet" {
+    image = renderSheet(tile: size)
+} else {
+    guard let style = Style(rawValue: mode) else {
+        fatalError("unknown style \(mode); use one of \(Style.allCases.map(\.rawValue)) or sheet")
+    }
+    image = render(style: style, size: size)
+}
 guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
     let png = rep.representation(using: .png, properties: [:])
 else { fatalError("render failed") }
 try png.write(to: output)
-print("wrote \(output.path) at \(Int(size))px")
+print("wrote \(output.path) \(mode) at \(Int(size))px")
