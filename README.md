@@ -19,7 +19,7 @@ Each open pull request gets one row in the pop-down menu with:
 | CI | none, queued, in progress, failed, passed |
 | Auto-merge | on, off |
 | Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches). Green when every member is ready and not a draft. |
-| Claude session | grey chip that opens the desktop session that worked on the PR |
+| Claude session | a third line with the session title and an arrow that opens it in the Claude app |
 | Draft | grey pencil for a draft, green document-and-magnifier when ready for review |
 | Phase | working, waiting for review, blocked, needs your review, ready to merge, merging |
 
@@ -35,9 +35,10 @@ follows you across Spaces, moves by dragging, and remembers its position. It loo
 the same as the pop-down. Drag it back until its top touches the menu bar and it
 slides into place and reattaches, or use its footer button.
 
-A grey chip at the start of a row's status line means a Claude desktop session
-worked on that pull request. Click it to open the session in the Claude app. When several sessions
-match, the context menu lists them all. Marge reads the app's session files under
+When a Claude desktop session worked on a pull request, its row gets a third line
+with the session title and an arrow. Click it to open the session in the Claude
+app. When several sessions match, the line shows "+N" and the context menu lists
+them all. Marge reads the app's session files under
 `~/Library/Application Support/Claude/claude-code-sessions/`, so this works only on
 the Mac where the sessions ran.
 

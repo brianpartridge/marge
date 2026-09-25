@@ -20,6 +20,9 @@ struct PullRequestRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 titleLine
                 statusLine
+                if let session = sessions.first {
+                    SessionLine(session: session, others: sessions.count - 1)
+                }
             }
             Spacer(minLength: 0)
             if phase != .draft {
@@ -91,14 +94,6 @@ struct PullRequestRow: View {
             Text(pr.id.description)
                 .foregroundStyle(.secondary)
                 .tooltip(branchHelp)
-            if let session = sessions.first {
-                Image(systemName: "cpu")
-                    .foregroundStyle(.secondary)
-                    .tooltip(sessionHelp(session))
-                    .onTapGesture {
-                        NSWorkspace.shared.open(session.link)
-                    }
-            }
             StatusBadge(
                 symbol: pr.isDraft ? "pencil" : "doc.text.magnifyingglass",
                 tint: pr.isDraft ? .secondary : .green,
@@ -124,14 +119,6 @@ struct PullRequestRow: View {
         var text = "\(pr.headRef) into \(pr.baseRef)"
         if pr.isAgentAuthored {
             text += "\nAgent-authored: a commit email contains the agent marker"
-        }
-        return text
-    }
-
-    private func sessionHelp(_ session: ClaudeSession) -> String {
-        var text = "Open in Claude: \(session.title)"
-        if sessions.count > 1 {
-            text += "\n\(sessions.count - 1) more in the context menu"
         }
         return text
     }
@@ -176,6 +163,38 @@ struct PullRequestRow: View {
 
     private func open() {
         NSWorkspace.shared.open(pr.url)
+    }
+}
+
+/// The third line of a row: the Claude session that worked on it. Click to open it.
+struct SessionLine: View {
+    let session: ClaudeSession
+    /// How many more sessions match. They are in the context menu.
+    let others: Int
+
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(session.title)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .underline(hovering)
+            Image(systemName: "arrow.up.forward")
+                .font(.caption2.weight(.semibold))
+            if others > 0 {
+                Text("+\(others)")
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(hovering ? Color.primary : Color.secondary)
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture {
+            NSWorkspace.shared.open(session.link)
+        }
+        .tooltip(others > 0 ? "Open in Claude. \(others) more in the context menu." : "Open in Claude")
     }
 }
 

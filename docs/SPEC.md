@@ -185,10 +185,11 @@ actor, and matches sessions to a pull request:
 2. Otherwise a session on the head branch, unless that session has pull requests
    in another repository.
 
-Open sessions sort before archived ones, then by last activity. The row shows a
-grey chip glyph as the first icon of its status line when at least one session
-matches. It carries no state color. Click it to open the most recent session. The
-context menu lists every match as "Open in Claude: <title>".
+Open sessions sort before archived ones, then by last activity. When at least one
+session matches, the row gets a third line: the session title with an arrow glyph.
+It is grey, turns to the primary color with an underline on hover, and opens the
+most recent session on click. "+N" after it counts further matches. The context
+menu lists every match as "Open in Claude: <title>".
 
 The file format is internal to the desktop app. Parsing is lenient and a file that
 does not fit is skipped, so a format change turns the feature off instead of
@@ -259,12 +260,12 @@ pruned on refresh.
   others, WIP. Each header shows its count. Empty sections are hidden. Inside a
   section rows sort by phase (most urgent first), then repository, then number.
 - Row anatomy: stack indent and glyph, title, then a status line with
-  `owner/repo#number`, Claude session chip, draft glyph, Copilot glyph, review glyph, CI glyph,
-  auto-merge bolt, conflict glyph, unresolved thread count, and the phase glyph at
-  the trailing edge. Every glyph has a tooltip with the full state. The
-  `owner/repo#number` tooltip names the branches and says when the commits are
-  agent-authored.
-- Click opens the pull request in the browser. Click the chip to open the
+  `owner/repo#number`, draft glyph, Copilot glyph, review glyph, CI glyph, auto-merge
+  bolt, conflict glyph, unresolved thread count, and the phase glyph at the trailing
+  edge, then a third line with the Claude session title and an arrow when a session
+  matches. Every glyph has a tooltip with the full state. The `owner/repo#number`
+  tooltip names the branches and says when the commits are agent-authored.
+- Click opens the pull request in the browser. Click the session line to open the
   Claude session. Context menu: Open on GitHub, Copy URL, Open in Claude for each
   matching session, Mark as Self-Reviewed or Clear Self-Review Mark.
 - Footer: last refresh time, API rate limit remaining, error indicator, Settings…,
