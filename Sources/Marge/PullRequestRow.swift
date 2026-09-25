@@ -6,6 +6,8 @@ import SwiftUI
 struct PullRequestRow: View {
     let pr: PullRequest
     let phase: Phase
+    /// Claude desktop sessions that worked on this pull request, most relevant first.
+    let sessions: [ClaudeSession]
     let isReviewed: Bool
     let onMarkReviewed: () -> Void
     let onClearReviewed: () -> Void
@@ -33,6 +35,14 @@ struct PullRequestRow: View {
             Button("Copy URL") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(pr.url.absoluteString, forType: .string)
+            }
+            if !sessions.isEmpty {
+                Divider()
+                ForEach(sessions) { session in
+                    Button("Open in Claude: \(session.title)") {
+                        NSWorkspace.shared.open(session.link)
+                    }
+                }
             }
             Divider()
             if isReviewed {
@@ -90,8 +100,24 @@ struct PullRequestRow: View {
             if pr.unresolvedThreads > 0 {
                 StatusBadge(symbol: "bubble.left", tint: .orange, help: "\(pr.unresolvedThreads) unresolved threads")
             }
+            if let session = sessions.first {
+                Image(systemName: "asterisk.circle.fill")
+                    .foregroundStyle(.orange)
+                    .tooltip(sessionHelp(session))
+                    .onTapGesture {
+                        NSWorkspace.shared.open(session.link)
+                    }
+            }
         }
         .font(.caption)
+    }
+
+    private func sessionHelp(_ session: ClaudeSession) -> String {
+        var text = "Open in Claude: \(session.title)"
+        if sessions.count > 1 {
+            text += "\n\(sessions.count - 1) more in the context menu"
+        }
+        return text
     }
 
     private var copilotHelp: String {

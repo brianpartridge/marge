@@ -102,3 +102,47 @@ extension PullRequest {
         ]
     }()
 }
+
+extension ClaudeSessionIndex {
+    /// Sessions that match the sample pull requests. Used by previews and `--snapshot`.
+    public static let sample: ClaudeSessionIndex = {
+        let repository = "example/widgets"
+        return ClaudeSessionIndex(sessions: [
+            ClaudeSession(
+                id: "local_00000000-0000-0000-0000-000000000101",
+                title: "Retry network requests",
+                branch: "feature/retry",
+                lastActivityAt: Date(timeIntervalSince1970: 1_790_300_000),
+                pullRequests: [ClaudeSessionPullRequest(repository: repository, number: 101, branch: "feature/retry")]
+            ),
+            ClaudeSession(
+                id: "local_00000000-0000-0000-0000-000000000103",
+                title: "Launch crash investigation",
+                branch: "fix/launch-crash",
+                lastActivityAt: Date(timeIntervalSince1970: 1_790_200_000),
+                pullRequests: [
+                    ClaudeSessionPullRequest(repository: repository, number: 103, branch: "fix/launch-crash")
+                ]
+            ),
+            ClaudeSession(
+                id: "local_00000000-0000-0000-0000-000000000105",
+                title: "Model extraction stack",
+                branch: "stack/wiring",
+                lastActivityAt: Date(timeIntervalSince1970: 1_790_250_000),
+                pullRequests: [
+                    ClaudeSessionPullRequest(repository: repository, number: 105, branch: "stack/model"),
+                    ClaudeSessionPullRequest(repository: repository, number: 106, branch: "stack/view"),
+                    ClaudeSessionPullRequest(repository: repository, number: 107, branch: "stack/wiring"),
+                ]
+            ),
+            ClaudeSession(
+                id: "local_00000000-0000-0000-0000-000000000199",
+                title: "Older model extraction attempt",
+                branch: "stack/model",
+                lastActivityAt: Date(timeIntervalSince1970: 1_790_100_000),
+                isArchived: true,
+                pullRequests: [ClaudeSessionPullRequest(repository: repository, number: 105, branch: "stack/model")]
+            ),
+        ])
+    }()
+}

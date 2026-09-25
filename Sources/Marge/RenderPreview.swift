@@ -19,7 +19,7 @@ enum RenderPreview {
         )
         // Start empty, like the real app: the menu window is sized before data arrives.
         let source = DelayedPullRequestSource(delay: .seconds(1), wrapped: SamplePullRequestSource())
-        let model = AppModel(source: source, store: tempStore, autoStart: false)
+        let model = AppModel(source: source, store: tempStore, sessionIndex: .sample, autoStart: false)
 
         let hosting = NSHostingView(rootView: MenuView(model: model).background(Color.white))
         hosting.sizingOptions = [.intrinsicContentSize]

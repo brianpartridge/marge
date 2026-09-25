@@ -40,6 +40,7 @@ struct DelayedPullRequestSource: PullRequestSource {
 @Observable
 final class AppModel {
     private(set) var pullRequests: [PullRequest] = []
+    private(set) var sessionIndex: ClaudeSessionIndex
     private(set) var reviewedHeads: [String: String] = [:]
     private(set) var lastRefresh: Date?
     private(set) var rateLimit: RateLimit?
@@ -48,22 +49,32 @@ final class AppModel {
 
     private var source: any PullRequestSource
     private let store: ReviewedHeadsStore
+    /// When set, the index is fixed and never reloaded from disk. Used with sample data.
+    private let fixedSessionIndex: ClaudeSessionIndex?
     private var pollTask: Task<Void, Never>?
 
-    init(source: (any PullRequestSource)? = nil, store: ReviewedHeadsStore = .default(), autoStart: Bool = true) {
+    init(
+        source: (any PullRequestSource)? = nil,
+        store: ReviewedHeadsStore = .default(),
+        sessionIndex: ClaudeSessionIndex? = nil,
+        autoStart: Bool = true
+    ) {
         self.store = store
         self.source = source ?? Self.makeSource()
+        self.fixedSessionIndex = sessionIndex ?? (Self.wantsSample ? .sample : nil)
+        self.sessionIndex = fixedSessionIndex ?? .empty
         self.reviewedHeads = store.load()
         if autoStart {
             startPolling()
         }
     }
 
+    static var wantsSample: Bool {
+        ProcessInfo.processInfo.environment["MARGE_SAMPLE"] == "1" || CommandLine.arguments.contains("--sample")
+    }
+
     /// Builds the GitHub source from settings, or the sample source with `MARGE_SAMPLE=1`.
     static func makeSource() -> any PullRequestSource {
-        let wantsSample =
-            ProcessInfo.processInfo.environment["MARGE_SAMPLE"] == "1"
-            || CommandLine.arguments.contains("--sample")
         if wantsSample {
             return SamplePullRequestSource()
         }
@@ -147,6 +158,14 @@ final class AppModel {
         } catch {
             lastError = error.localizedDescription
         }
+        if fixedSessionIndex == nil {
+            sessionIndex = await Task.detached(priority: .utility) { ClaudeSessionIndex.load() }.value
+        }
+    }
+
+    /// Claude desktop sessions that worked on the pull request, most relevant first.
+    func sessions(for pr: PullRequest) -> [ClaudeSession] {
+        sessionIndex.sessions(for: pr)
     }
 
     /// Refreshes when the menu opens, unless the last refresh is very recent.

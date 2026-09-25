@@ -24,6 +24,12 @@ Each open pull request gets one row in the pop-down menu with:
 
 Draft pull requests sit under a **Drafts** section header at the bottom of the list.
 
+An orange asterisk on a row means a Claude desktop session worked on that pull
+request. Click it to open the session in the Claude app. When several sessions
+match, the context menu lists them all. Marge reads the app's session files under
+`~/Library/Application Support/Claude/claude-code-sessions/`, so this works only on
+the Mac where the sessions ran.
+
 The menu bar icon rolls this up: the glyph shows the most urgent phase across all
 pull requests and the badge counts the ones that need you.
 

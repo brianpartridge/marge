@@ -167,7 +167,30 @@ the marker `+claude` (for example `bp+claude@onesilo.com`). Source:
 `commits(first: 100).nodes.commit.author.email`. The marker is editable in
 Settings. The row shows a chip glyph for agent-authored pull requests.
 
-### 5.10 Phase and self-review
+### 5.10 Claude session link
+
+The Claude desktop app keeps one JSON file per session under
+`~/Library/Application Support/Claude/claude-code-sessions/`. Each file has the
+desktop session id, title, branch, and a `prs` list with the repository, number, and
+branch of every pull request the session worked on. The app opens a session from
+outside through `claude://claude.ai/epitaxy/<sessionId>`.
+
+`ClaudeSessionIndex` reads every `local_*.json` file on each refresh, off the main
+actor, and matches sessions to a pull request:
+
+1. A session whose `prs` list names the repository and number.
+2. Otherwise a session on the head branch, unless that session has pull requests
+   in another repository.
+
+Open sessions sort before archived ones, then by last activity. The row shows an
+orange asterisk when at least one session matches. Click it to open the most
+recent session. The context menu lists every match as "Open in Claude: <title>".
+
+The file format is internal to the desktop app. Parsing is lenient and a file that
+does not fit is skipped, so a format change turns the feature off instead of
+breaking the menu. The files exist only on the Mac where the session ran.
+
+### 5.11 Phase and self-review
 
 `Phase` is Marge's summary of one pull request. In increasing urgency:
 
@@ -215,10 +238,11 @@ pruned on refresh.
   come last under a "Drafts" section header.
 - Row anatomy: stack indent and glyph, agent glyph, title, then a status
   line with `owner/repo#number`, Copilot glyph, review glyph, CI glyph, auto-merge
-  bolt, conflict glyph, unresolved thread count, and the phase glyph at the trailing
-  edge. Every glyph has a tooltip with the full state.
-- Click opens the pull request in the browser. Context menu: Open on GitHub, Copy
-  URL, Mark as Self-Reviewed or Clear Self-Review Mark.
+  bolt, conflict glyph, unresolved thread count, Claude session asterisk, and the
+  phase glyph at the trailing edge. Every glyph has a tooltip with the full state.
+- Click opens the pull request in the browser. Click the asterisk to open the
+  Claude session. Context menu: Open on GitHub, Copy URL, Open in Claude for each
+  matching session, Mark as Self-Reviewed or Clear Self-Review Mark.
 - Footer: last refresh time, API rate limit remaining, error indicator, Settings…,
   Quit.
 - Opening the menu refreshes when the last refresh is older than 10 seconds.
@@ -309,7 +333,8 @@ Clicking a notification opens the pull request.
 ## 9. Architecture
 
 - `MargeCore` (library, no UI): models, `Phase`, `Rollup`, `StackDetector`,
-  `StackMarkers`, `SelfReviewPolicy`, `ReviewedHeadsStore`, and the `GitHub` folder:
+  `StackMarkers`, `SelfReviewPolicy`, `ReviewedHeadsStore`, `ClaudeSessionIndex`,
+  and the `GitHub` folder:
   `TokenProvider`, `GitHubAPI` (GraphQL + REST with ETag cache), `GraphQL` (queries
   and reply structs), `CopilotOverview` (verdict parser), `Timeline`
   (`copilot_work_started`), `PullRequestAssembler` (replies to model), and

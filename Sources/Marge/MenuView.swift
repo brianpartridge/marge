@@ -83,6 +83,7 @@ struct MenuView: View {
                         PullRequestRow(
                             pr: pr,
                             phase: model.phase(for: pr),
+                            sessions: model.sessions(for: pr),
                             isReviewed: model.isReviewed(pr),
                             onMarkReviewed: { model.markReviewed(pr) },
                             onClearReviewed: { model.clearReviewed(pr) }
