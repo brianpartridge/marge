@@ -50,23 +50,8 @@ enum RenderPreview {
         window.setContentSize(after)
         settle()
 
-        let bounds = hosting.bounds
-        guard let bitmap = hosting.bitmapImageRepForCachingDisplay(in: bounds) else {
-            FileHandle.standardError.write(Data("Error: could not create a bitmap.\n".utf8))
-            return 1
-        }
-        hosting.cacheDisplay(in: bounds, to: bitmap)
-        guard let png = bitmap.representation(using: .png, properties: [:]) else {
-            FileHandle.standardError.write(Data("Error: could not encode PNG.\n".utf8))
-            return 1
-        }
-        do {
-            try png.write(to: URL(fileURLWithPath: path))
-        } catch {
-            FileHandle.standardError.write(Data("Error: \(error.localizedDescription)\n".utf8))
-            return 1
-        }
-        let size = bounds.size
+        guard writePNG(of: hosting, to: path) else { return 1 }
+        let size = hosting.bounds.size
         print("Wrote \(path) at \(Int(size.width))x\(Int(size.height)) points, \(model.pullRequests.count) rows")
         window.close()
 
@@ -92,13 +77,32 @@ enum RenderPreview {
         settle()
         window.setContentSize(hosting.fittingSize)
         settle()
-        guard let bitmap = hosting.bitmapImageRepForCachingDisplay(in: hosting.bounds) else { return }
-        hosting.cacheDisplay(in: hosting.bounds, to: bitmap)
-        if let png = bitmap.representation(using: .png, properties: [:]) {
-            try? png.write(to: URL(fileURLWithPath: path))
+        if writePNG(of: hosting, to: path) {
             print("Wrote \(path) at \(Int(hosting.bounds.width))x\(Int(hosting.bounds.height)) points")
         }
         window.close()
+    }
+
+    /// Draws the view tree to a PNG. Reports failures on stderr.
+    @MainActor
+    private static func writePNG(of view: NSView, to path: String) -> Bool {
+        let bounds = view.bounds
+        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: bounds) else {
+            FileHandle.standardError.write(Data("Error: could not create a bitmap.\n".utf8))
+            return false
+        }
+        view.cacheDisplay(in: bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else {
+            FileHandle.standardError.write(Data("Error: could not encode PNG.\n".utf8))
+            return false
+        }
+        do {
+            try png.write(to: URL(fileURLWithPath: path))
+            return true
+        } catch {
+            FileHandle.standardError.write(Data("Error: \(error.localizedDescription)\n".utf8))
+            return false
+        }
     }
 
     struct EmptyPullRequestSource: PullRequestSource {
