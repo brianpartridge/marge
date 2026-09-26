@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static weak var model: AppModel?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        replaceOlderInstances()
         // Menu bar only by default. `LSUIElement` in the bundle does the same until
         // the presence setting says otherwise.
         NSApp.setActivationPolicy(AppPresence.stored.activationPolicy)
@@ -79,6 +80,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
                 Self.openStatusItemMenu()
             }
+        }
+    }
+
+    /// A new launch replaces any older instance of the bundled app, so a rebuild or
+    /// an install never leaves two menu bar items. The bare executable has no bundle
+    /// identifier and is left alone.
+    private func replaceOlderInstances() {
+        guard let identifier = Bundle.main.bundleIdentifier else { return }
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+            .filter { $0.processIdentifier != ProcessInfo.processInfo.processIdentifier }
+        for other in others {
+            MenuDebug.log(
+                "terminating older instance pid=\(other.processIdentifier) at \(other.bundleURL?.path ?? "?")")
+            other.terminate()
         }
     }
 

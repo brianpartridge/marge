@@ -96,7 +96,9 @@ make install   # copy the bundle to ~/Applications/Marge.app
 make icon      # regenerate Resources/AppIcon.icns from Scripts/make-icon.swift
 ```
 
-`make install` gives the app a stable path, which the login item and the Dock need.
+A new launch of the bundled app quits any older instance, so a rebuild never leaves
+two menu bar items. `make install` gives the app a stable path, which the login item
+and the Dock need.
 Every `make app` stamps the version from the Makefile and the build number from the
 git commit count into the bundle. After an install, launch it with
 `open ~/Applications/Marge.app`, and turn the login item off and on again if it was

@@ -450,6 +450,13 @@ A repeat for the same pull request and kind replaces the earlier banner. Setting
 a toggle per event and a "Send Test Notification" button, which also triggers the
 permission prompt.
 
+### 8.1 One instance
+
+A new launch of the bundled app terminates any older running instance with the same
+bundle identifier, so `make run`, `make install`, or a double-click in Finder never
+leaves two menu bar items. The bare executable has no bundle identifier and is not
+affected.
+
 ## 9. Architecture
 
 - `MargeCore` (library, no UI): models, `Phase`, `Rollup`, `StackDetector`,
