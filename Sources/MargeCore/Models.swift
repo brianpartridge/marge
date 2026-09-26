@@ -240,6 +240,8 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
     public let isAgentAuthored: Bool
     /// True when the source found an official stack marker on this pull request.
     public let hasOfficialStackMarker: Bool
+    /// Tickets and issues named in the title, with links.
+    public let issues: [IssueReference]
     /// Set by `StackDetector`. Nil when the pull request is not in a stack.
     public var stack: StackInfo?
 
@@ -263,6 +265,7 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
         unresolvedThreads: Int = 0,
         isAgentAuthored: Bool = false,
         hasOfficialStackMarker: Bool = false,
+        issues: [IssueReference] = [],
         stack: StackInfo? = nil
     ) {
         self.id = id
@@ -284,6 +287,7 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
         self.unresolvedThreads = unresolvedThreads
         self.isAgentAuthored = isAgentAuthored
         self.hasOfficialStackMarker = hasOfficialStackMarker
+        self.issues = issues
         self.stack = stack
     }
 }

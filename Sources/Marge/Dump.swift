@@ -85,6 +85,9 @@ enum Dump {
             let parent = stack.parent.map(String.init(describing:)) ?? "-"
             print("  stack=\(stack.kind) \(stack.position)/\(stack.size) parent=\(parent)")
         }
+        for issue in pr.issues {
+            print("  issue=\(issue.key) \(issue.url.absoluteString)")
+        }
         for session in sessions.sessions(for: pr) {
             let flag = session.isArchived ? " (archived)" : ""
             print("  session=\(session.title)\(flag) \(session.link.absoluteString)")

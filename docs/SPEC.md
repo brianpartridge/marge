@@ -195,7 +195,18 @@ The file format is internal to the desktop app. Parsing is lenient and a file th
 does not fit is skipped, so a format change turns the feature off instead of
 breaking the menu. The files exist only on the Mac where the session ran.
 
-### 5.11 Phase and self-review
+### 5.11 Tickets and issues in the title
+
+`IssueReferences` finds ticket keys such as `SILO-1707` and issue numbers such as
+`#42` in the title. A ticket key links to Linear: the exact link from the body when
+it names the key, else the workspace of any Linear link in the body, else the
+workspace from Settings. A key with no way to build a link is dropped. An issue
+number links to the repository's issue page, and only counts at the start of the
+title or after a space or bracket, so `v1.2#3` and `owner/repo#12` do not match.
+The links show on the row's third line next to the Claude session, in the same
+grey arrow style.
+
+### 5.12 Phase and self-review
 
 `Phase` is Marge's summary of one pull request. In increasing urgency:
 
@@ -269,8 +280,8 @@ Resizes Marge makes itself, such as fitting to content, never change these value
 - Row anatomy: stack indent and glyph, title, then a status line with
   `owner/repo#number`, draft glyph, Copilot glyph, review glyph, CI glyph, auto-merge
   bolt, conflict glyph, unresolved thread count, and the phase glyph at the trailing
-  edge, then a third line with the Claude session title and an arrow when a session
-  matches. Every glyph has a tooltip with the full state. The `owner/repo#number`
+  edge, then a third line of outbound links: the Claude session title when a session
+  matches, and the tickets or issues named in the title. Every glyph has a tooltip with the full state. The `owner/repo#number`
   tooltip names the branches and says when the commits are agent-authored.
 - Click opens the pull request in the browser. Click the session line to open the
   Claude session. Context menu: Open on GitHub, Copy URL, Open in Claude for each
@@ -341,7 +352,8 @@ pane stays selected between openings.
 - **General**: start at login (through `SMAppService`, so it also appears under
   System Settings › General › Login Items; needs the bundled app), where Marge
   shows itself, the polling interval, the early-refresh trigger and its last result.
-- **GitHub**: the search query, the agent commit email marker, the path to `gh`.
+- **GitHub**: the search query, the agent commit email marker, the Linear workspace
+  for ticket links, the path to `gh`.
 - **Review Gates**: who needs the owner's review, and the gates before a pull request
   is ready for them.
 - **Notifications**: one toggle per event and a test button.

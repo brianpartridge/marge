@@ -11,6 +11,7 @@ public actor GitHubPullRequestSource: PullRequestSource {
     public struct Configuration: Sendable, Hashable {
         public var searchQuery: String
         public var agentEmailMarker: String
+        public var linearWorkspace: String?
         public var pageSize: Int
         public var maxPages: Int
         public var detailBatchSize: Int
@@ -19,6 +20,7 @@ public actor GitHubPullRequestSource: PullRequestSource {
         public init(
             searchQuery: String = "is:pr is:open author:@me archived:false",
             agentEmailMarker: String = "+claude",
+            linearWorkspace: String? = nil,
             pageSize: Int = 100,
             maxPages: Int = 3,
             detailBatchSize: Int = 10,
@@ -26,6 +28,7 @@ public actor GitHubPullRequestSource: PullRequestSource {
         ) {
             self.searchQuery = searchQuery
             self.agentEmailMarker = agentEmailMarker
+            self.linearWorkspace = linearWorkspace
             self.pageSize = pageSize
             self.maxPages = maxPages
             self.detailBatchSize = detailBatchSize
@@ -72,7 +75,10 @@ public actor GitHubPullRequestSource: PullRequestSource {
         details = details.filter { listByID[$0.key] != nil }
 
         var pullRequests: [PullRequest] = []
-        let options = PullRequestAssembler.Options(agentEmailMarker: configuration.agentEmailMarker)
+        let options = PullRequestAssembler.Options(
+            agentEmailMarker: configuration.agentEmailMarker,
+            linearWorkspace: configuration.linearWorkspace
+        )
         for (id, node) in listByID {
             let detail = details[id]?.node
             var timeline: [TimelineEvent]?

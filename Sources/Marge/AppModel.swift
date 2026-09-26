@@ -9,6 +9,7 @@ enum SettingsKey {
     static let searchQuery = "github.searchQuery"
     static let ghPath = "github.ghPath"
     static let agentEmailMarker = "github.agentEmailMarker"
+    static let linearWorkspace = "github.linearWorkspace"
     static let useFeedTrigger = "github.useFeedTrigger"
     static let copilotBluePasses = "policy.copilotBluePasses"
     static let requireCopilot = "policy.requireCopilot"
@@ -171,6 +172,9 @@ final class AppModel {
         }
         if let marker = defaults.string(forKey: SettingsKey.agentEmailMarker) {
             configuration.agentEmailMarker = marker
+        }
+        if let workspace = defaults.string(forKey: SettingsKey.linearWorkspace), !workspace.isEmpty {
+            configuration.linearWorkspace = workspace
         }
         return GitHubPullRequestSource(api: api, configuration: configuration)
     }

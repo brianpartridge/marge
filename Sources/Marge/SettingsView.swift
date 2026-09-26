@@ -153,6 +153,7 @@ struct GitHubPane: View {
     @AppStorage(SettingsKey.searchQuery) private var searchQuery = SettingsKey.defaultSearchQuery
     @AppStorage(SettingsKey.ghPath) private var ghPath = ""
     @AppStorage(SettingsKey.agentEmailMarker) private var agentEmailMarker = SettingsKey.defaultAgentEmailMarker
+    @AppStorage(SettingsKey.linearWorkspace) private var linearWorkspace = ""
 
     var body: some View {
         Form {
@@ -170,6 +171,16 @@ struct GitHubPane: View {
                 Text("A pull request is agent-authored when a commit author email contains this text.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+            }
+
+            Section("Tickets") {
+                TextField("Linear workspace (blank uses links found in the pull request)", text: $linearWorkspace)
+                    .onSubmit(model.reconfigureSource)
+                Text(
+                    "Ticket keys such as SILO-1707 in a title link to Linear. Issue numbers such as #42 link to GitHub."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             Section("Authentication") {

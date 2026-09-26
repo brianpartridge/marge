@@ -20,8 +20,8 @@ struct PullRequestRow: View {
             VStack(alignment: .leading, spacing: 3) {
                 titleLine
                 statusLine
-                if let session = sessions.first {
-                    SessionLine(session: session, others: sessions.count - 1)
+                if sessions.first != nil || !pr.issues.isEmpty {
+                    LinksLine(session: sessions.first, otherSessions: max(sessions.count - 1, 0), issues: pr.issues)
                 }
             }
             Spacer(minLength: 0)
@@ -166,35 +166,62 @@ struct PullRequestRow: View {
     }
 }
 
-/// The third line of a row: the Claude session that worked on it. Click to open it.
-struct SessionLine: View {
-    let session: ClaudeSession
+/// The third line of a row: links out of Marge. The Claude session that worked on
+/// the pull request, and the tickets or issues named in its title.
+struct LinksLine: View {
+    let session: ClaudeSession?
     /// How many more sessions match. They are in the context menu.
-    let others: Int
+    let otherSessions: Int
+    let issues: [IssueReference]
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if let session {
+                OutboundLink(
+                    title: session.title,
+                    url: session.link,
+                    suffix: otherSessions > 0 ? "+\(otherSessions)" : nil,
+                    help: otherSessions > 0
+                        ? "Open in Claude. \(otherSessions) more in the context menu." : "Open in Claude"
+                )
+            }
+            ForEach(issues) { issue in
+                OutboundLink(title: issue.key, url: issue.url, suffix: nil, help: "Open \(issue.url.host() ?? "issue")")
+            }
+        }
+        .font(.caption)
+    }
+}
+
+/// A grey link with an arrow that opens a URL. Underlines and darkens on hover.
+struct OutboundLink: View {
+    let title: String
+    let url: URL
+    let suffix: String?
+    let help: String
 
     @State private var hovering = false
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(session.title)
+            Text(title)
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .underline(hovering)
             Image(systemName: "arrow.up.forward")
                 .font(.caption2.weight(.semibold))
-            if others > 0 {
-                Text("+\(others)")
+            if let suffix {
+                Text(suffix)
                     .foregroundStyle(.tertiary)
             }
         }
-        .font(.caption)
         .foregroundStyle(hovering ? Color.primary : Color.secondary)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture {
-            NSWorkspace.shared.open(session.link)
+            NSWorkspace.shared.open(url)
         }
-        .tooltip(others > 0 ? "Open in Claude. \(others) more in the context menu." : "Open in Claude")
+        .tooltip(help)
     }
 }
 

@@ -20,6 +20,7 @@ Each open pull request gets one row in the pop-down menu with:
 | Auto-merge | on, off |
 | Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches). Green when every member is ready and not a draft. |
 | Claude session | a third line with the session title and an arrow that opens it in the Claude app |
+| Tickets | keys such as `SILO-1707` and issue numbers such as `#42` from the title, linked on the same line |
 | Draft | grey pencil for a draft, green document-and-magnifier when ready for review |
 | Phase | working, waiting for review, blocked, needs your review, ready to merge, merging |
 

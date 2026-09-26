@@ -7,10 +7,13 @@ public enum PullRequestAssembler {
         public var viewerLogin: String?
         /// Substring in a commit author email that marks agent-authored commits.
         public var agentEmailMarker: String
+        /// Linear workspace for ticket links when the body gives none.
+        public var linearWorkspace: String?
 
-        public init(viewerLogin: String? = nil, agentEmailMarker: String = "+claude") {
+        public init(viewerLogin: String? = nil, agentEmailMarker: String = "+claude", linearWorkspace: String? = nil) {
             self.viewerLogin = viewerLogin
             self.agentEmailMarker = agentEmailMarker
+            self.linearWorkspace = linearWorkspace
         }
     }
 
@@ -52,7 +55,13 @@ public enum PullRequestAssembler {
             mergeState: mergeState(list.mergeStateStatus),
             unresolvedThreads: unresolved,
             isAgentAuthored: isAgent,
-            hasOfficialStackMarker: StackMarkers.isOfficial(body: detail?.body)
+            hasOfficialStackMarker: StackMarkers.isOfficial(body: detail?.body),
+            issues: IssueReferences.find(
+                inTitle: list.title,
+                body: detail?.body,
+                repository: id.repositoryName,
+                linearWorkspace: options.linearWorkspace
+            )
         )
     }
 

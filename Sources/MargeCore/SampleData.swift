@@ -21,7 +21,8 @@ extension PullRequest {
             autoMerge: Bool = false,
             mergeability: Mergeability = .mergeable,
             unresolvedThreads: Int = 0,
-            official: Bool = false
+            official: Bool = false,
+            issues: [IssueReference] = []
         ) -> PullRequest {
             PullRequest(
                 id: PullRequestID(owner: owner, repository: repository, number: number),
@@ -40,18 +41,20 @@ extension PullRequest {
                 mergeability: mergeability,
                 unresolvedThreads: unresolvedThreads,
                 isAgentAuthored: agent,
-                hasOfficialStackMarker: official
+                hasOfficialStackMarker: official,
+                issues: issues
             )
         }
 
         return [
             make(
-                101, "Add retry to network layer",
+                101, "Add retry to network layer (WIDG-42)",
                 headRef: "feature/retry",
                 copilot: .green,
                 reviewDecision: .approved,
                 reviewers: [ReviewerStatus(login: "alice", state: .approved)],
-                checks: CheckSummary(state: .passed, total: 4, passed: 4)
+                checks: CheckSummary(state: .passed, total: 4, passed: 4),
+                issues: [IssueReference(key: "WIDG-42", url: URL(string: "https://linear.app/example/issue/WIDG-42")!)]
             ),
             make(
                 102, "Refactor settings storage",
@@ -62,13 +65,14 @@ extension PullRequest {
                 checks: CheckSummary(state: .passed, total: 4, passed: 4)
             ),
             make(
-                103, "Fix crash on launch",
+                103, "Fix crash on launch #88",
                 headRef: "fix/launch-crash",
                 copilot: .red,
                 reviewDecision: .changesRequested,
                 reviewers: [ReviewerStatus(login: "alice", state: .changesRequested)],
                 checks: CheckSummary(state: .failed, total: 4, passed: 3, failed: 1),
-                unresolvedThreads: 2
+                unresolvedThreads: 2,
+                issues: [IssueReference(key: "#88", url: URL(string: "https://github.com/example/widgets/issues/88")!)]
             ),
             make(
                 104, "WIP: new onboarding",
