@@ -108,7 +108,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         }
         let clamp: (Notification) -> Void = { [weak self] _ in
             MainActor.assumeIsolated {
-                guard let self, let panel = self.panel, !panel.inLiveResize else { return }
+                guard let self, let panel = self.panel, !panel.inLiveResize, !self.isFitting else { return }
                 Self.clampToScreen(panel)
             }
         }
@@ -214,9 +214,17 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         mouseMonitor = nil
     }
 
+    private var isFitting = false
+
     /// Resizes the panel to `size`, keeping the top-left corner in place.
+    ///
+    /// The resize is instant and guarded, so the resize notifications it causes can
+    /// never start another fit.
     func fit(to size: CGSize) {
-        guard let panel else { return }
+        guard let panel, !isFitting else { return }
+        isFitting = true
+        defer { isFitting = false }
+        MenuDebug.log("panel fit to \(size) from \(panel.frame.size)")
         Self.fit(window: panel, to: size)
     }
 
@@ -230,7 +238,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         if let visible = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame, next.minY < visible.minY {
             next.origin.y = visible.minY
         }
-        window.setFrame(window.frameRect(forContentRect: next), display: true, animate: true)
+        window.setFrame(window.frameRect(forContentRect: next), display: true, animate: false)
     }
 
     func windowWillClose(_ notification: Notification) {

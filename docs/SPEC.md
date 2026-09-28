@@ -312,7 +312,9 @@ the pop-down. The panel:
   window otherwise shrank to the unmeasured content at first show, keeping the
   bottom edge and dropping the top. `MenuView` measures its ideal size and fits
   the panel anchored at the top, and the panel stays inside its screen after any
-  resize.
+  resize. Fits are instant and guarded against re-entry, and a resize that Marge
+  makes itself never asks for another fit; only a user resize does, once it ends.
+  An animated fit used to feed its own resize notifications back into a new fit.
 
 The footer inside the panel has an Attach button that closes it. The menu bar item
 keeps working while the panel is open. Both views read the same model.

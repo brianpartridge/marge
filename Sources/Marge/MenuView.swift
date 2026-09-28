@@ -47,6 +47,9 @@ struct MenuView: View {
                     self.window = window
                     describe("window attached")
                     makeResizable(window)
+                    if window != nil {
+                        fitDetachedWindow()
+                    }
                     if !isDetached, let window, window.isVisible, dragStart == nil {
                         model.notePopDownFrame(window.frame)
                     }
@@ -74,6 +77,8 @@ struct MenuView: View {
     /// The floating panel follows the menu's measured ideal size. The pop-down does this itself.
     private func fitDetachedWindow() {
         guard isDetached, let window, !window.inLiveResize, totalHeight > 0 else { return }
+        // Skip the loading placeholder, so the panel does not shrink and grow at launch.
+        guard model.lastRefresh != nil || model.lastError != nil else { return }
         let size = CGSize(width: model.layoutWidth, height: totalHeight)
         DispatchQueue.main.async {
             model.floatingPanel.fit(to: size)
@@ -215,16 +220,20 @@ struct MenuView: View {
         window.maxSize = NSSize(width: 1200, height: 4000)
     }
 
-    /// Turns a resize by the user into the list width and its maximum height.
-    /// Resizes that Marge makes itself, such as fitting to content, are ignored.
-    private func applyUserResize(_ window: NSWindow) {
-        guard window.inLiveResize else {
+    /// Turns a resize by the user into the list width and its maximum height, and
+    /// refits once the drag ends. Resizes that Marge makes itself are ignored, so a
+    /// fit never triggers another fit.
+    private func applyUserResize(_ window: NSWindow, phase: ResizePhase) {
+        switch phase {
+        case .live:
+            let size = window.contentRect(forFrameRect: window.frame).size
+            let chrome = totalHeight - shownListHeight
+            model.setLayout(width: size.width, maxListHeight: size.height - chrome)
+        case .ended:
             fitDetachedWindow()
-            return
+        case .programmatic:
+            break
         }
-        let size = window.contentRect(forFrameRect: window.frame).size
-        let chrome = totalHeight - shownListHeight
-        model.setLayout(width: size.width, maxListHeight: size.height - chrome)
     }
 
     /// A header when `pr` is the first row of its section.

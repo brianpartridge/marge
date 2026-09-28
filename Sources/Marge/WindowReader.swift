@@ -3,9 +3,19 @@ import SwiftUI
 
 /// Hands the hosting `NSWindow` to SwiftUI once the view is in a window, and reports
 /// resizes of that window.
+/// What kind of resize a window reported.
+enum ResizePhase {
+    /// The user is dragging an edge.
+    case live
+    /// The user let go of the edge.
+    case ended
+    /// Code resized the window.
+    case programmatic
+}
+
 struct WindowReader: NSViewRepresentable {
     let onWindow: @MainActor (NSWindow?) -> Void
-    var onResize: (@MainActor (NSWindow) -> Void)?
+    var onResize: (@MainActor (NSWindow, ResizePhase) -> Void)?
 
     func makeNSView(context: Context) -> ReaderView {
         let view = ReaderView()
@@ -26,7 +36,7 @@ struct WindowReader: NSViewRepresentable {
     /// Reports every time it moves into or out of a window, and when that window resizes.
     final class ReaderView: NSView {
         var onWindow: (@MainActor (NSWindow?) -> Void)?
-        var onResize: (@MainActor (NSWindow) -> Void)?
+        var onResize: (@MainActor (NSWindow, ResizePhase) -> Void)?
         private var tokens: [any NSObjectProtocol] = []
 
         override func viewDidMoveToWindow() {
@@ -36,10 +46,16 @@ struct WindowReader: NSViewRepresentable {
             }
             tokens = []
             if let window {
-                let handler: (Notification) -> Void = { [weak self] _ in
+                let handler: (Notification) -> Void = { [weak self] notification in
                     MainActor.assumeIsolated {
                         guard let self, let window = self.window else { return }
-                        self.onResize?(window)
+                        let phase: ResizePhase
+                        if notification.name == NSWindow.didEndLiveResizeNotification {
+                            phase = .ended
+                        } else {
+                            phase = window.inLiveResize ? .live : .programmatic
+                        }
+                        self.onResize?(window, phase)
                     }
                 }
                 for name in [NSWindow.didResizeNotification, NSWindow.didEndLiveResizeNotification] {
