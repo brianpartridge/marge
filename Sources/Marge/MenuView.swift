@@ -35,6 +35,7 @@ struct MenuView: View {
             proxy.size.height
         } action: { height in
             totalHeight = height
+            fitDetachedWindow()
         }
         .panelChrome()
         .contentShape(Rectangle())
@@ -70,11 +71,12 @@ struct MenuView: View {
     }
 
     /// The floating panel follows its content height. The menu bar window does this itself.
+    /// The floating panel follows the menu's measured ideal size. The pop-down does this itself.
     private func fitDetachedWindow() {
-        guard isDetached, let window, !window.inLiveResize else { return }
+        guard isDetached, let window, !window.inLiveResize, totalHeight > 0 else { return }
+        let size = CGSize(width: model.layoutWidth, height: totalHeight)
         DispatchQueue.main.async {
-            guard let content = window.contentView else { return }
-            FloatingPanelController.fit(window: window, to: content.fittingSize)
+            model.floatingPanel.fit(to: size)
         }
     }
 

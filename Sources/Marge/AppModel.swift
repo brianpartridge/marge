@@ -150,7 +150,7 @@ final class AppModel {
                 if parts.count == 2 {
                     let origin = NSPoint(x: parts[0], y: parts[1])
                     DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-                        self?.detach(at: NSRect(origin: origin, size: NSSize(width: 460, height: 300)))
+                        self?.detach(at: NSRect(origin: origin, size: NSSize(width: 460, height: 626)))
                     }
                 }
             }

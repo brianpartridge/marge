@@ -22,6 +22,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
     }
 
     private var panel: NSPanel?
+    private var hosting: NSView?
     private var mouseMonitor: Any?
     private var screenToken: (any NSObjectProtocol)?
     private var frameTokens: [any NSObjectProtocol] = []
@@ -45,11 +46,20 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
             return
         }
 
+        // The hosting view reports no intrinsic size, so neither it nor Auto Layout
+        // ever resizes the window. `MenuView` measures its ideal size and calls
+        // `fit(to:)`, which resizes anchored at the top.
         let hosting = NSHostingView(rootView: content)
-        hosting.sizingOptions = [.intrinsicContentSize]
+        hosting.sizingOptions = []
+        self.hosting = hosting
 
-        let panel = makePanel(contentSize: hosting.fittingSize)
-        panel.contentView = hosting
+        let size = frame?.size ?? Self.savedFrame?.size ?? NSSize(width: 460, height: 400)
+        let container = NSView(frame: NSRect(origin: .zero, size: size))
+        hosting.frame = container.bounds
+        hosting.autoresizingMask = [.width, .height]
+        container.addSubview(hosting)
+        let panel = makePanel(contentSize: size)
+        panel.contentView = container
 
         // The frame is saved by hand. AppKit's frame autosave restores the saved
         // frame lazily on the first show, which overrode the drop frame.
@@ -66,10 +76,6 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         installDockMonitor()
         installFrameObservers(for: panel)
 
-        // The first SwiftUI layout lands after this run loop turn. Fit once more then.
-        DispatchQueue.main.async { [weak self] in
-            self?.fit()
-        }
         MenuDebug.log("panel shown at \(panel.frame) level=\(panel.level.rawValue)")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
             MenuDebug.log("panel settled at \(self?.panel?.frame.origin.debugDescription ?? "nil")")
@@ -208,10 +214,10 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         mouseMonitor = nil
     }
 
-    /// Resizes the panel to its content, keeping the top-left corner in place.
-    func fit() {
-        guard let panel, let content = panel.contentView else { return }
-        Self.fit(window: panel, to: content.fittingSize)
+    /// Resizes the panel to `size`, keeping the top-left corner in place.
+    func fit(to size: CGSize) {
+        guard let panel else { return }
+        Self.fit(window: panel, to: size)
     }
 
     static func fit(window: NSWindow, to size: CGSize) {
@@ -229,6 +235,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         saveFrame()
+        hosting = nil
         for token in frameTokens {
             NotificationCenter.default.removeObserver(token)
         }

@@ -308,8 +308,11 @@ the pop-down. The panel:
   The frame is saved by hand in `UserDefaults` on every move and resize. AppKit's
   frame autosave is not used: it restores the saved frame lazily on the first show
   of a process, which put the panel at the old position instead of the drop point.
-- stays inside its screen after any resize, since content sizing can grow it past
-  the bottom edge.
+- never sizes itself. Its hosting view reports no intrinsic size, because the
+  window otherwise shrank to the unmeasured content at first show, keeping the
+  bottom edge and dropping the top. `MenuView` measures its ideal size and fits
+  the panel anchored at the top, and the panel stays inside its screen after any
+  resize.
 
 The footer inside the panel has an Attach button that closes it. The menu bar item
 keeps working while the panel is open. Both views read the same model.
