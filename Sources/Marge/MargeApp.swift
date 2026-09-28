@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static weak var model: AppModel?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        SettingsMigration.migrateIfNeeded()
         replaceOlderInstances()
         // Menu bar only by default. `LSUIElement` in the bundle does the same until
         // the presence setting says otherwise.

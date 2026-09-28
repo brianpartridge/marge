@@ -110,6 +110,7 @@ final class AppModel {
         sessionIndex: ClaudeSessionIndex? = nil,
         autoStart: Bool = true
     ) {
+        SettingsMigration.migrateIfNeeded()
         // Sample data must never touch the real marks and row states.
         let temp = FileManager.default.temporaryDirectory
         self.store =

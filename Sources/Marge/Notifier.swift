@@ -22,14 +22,17 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         center?.delegate = self
     }
 
-    func requestAuthorization() {
+    /// Asks for permission. `completion` runs on the main actor with the answer.
+    func requestAuthorization(completion: (@MainActor (Bool) -> Void)? = nil) {
         guard let center else {
             MenuDebug.log("notifications unavailable: no bundle identifier")
+            completion?(false)
             return
         }
         center.requestAuthorization(options: [.alert, .sound]) { granted, error in
             MenuDebug.log(
                 "notification authorization granted=\(granted) error=\(error.map(String.init(describing:)) ?? "none")")
+            Task { @MainActor in completion?(granted) }
         }
     }
 
@@ -56,7 +59,13 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// Posts one sample notification so the user can check permission and look.
     func postTest() {
-        requestAuthorization()
+        requestAuthorization { [weak self] granted in
+            guard granted else { return }
+            self?.postSample()
+        }
+    }
+
+    private func postSample() {
         let sample = NotificationEvent(
             kind: .readyForYou,
             title: "Ready for you",

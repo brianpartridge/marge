@@ -65,6 +65,9 @@ whole stack becomes ready, when a pull request merges or closes, and when auto-m
 stops. A toggle per event lives in Settings, along with a test button. Clicking a
 notification opens the pull request. Notifications need the bundled app from
 `make run`; the bare `swift run` binary has no bundle identifier and cannot post them.
+Notification Center remembers an app's icon from its first registration, so an app
+that first asked for permission without an icon keeps showing none. Marge's bundle
+identifier is `com.brianpartridge.MargeApp` for that reason.
 
 ## Requirements
 
