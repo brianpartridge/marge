@@ -35,6 +35,7 @@ app: build
 	cp "$(BIN)" "$(APP)/Contents/MacOS/$(APP_NAME)"
 	cp Resources/Info.plist "$(APP)/Contents/Info.plist"
 	cp Resources/AppIcon.icns "$(APP)/Contents/Resources/AppIcon.icns"
+	cp Resources/Assets.car "$(APP)/Contents/Resources/Assets.car"
 	/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $(VERSION)" -c "Set :CFBundleVersion $(BUILD)" "$(APP)/Contents/Info.plist"
 	codesign --force --sign - "$(APP)"
 	@echo "Built $(APP)"
@@ -50,6 +51,7 @@ run: app
 
 icon:
 	Scripts/make-icns.sh
+	Scripts/make-assets.sh
 
 clean:
 	swift package clean
