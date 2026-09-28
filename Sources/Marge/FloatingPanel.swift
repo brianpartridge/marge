@@ -7,11 +7,24 @@ import SwiftUI
 /// the app in front, and remembers its position between launches.
 @MainActor
 final class FloatingPanelController: NSObject, NSWindowDelegate {
-    static let frameName = "MargeFloatingPanel"
+    static let frameKey = "window.panelFrame"
+
+    /// The frame from the last run, if any.
+    static var savedFrame: NSRect? {
+        guard let stored = UserDefaults.standard.string(forKey: frameKey) else { return nil }
+        let rect = NSRectFromString(stored)
+        return rect.isEmpty ? nil : rect
+    }
+
+    private func saveFrame() {
+        guard let panel else { return }
+        UserDefaults.standard.set(NSStringFromRect(panel.frame), forKey: Self.frameKey)
+    }
 
     private var panel: NSPanel?
     private var mouseMonitor: Any?
     private var screenToken: (any NSObjectProtocol)?
+    private var frameTokens: [any NSObjectProtocol] = []
     private var frameAtMouseDown: NSRect?
     /// Called after the user closes the panel.
     var onClose: (() -> Void)?
@@ -38,33 +51,29 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         let panel = makePanel(contentSize: hosting.fittingSize)
         panel.contentView = hosting
 
-        // Setting the autosave name restores the saved frame, so set it first and
-        // place the panel afterwards when a frame is given.
-        let hasSavedFrame = panel.setFrameUsingName(Self.frameName)
-        panel.setFrameAutosaveName(Self.frameName)
+        // The frame is saved by hand. AppKit's frame autosave restores the saved
+        // frame lazily on the first show, which overrode the drop frame.
         if let frame {
             panel.setFrame(frame, display: false)
-        } else if !hasSavedFrame {
+        } else if let saved = Self.savedFrame {
+            panel.setFrame(saved, display: false)
+        } else {
             panel.center()
         }
         ensureOnScreen(panel)
         panel.orderFrontRegardless()
         self.panel = panel
         installDockMonitor()
-        screenToken = NotificationCenter.default.addObserver(
-            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
-        ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, let panel = self.panel else { return }
-                self.ensureOnScreen(panel)
-            }
-        }
+        installFrameObservers(for: panel)
 
         // The first SwiftUI layout lands after this run loop turn. Fit once more then.
         DispatchQueue.main.async { [weak self] in
             self?.fit()
         }
         MenuDebug.log("panel shown at \(panel.frame) level=\(panel.level.rawValue)")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            MenuDebug.log("panel settled at \(self?.panel?.frame.origin.debugDescription ?? "nil")")
+        }
 
         // Debug aid: `MARGE_PANEL_SNAPSHOT=<path.png>` writes the panel content after it settles.
         if let path = ProcessInfo.processInfo.environment["MARGE_PANEL_SNAPSHOT"] {
@@ -79,6 +88,34 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     func close() {
         panel?.close()
+    }
+
+    /// Saves the frame on moves and resizes, keeps the panel on its screen after
+    /// content sizing grows it, and follows display changes.
+    private func installFrameObservers(for panel: NSPanel) {
+        let center = NotificationCenter.default
+        let save: (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated { self?.saveFrame() }
+        }
+        for name in [NSWindow.didMoveNotification, NSWindow.didEndLiveResizeNotification] {
+            frameTokens.append(center.addObserver(forName: name, object: panel, queue: .main, using: save))
+        }
+        let clamp: (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let panel = self.panel, !panel.inLiveResize else { return }
+                Self.clampToScreen(panel)
+            }
+        }
+        frameTokens.append(
+            center.addObserver(forName: NSWindow.didResizeNotification, object: panel, queue: .main, using: clamp))
+        let screens: (Notification) -> Void = { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, let panel = self.panel else { return }
+                self.ensureOnScreen(panel)
+            }
+        }
+        screenToken = center.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main, using: screens)
     }
 
     /// Same chrome as the pop-down: no frame, no title bar, a shadow around the
@@ -103,6 +140,17 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.isReleasedWhenClosed = false
         panel.delegate = self
         return panel
+    }
+
+    /// Shifts the window so its whole frame sits inside its screen's visible area.
+    static func clampToScreen(_ window: NSWindow) {
+        guard let visible = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame else { return }
+        var frame = window.frame
+        frame.origin.x = min(max(frame.minX, visible.minX), max(visible.maxX - frame.width, visible.minX))
+        frame.origin.y = min(max(frame.minY, visible.minY), max(visible.maxY - frame.height, visible.minY))
+        guard frame.origin != window.frame.origin else { return }
+        MenuDebug.log("panel clamped to screen: \(window.frame.origin) -> \(frame.origin)")
+        window.setFrameOrigin(frame.origin)
     }
 
     /// Moves the panel onto a screen when a display change left it off every screen.
@@ -173,10 +221,18 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         var next = current
         next.origin.y = current.maxY - size.height
         next.size = size
+        if let visible = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame, next.minY < visible.minY {
+            next.origin.y = visible.minY
+        }
         window.setFrame(window.frameRect(forContentRect: next), display: true, animate: true)
     }
 
     func windowWillClose(_ notification: Notification) {
+        saveFrame()
+        for token in frameTokens {
+            NotificationCenter.default.removeObserver(token)
+        }
+        frameTokens = []
         removeDockMonitor()
         if let screenToken {
             NotificationCenter.default.removeObserver(screenToken)

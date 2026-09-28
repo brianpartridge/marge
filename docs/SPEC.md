@@ -305,6 +305,11 @@ the pop-down. The panel:
 - moves by dragging anywhere on it, and has no title bar or buttons;
 - follows its content height, like the pop-down, with the top edge fixed;
 - remembers its position between launches, and reopens on launch if it was open.
+  The frame is saved by hand in `UserDefaults` on every move and resize. AppKit's
+  frame autosave is not used: it restores the saved frame lazily on the first show
+  of a process, which put the panel at the old position instead of the drop point.
+- stays inside its screen after any resize, since content sizing can grow it past
+  the bottom edge.
 
 The footer inside the panel has an Attach button that closes it. The menu bar item
 keeps working while the panel is open. Both views read the same model.

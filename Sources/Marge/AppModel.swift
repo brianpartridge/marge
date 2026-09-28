@@ -144,6 +144,16 @@ final class AppModel {
                 // Reopen the floating panel once the app has finished launching.
                 DispatchQueue.main.async { [weak self] in self?.detach() }
             }
+            // Debug aid: `MARGE_AUTO_DETACH_AT=x,y` detaches at that origin one second after launch.
+            if let spec = ProcessInfo.processInfo.environment["MARGE_AUTO_DETACH_AT"] {
+                let parts = spec.split(separator: ",").compactMap { Double($0) }
+                if parts.count == 2 {
+                    let origin = NSPoint(x: parts[0], y: parts[1])
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                        self?.detach(at: NSRect(origin: origin, size: NSSize(width: 460, height: 300)))
+                    }
+                }
+            }
         }
     }
 
