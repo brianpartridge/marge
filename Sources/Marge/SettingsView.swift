@@ -1,30 +1,58 @@
 import MargeCore
 import SwiftUI
 
-/// Settings as a sidebar of panes with a detail form, like System Settings.
+/// Settings as a fixed sidebar of panes with a detail form, like System Settings.
+///
+/// The content extends under the title bar. The sidebar keeps its top clear for the
+/// window buttons. There is no toolbar and no sidebar toggle.
 struct SettingsView: View {
     let model: AppModel
 
     @AppStorage("settings.pane") private var paneRaw = SettingsPane.general.rawValue
 
-    private var pane: Binding<SettingsPane> {
-        Binding(
-            get: { SettingsPane(rawValue: paneRaw) ?? .general },
-            set: { paneRaw = $0.rawValue }
-        )
+    static let sidebarWidth: CGFloat = 200
+    static let size = CGSize(width: 720, height: 480)
+
+    private var pane: SettingsPane {
+        SettingsPane(rawValue: paneRaw) ?? .general
     }
 
     var body: some View {
-        NavigationSplitView {
-            List(SettingsPane.allCases, selection: pane) { pane in
-                Label(pane.title, systemImage: pane.symbolName)
-                    .tag(pane)
+        HStack(spacing: 0) {
+            sidebar
+                .frame(width: Self.sidebarWidth)
+                .background(VisualEffect(material: .sidebar))
+            Divider()
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .frame(width: Self.size.width, height: Self.size.height)
+        .ignoresSafeArea()
+    }
+
+    private var sidebar: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            // Room for the window buttons in the transparent title bar.
+            Color.clear.frame(height: 40)
+            ForEach(SettingsPane.allCases) { item in
+                SidebarRow(pane: item, isSelected: item == pane) {
+                    paneRaw = item.rawValue
+                }
             }
-            .listStyle(.sidebar)
-            .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 220)
-        } detail: {
+            Spacer()
+        }
+        .padding(.horizontal, 10)
+    }
+
+    private var detail: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(pane.title)
+                .font(.title2.weight(.semibold))
+                .padding(.top, 18)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 4)
             Group {
-                switch pane.wrappedValue {
+                switch pane {
                 case .general: GeneralPane(model: model)
                 case .github: GitHubPane(model: model)
                 case .review: ReviewPane()
@@ -33,7 +61,28 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
         }
-        .frame(minWidth: 680, idealWidth: 720, minHeight: 440, idealHeight: 480)
+    }
+}
+
+/// One entry in the settings sidebar.
+struct SidebarRow: View {
+    let pane: SettingsPane
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(pane.title, systemImage: pane.symbolName)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(isSelected ? Color.accentColor.opacity(0.85) : Color.clear)
+                )
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
+        }
+        .buttonStyle(.plain)
     }
 }
 

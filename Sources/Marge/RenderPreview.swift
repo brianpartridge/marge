@@ -30,7 +30,7 @@ enum RenderPreview {
         let settings = ProcessInfo.processInfo.environment["MARGE_SETTINGS"] == "1"
         let root: AnyView =
             settings
-            ? AnyView(SettingsView(model: model).frame(width: 720, height: 480).background(Color.white))
+            ? AnyView(SettingsView(model: model).background(Color.white))
             : AnyView(MenuView(model: model, isDetached: detached).background(Color.white))
         let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = [.intrinsicContentSize]
