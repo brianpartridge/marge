@@ -250,6 +250,11 @@ final class AppModel {
         StackDetector.readiness(of: pr, in: pullRequests, phase: phase(for:))
     }
 
+    /// The lowest unready pull request below this one in its stack, if any. Its row is muted.
+    func stackBlocker(for pr: PullRequest) -> PullRequestID? {
+        StackDetector.lowestUnreadyAncestor(of: pr, in: pullRequests, phase: phase(for:))
+    }
+
     /// Pull requests grouped by section, most urgent phase first, then by repository and number.
     var sortedPullRequests: [PullRequest] {
         pullRequests.sorted { lhs, rhs in

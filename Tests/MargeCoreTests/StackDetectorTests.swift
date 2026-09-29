@@ -110,6 +110,38 @@ struct StackDetectorTests {
         #expect(readiness == StackReadiness(ready: 1, total: 2))
     }
 
+    @Test func lowestUnreadyAncestorMutesEverythingAbove() {
+        let prs = StackDetector.annotate([
+            pr(1, head: "a"),
+            pr(2, base: "a", head: "b"),
+            pr(3, base: "b", head: "c"),
+            pr(4, base: "c", head: "d"),
+        ])
+        // 1 ready, 2 not ready, 3 ready, 4 not ready.
+        let phases: [Int: Phase] = [1: .needsSelfReview, 2: .working, 3: .readyToMerge, 4: .blocked]
+        let phase: (PullRequest) -> Phase = { phases[$0.id.number] ?? .draft }
+        #expect(StackDetector.lowestUnreadyAncestor(of: prs[0], in: prs, phase: phase) == nil)
+        #expect(StackDetector.lowestUnreadyAncestor(of: prs[1], in: prs, phase: phase) == nil)
+        #expect(StackDetector.lowestUnreadyAncestor(of: prs[2], in: prs, phase: phase)?.number == 2)
+        #expect(StackDetector.lowestUnreadyAncestor(of: prs[3], in: prs, phase: phase)?.number == 2)
+    }
+
+    @Test func draftAncestorMutes() {
+        var draft = pr(1, head: "a")
+        draft = PullRequest(
+            id: draft.id, title: draft.title, url: draft.url, author: draft.author, isDraft: true,
+            baseRef: draft.baseRef, headRef: draft.headRef, headSHA: draft.headSHA
+        )
+        let prs = StackDetector.annotate([draft, pr(2, base: "a", head: "b")])
+        let lowest = StackDetector.lowestUnreadyAncestor(of: prs[1], in: prs) { _ in .needsSelfReview }
+        #expect(lowest?.number == 1)
+    }
+
+    @Test func standaloneIsNeverMuted() {
+        let prs = [pr(9, head: "solo")]
+        #expect(StackDetector.lowestUnreadyAncestor(of: prs[0], in: prs) { _ in .blocked } == nil)
+    }
+
     @Test func cyclesTerminate() {
         let result = StackDetector.annotate([
             pr(1, base: "b", head: "a"),

@@ -189,6 +189,7 @@ struct MenuView: View {
                             phase: model.phase(for: pr),
                             sessions: model.sessions(for: pr),
                             stackReadiness: model.stackReadiness(for: pr),
+                            stackBlocker: model.stackBlocker(for: pr),
                             isReviewed: model.isReviewed(pr),
                             onMarkReviewed: { model.markReviewed(pr) },
                             onClearReviewed: { model.clearReviewed(pr) }

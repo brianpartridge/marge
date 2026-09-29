@@ -79,6 +79,30 @@ public enum StackDetector {
         return StackReadiness(ready: ready, total: members.count)
     }
 
+    /// The lowest pull request below `pr` in its stack that is not ready, if any.
+    ///
+    /// A pull request above an unready one cannot merge before it, so the row is
+    /// shown muted. "Ready" means not a draft and in the Ready for you section.
+    public static func lowestUnreadyAncestor(
+        of pr: PullRequest,
+        in prs: [PullRequest],
+        phase: (PullRequest) -> Phase
+    ) -> PullRequestID? {
+        guard pr.stack != nil else { return nil }
+        let byID = Dictionary(prs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var lowest: PullRequestID?
+        var current = pr
+        var seen: Set<PullRequestID> = [pr.id]
+        while let parentID = current.stack?.parent, let parent = byID[parentID], seen.insert(parentID).inserted {
+            let ready = !parent.isDraft && ListSection(phase: phase(parent)) == .readyForYou
+            if !ready {
+                lowest = parentID
+            }
+            current = parent
+        }
+        return lowest
+    }
+
     /// 1-based count of ancestors plus one. Cycles stop at the first repeated node.
     private static func position(of index: Int, parent: [Int: Int]) -> Int {
         var position = 1

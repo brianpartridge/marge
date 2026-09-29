@@ -28,7 +28,10 @@ enum Dump {
                 ($0.id.repositoryName, $0.id.number) < ($1.id.repositoryName, $1.id.number)
             }
             for pr in sorted {
-                describe(pr, policy: policy, reviewed: reviewed, sessions: sessions)
+                let blocker = StackDetector.lowestUnreadyAncestor(of: pr, in: snapshot.pullRequests) {
+                    Phase.of($0, policy: policy, reviewedHeads: reviewed)
+                }
+                describe(pr, policy: policy, reviewed: reviewed, sessions: sessions, blocker: blocker)
             }
             await pollFeedTwice()
             return 0
@@ -61,7 +64,8 @@ enum Dump {
         _ pr: PullRequest,
         policy: SelfReviewPolicy,
         reviewed: Set<String>,
-        sessions: ClaudeSessionIndex
+        sessions: ClaudeSessionIndex,
+        blocker: PullRequestID?
     ) {
         let phase = Phase.of(pr, policy: policy, reviewedHeads: reviewed)
         print("\(pr.id)  [\(ListSection(phase: phase).title) / \(phase)]  \(pr.title)")
@@ -84,6 +88,9 @@ enum Dump {
         if let stack = pr.stack {
             let parent = stack.parent.map(String.init(describing:)) ?? "-"
             print("  stack=\(stack.kind) \(stack.position)/\(stack.size) parent=\(parent)")
+        }
+        if let blocker {
+            print("  muted: waits on \(blocker)")
         }
         for issue in pr.issues {
             print("  issue=\(issue.key) \(issue.url.absoluteString)")

@@ -163,6 +163,11 @@ the kind, `position of size`, and how many members are ready. The glyph turns gr
 when every member of the stack is ready: not a draft, and in the Ready for you
 section. `StackInfo.members` lists the whole stack so the rule can check each one.
 
+A pull request above an unready one cannot merge before it, so its row is muted
+at 40 percent opacity. `StackDetector.lowestUnreadyAncestor` walks the parent
+chain and returns the lowest member that is not ready; every row above it is
+muted, and the stack tooltip names it. Sections and counts do not change.
+
 ### 5.9 Agent-authored pull requests
 
 Decision: a pull request is agent-authored when any commit's author email contains

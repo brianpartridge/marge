@@ -10,6 +10,8 @@ struct PullRequestRow: View {
     let sessions: [ClaudeSession]
     /// How many members of the stack are ready. Nil outside a stack.
     let stackReadiness: StackReadiness?
+    /// The lowest unready pull request below this one in its stack. The row is muted when set.
+    let stackBlocker: PullRequestID?
     let isReviewed: Bool
     let onMarkReviewed: () -> Void
     let onClearReviewed: () -> Void
@@ -33,6 +35,7 @@ struct PullRequestRow: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
+        .opacity(stackBlocker == nil ? 1 : 0.4)
         .contentShape(Rectangle())
         .onTapGesture(perform: open)
         .contextMenu {
@@ -73,6 +76,9 @@ struct PullRequestRow: View {
     private func stackHelp(_ stack: StackInfo) -> String {
         let kind = stack.kind == .official ? "Official" : "Unofficial"
         var text = "\(kind) stack, position \(stack.position) of \(stack.size)"
+        if let blocker = stackBlocker {
+            text += "\nWaits on \(blocker) below it"
+        }
         if let readiness = stackReadiness {
             text +=
                 readiness.isComplete
