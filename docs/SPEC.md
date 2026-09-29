@@ -468,7 +468,7 @@ ever posts nothing.
 | --- | --- | --- |
 | Ready for you | A pull request enters the Ready for you section. Leaving and re-entering posts again. | on |
 | Stack ready | Every member of a stack became ready. One event per stack. | on |
-| Merged / Closed without merging | A pull request left the open list. Marge asks GitHub whether it merged or closed, one point per batch of ten. | on |
+| Merged / Closed without merging | A pull request left the open list and someone other than the token owner merged or closed it. Marge asks GitHub for the outcome, `mergedBy`, the closing actor from the timeline, and the viewer login, one point per batch of ten. | on |
 | Auto-merge stopped / blocked | Auto-merge was on and is now off, or a merging pull request became blocked. | on |
 | Blocked | A pull request became blocked. | off |
 

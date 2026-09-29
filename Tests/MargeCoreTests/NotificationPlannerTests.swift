@@ -50,13 +50,22 @@ struct NotificationPlannerTests {
 
     @Test func mergedAndClosedOutcomes() {
         let before = map([state(1, phase: .merging), state(2, phase: .working), state(3, phase: .working)])
-        let outcomes: [PullRequestID: PullRequestOutcome] = [
-            PullRequestID(owner: "o", repository: "r", number: 1): .merged,
-            PullRequestID(owner: "o", repository: "r", number: 2): .closed,
+        let outcomes: [PullRequestID: PullRequestClosure] = [
+            PullRequestID(owner: "o", repository: "r", number: 1): PullRequestClosure(outcome: .merged),
+            PullRequestID(owner: "o", repository: "r", number: 2): PullRequestClosure(outcome: .closed),
         ]
         let events = NotificationPlanner.plan(before: before, after: [:], outcomes: outcomes)
         #expect(events.map(\.kind) == [.closed, .merged])
         #expect(events.map(\.title) == ["Closed without merging", "Merged"])
+    }
+
+    @Test func ownMergesAndClosesAreQuiet() {
+        let before = map([state(1, phase: .merging), state(2, phase: .working)])
+        let outcomes: [PullRequestID: PullRequestClosure] = [
+            PullRequestID(owner: "o", repository: "r", number: 1): PullRequestClosure(outcome: .merged, byViewer: true),
+            PullRequestID(owner: "o", repository: "r", number: 2): PullRequestClosure(outcome: .closed, byViewer: true),
+        ]
+        #expect(NotificationPlanner.plan(before: before, after: [:], outcomes: outcomes).isEmpty)
     }
 
     @Test func autoMergeStopped() {

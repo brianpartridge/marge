@@ -4,12 +4,12 @@ import Foundation
 public protocol PullRequestSource: Sendable {
     func fetchSnapshot() async throws -> Snapshot
 
-    /// What happened to pull requests that left the open list. Default: unknown.
-    func outcomes(for ids: [PullRequestID]) async throws -> [PullRequestID: PullRequestOutcome]
+    /// What happened to pull requests that left the open list, and who did it. Default: unknown.
+    func outcomes(for ids: [PullRequestID]) async throws -> [PullRequestID: PullRequestClosure]
 }
 
 extension PullRequestSource {
-    public func outcomes(for ids: [PullRequestID]) async throws -> [PullRequestID: PullRequestOutcome] {
+    public func outcomes(for ids: [PullRequestID]) async throws -> [PullRequestID: PullRequestClosure] {
         [:]
     }
 }

@@ -300,7 +300,7 @@ final class AppModel {
             uniquingKeysWith: { first, _ in first }
         )
         let gone = previousRowStates.keys.filter { current[$0] == nil }
-        var outcomes: [PullRequestID: PullRequestOutcome] = [:]
+        var outcomes: [PullRequestID: PullRequestClosure] = [:]
         if !gone.isEmpty {
             outcomes = (try? await source.outcomes(for: Array(gone))) ?? [:]
         }

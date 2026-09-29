@@ -61,8 +61,8 @@ a pull request as self-reviewed, Marge remembers the head commit in
 ## Notifications
 
 Marge posts a macOS notification when a pull request becomes ready for you, when a
-whole stack becomes ready, when a pull request merges or closes, and when auto-merge
-stops. A toggle per event lives in Settings, along with a test button. Clicking a
+whole stack becomes ready, when someone else merges or closes a pull request, and
+when auto-merge stops. A toggle per event lives in Settings, along with a test button. Clicking a
 notification opens the pull request. Notifications need the bundled app from
 `make run`; the bare `swift run` binary has no bundle identifier and cannot post them.
 Notification Center remembers an app's icon from its first registration, so an app

@@ -58,6 +58,18 @@ public enum PullRequestOutcome: String, Sendable, Codable {
     case unknown
 }
 
+/// The outcome plus who caused it.
+public struct PullRequestClosure: Hashable, Sendable {
+    public let outcome: PullRequestOutcome
+    /// True when the token owner merged or closed it. Their own actions are not news.
+    public let byViewer: Bool
+
+    public init(outcome: PullRequestOutcome, byViewer: Bool = false) {
+        self.outcome = outcome
+        self.byViewer = byViewer
+    }
+}
+
 public enum NotificationKind: String, Sendable, Codable, CaseIterable {
     case readyForYou
     case stackReady
@@ -128,7 +140,7 @@ public enum NotificationPlanner {
     public static func plan(
         before: [PullRequestID: RowState],
         after: [PullRequestID: RowState],
-        outcomes: [PullRequestID: PullRequestOutcome],
+        outcomes: [PullRequestID: PullRequestClosure],
         settings: NotificationSettings = .default
     ) -> [NotificationEvent] {
         guard !before.isEmpty else { return [] }
@@ -150,14 +162,7 @@ public enum NotificationPlanner {
         }
 
         events.append(contentsOf: stackEvents(before: before, after: after))
-
-        for (id, old) in before where after[id] == nil {
-            switch outcomes[id] ?? .unknown {
-            case .merged: events.append(event(.merged, "Merged", old))
-            case .closed: events.append(event(.closed, "Closed without merging", old))
-            case .open, .unknown: break
-            }
-        }
+        events.append(contentsOf: closureEvents(before: before, after: after, outcomes: outcomes))
 
         return
             events
@@ -173,6 +178,24 @@ public enum NotificationPlanner {
             url: state.url,
             identifier: "\(kind.rawValue):\(state.id)"
         )
+    }
+
+    /// Merged or closed pull requests, unless the owner did it themselves.
+    private static func closureEvents(
+        before: [PullRequestID: RowState],
+        after: [PullRequestID: RowState],
+        outcomes: [PullRequestID: PullRequestClosure]
+    ) -> [NotificationEvent] {
+        var events: [NotificationEvent] = []
+        for (id, old) in before where after[id] == nil {
+            guard let closure = outcomes[id], !closure.byViewer else { continue }
+            switch closure.outcome {
+            case .merged: events.append(event(.merged, "Merged", old))
+            case .closed: events.append(event(.closed, "Closed without merging", old))
+            case .open, .unknown: break
+            }
+        }
+        return events
     }
 
     /// One event per stack that became complete.

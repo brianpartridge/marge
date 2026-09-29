@@ -101,13 +101,16 @@ public actor GitHubPullRequestSource: PullRequestSource {
     }
 
     /// Asks GitHub whether each pull request merged or closed. One point per batch.
-    public func outcomes(for ids: [PullRequestID]) async throws -> [PullRequestID: PullRequestOutcome] {
-        var result: [PullRequestID: PullRequestOutcome] = [:]
+    public func outcomes(for ids: [PullRequestID]) async throws -> [PullRequestID: PullRequestClosure] {
+        var result: [PullRequestID: PullRequestClosure] = [:]
         for batch in ids.chunked(into: configuration.detailBatchSize) {
             let reply = try await api.graphQL(GraphQL.outcomeQuery(for: batch), as: GraphQL.OutcomeReply.self)
+            let viewer = reply.viewer?.login
             for (index, id) in batch.enumerated() {
                 guard let state = reply.states["pr\(index)"] else { continue }
-                result[id] = state.merged ? .merged : state.state == "CLOSED" ? .closed : .open
+                let outcome: PullRequestOutcome = state.merged ? .merged : state.state == "CLOSED" ? .closed : .open
+                let byViewer = viewer != nil && state.actorLogin == viewer
+                result[id] = PullRequestClosure(outcome: outcome, byViewer: byViewer)
             }
         }
         return result
