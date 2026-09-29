@@ -36,7 +36,31 @@ private enum Fixtures {
         {"requestedReviewer": {"__typename": "Bot", "login": "copilot-pull-request-reviewer"}}
         """
 
-    static func detail(copilotRequested: Bool, body: String, reviewOid: String) -> String {
+    /// Review threads: an old Copilot thread resolved, an old one open, one on the latest verdict, one human.
+    static func threads(latestThreadResolved: Bool) -> String {
+        """
+        {"totalCount": 4, "nodes": [
+                  {"isResolved": true, "isOutdated": true,
+                   "comments": {"nodes": [{"author": {"login": "copilot-pull-request-reviewer"},
+                                           "pullRequestReview": {"id": "R1"}}]}},
+                  {"isResolved": false, "isOutdated": true,
+                   "comments": {"nodes": [{"author": {"login": "copilot-pull-request-reviewer"},
+                                           "pullRequestReview": {"id": "R1"}}]}},
+                  {"isResolved": \(latestThreadResolved), "isOutdated": false,
+                   "comments": {"nodes": [{"author": {"login": "copilot-pull-request-reviewer"},
+                                           "pullRequestReview": {"id": "R2"}}]}},
+                  {"isResolved": false, "isOutdated": false,
+                   "comments": {"nodes": [{"author": {"login": "alice"}}]}}
+                ]}
+        """
+    }
+
+    static func detail(
+        copilotRequested: Bool,
+        body: String,
+        reviewOid: String,
+        latestThreadResolved: Bool = true
+    ) -> String {
         let request = copilotRequested ? copilotRequest : ""
         let escapedBody = body.replacingOccurrences(of: "\n", with: "\\n")
         return """
@@ -53,21 +77,16 @@ private enum Fixtures {
                    "submittedAt": "2026-09-24T19:12:00Z", "commit": {"oid": "0f9a906db1aa7ad8413dac7aeccac3d2a883ced4"}}
                 ]},
                 "reviews": {"nodes": [
-                  {"author": {"__typename": "Bot", "login": "copilot-pull-request-reviewer"}, "state": "COMMENTED",
+                  {"id": "R1", "author": {"__typename": "Bot", "login": "copilot-pull-request-reviewer"},
+                   "state": "COMMENTED",
                    "submittedAt": "2026-09-24T19:03:07Z", "commit": {"oid": "0f9a906db1aa7ad8413dac7aeccac3d2a883ced4"},
                    "body": "### 🟡 Changes recommended\\n\\n**Findings:** 2"},
-                  {"author": {"__typename": "Bot", "login": "copilot-pull-request-reviewer"}, "state": "COMMENTED",
+                  {"id": "R2", "author": {"__typename": "Bot", "login": "copilot-pull-request-reviewer"},
+                   "state": "COMMENTED",
                    "submittedAt": "2026-09-24T19:10:46Z", "commit": {"oid": "\(reviewOid)"},
                    "body": "\(escapedBody)"}
                 ]},
-                "reviewThreads": {"totalCount": 3, "nodes": [
-                  {"isResolved": true, "isOutdated": true,
-                   "comments": {"nodes": [{"author": {"login": "copilot-pull-request-reviewer"}}]}},
-                  {"isResolved": false, "isOutdated": true,
-                   "comments": {"nodes": [{"author": {"login": "copilot-pull-request-reviewer"}}]}},
-                  {"isResolved": false, "isOutdated": false,
-                   "comments": {"nodes": [{"author": {"login": "alice"}}]}}
-                ]},
+                "reviewThreads": \(threads(latestThreadResolved: latestThreadResolved)),
                 "commits": {"nodes": [{"commit": {"statusCheckRollup": {"state": "SUCCESS", "contexts": {"nodes": [
                   {"__typename": "CheckRun", "name": "SwiftLint",
                    "status": "COMPLETED", "conclusion": "SUCCESS", "isRequired": false},
@@ -95,10 +114,17 @@ struct AssemblerTests {
     }
 
     private func decodeDetail(
-        copilotRequested: Bool = false, body: String = "### 🟢 Approval recommended\n\n**Findings:** None",
-        reviewOid: String = "f326e77c0e283d2c66e7a6760691383fa94484b7"
+        copilotRequested: Bool = false,
+        body: String = "### 🟢 Approval recommended\n\n**Findings:** None",
+        reviewOid: String = "f326e77c0e283d2c66e7a6760691383fa94484b7",
+        latestThreadResolved: Bool = true
     ) throws -> GraphQL.DetailNode {
-        let json = Fixtures.detail(copilotRequested: copilotRequested, body: body, reviewOid: reviewOid)
+        let json = Fixtures.detail(
+            copilotRequested: copilotRequested,
+            body: body,
+            reviewOid: reviewOid,
+            latestThreadResolved: latestThreadResolved
+        )
         let reply = try GitHubAPI.decoder.decode(GraphQL.DetailReply.self, from: Data(json.utf8))
         #expect(reply.rateLimit?.remaining == 4859)
         return reply.pullRequests[0]
@@ -125,6 +151,8 @@ struct AssemblerTests {
         #expect(pr.copilot.state == .green)
         #expect(pr.copilot.findings == 0)
         #expect(!pr.copilot.isStale)
+        // The open Copilot thread belongs to the older review, R1, so it does not count.
+        #expect(pr.copilot.unresolvedThreads == 0)
         #expect(pr.unresolvedThreads == 1)
         #expect(pr.isAgentAuthored)
         #expect(pr.hasOfficialStackMarker)
@@ -139,6 +167,13 @@ struct AssemblerTests {
         #expect(checks.requiredFailed == 0)
         #expect(!checks.blocksMerge)
         #expect(checks.failedNames == ["Optional job"])
+    }
+
+    @Test func openCommentOnTheLatestVerdictCounts() throws {
+        let detail = try decodeDetail(body: "### 🟡 Changes recommended\n\n**Findings:** 1", latestThreadResolved: false)
+        let pr = try #require(PullRequestAssembler.assemble(list: decodeList(), detail: detail, timeline: nil))
+        #expect(pr.copilot.state == .yellow)
+        #expect(pr.copilot.unresolvedThreads == 1)
     }
 
     @Test func staleCopilotReview() throws {

@@ -11,7 +11,6 @@ enum SettingsKey {
     static let agentEmailMarker = "github.agentEmailMarker"
     static let linearWorkspace = "github.linearWorkspace"
     static let useFeedTrigger = "github.useFeedTrigger"
-    static let copilotBluePasses = "policy.copilotBluePasses"
     static let requireCopilot = "policy.requireCopilot"
     static let requireResolvedThreads = "policy.requireResolvedThreads"
     static let includeDrafts = "policy.includeDrafts"
@@ -213,10 +212,8 @@ final class AppModel {
 
     var policy: SelfReviewPolicy {
         let defaults = UserDefaults.standard
-        let bluePasses = defaults.object(forKey: SettingsKey.copilotBluePasses) as? Bool ?? true
         return SelfReviewPolicy(
             requireCopilot: defaults.object(forKey: SettingsKey.requireCopilot) as? Bool ?? true,
-            copilotPassingVerdicts: bluePasses ? [.green, .blue] : [.green],
             requireResolvedThreads: defaults.object(forKey: SettingsKey.requireResolvedThreads) as? Bool ?? true,
             includeDrafts: defaults.bool(forKey: SettingsKey.includeDrafts),
             agentOnly: defaults.object(forKey: SettingsKey.agentOnly) as? Bool ?? true

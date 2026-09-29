@@ -40,7 +40,6 @@ public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
             pr.checks.blocksMerge
             || pr.reviewDecision == .changesRequested
             || pr.mergeability == .conflicting
-            || pr.copilot.state == .red
         if hasHardBlocker {
             return .blocked
         }
@@ -49,7 +48,7 @@ public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
             return .working
         }
 
-        if policy.requireCopilot, let copilotPhase = copilotGate(pr.copilot, policy: policy) {
+        if policy.requireCopilot, let copilotPhase = copilotGate(pr.copilot) {
             return copilotPhase
         }
 
@@ -86,7 +85,9 @@ public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
     }
 
     /// Nil when the Copilot gate passes. Otherwise the phase that describes the wait.
-    private static func copilotGate(_ copilot: CopilotStatus, policy: SelfReviewPolicy) -> Phase? {
+    /// Any verdict, whatever its color, passes once every comment from that verdict is
+    /// resolved. Open comments block. A running or requested review waits.
+    private static func copilotGate(_ copilot: CopilotStatus) -> Phase? {
         switch copilot.state {
         case .none:
             // Copilot is not part of this repository's flow. Nothing to wait for.
@@ -94,10 +95,7 @@ public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
         case .requested, .inProgress:
             return .working
         case .red, .yellow, .blue, .green:
-            if copilot.isStale {
-                return .working
-            }
-            return policy.copilotPassingVerdicts.contains(copilot.state) ? nil : .blocked
+            return copilot.unresolvedThreads == 0 ? nil : .blocked
         }
     }
 }

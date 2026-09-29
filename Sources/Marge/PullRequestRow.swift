@@ -134,8 +134,11 @@ struct PullRequestRow: View {
         if let findings = pr.copilot.findings {
             text += ", \(findings) findings"
         }
+        if pr.copilot.unresolvedThreads > 0 {
+            text += ", \(pr.copilot.unresolvedThreads) open comments"
+        }
         if pr.copilot.isStale {
-            text += " (stale, reviewed an older commit)"
+            text += " (reviewed an older commit)"
         }
         return text
     }

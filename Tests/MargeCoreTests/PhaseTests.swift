@@ -77,26 +77,29 @@ struct PhaseTests {
         #expect(Phase.of(pr(mergeability: .conflicting)) == .blocked)
     }
 
-    @Test func copilotRedBlocks() {
-        #expect(Phase.of(pr(copilot: CopilotStatus(state: .red))) == .blocked)
+    @Test(arguments: [CopilotReviewState.red, .yellow, .blue, .green])
+    func anyVerdictPassesOnceItsCommentsAreResolved(verdict: CopilotReviewState) {
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: verdict, unresolvedThreads: 0))) == .needsSelfReview)
     }
 
-    @Test func copilotYellowBlocksByDefault() {
-        #expect(Phase.of(pr(copilot: CopilotStatus(state: .yellow, findings: 2))) == .blocked)
-        let relaxed = SelfReviewPolicy(copilotPassingVerdicts: [.green, .blue, .yellow])
-        #expect(Phase.of(pr(copilot: CopilotStatus(state: .yellow)), policy: relaxed) == .needsSelfReview)
+    @Test(arguments: [CopilotReviewState.red, .yellow, .blue, .green])
+    func openCopilotCommentsBlock(verdict: CopilotReviewState) {
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: verdict, unresolvedThreads: 2))) == .blocked)
     }
 
-    @Test func copilotBluePasses() {
-        #expect(Phase.of(pr(copilot: CopilotStatus(state: .blue))) == .needsSelfReview)
+    @Test func staleVerdictWithResolvedCommentsPasses() {
+        #expect(Phase.of(pr(copilot: CopilotStatus(state: .yellow, isStale: true))) == .needsSelfReview)
+    }
+
+    @Test func copilotGateCanBeTurnedOff() {
+        let relaxed = SelfReviewPolicy(requireCopilot: false)
+        #expect(
+            Phase.of(pr(copilot: CopilotStatus(state: .red, unresolvedThreads: 3)), policy: relaxed) == .needsSelfReview
+        )
     }
 
     @Test func copilotNotRequestedPasses() {
         #expect(Phase.of(pr(copilot: .none)) == .needsSelfReview)
-    }
-
-    @Test func staleCopilotReviewIsWorking() {
-        #expect(Phase.of(pr(copilot: CopilotStatus(state: .green, isStale: true))) == .working)
     }
 
     @Test func unresolvedThreadsBlock() {

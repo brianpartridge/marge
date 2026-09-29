@@ -89,8 +89,10 @@ bodies say "Copilot reviewed N files and generated no comments".
 | green | `🟢 Approval recommended`. |
 
 `isStale` is true when the latest Copilot review's `commit.oid` is not the head.
-`findings` comes from the `**Findings:**` line, `None` maps to 0. The row tooltip
-shows both.
+`findings` comes from the `**Findings:**` line, `None` maps to 0.
+`unresolvedThreads` counts Copilot's threads whose first comment belongs to the
+latest review (`comments.pullRequestReview.id`) and that are not resolved. The row
+tooltip shows all three.
 
 Observed headings across 131 Copilot reviews: 52 yellow, 52 green, 27 blue, 0 red.
 
@@ -222,7 +224,7 @@ grey arrow style.
 | waiting for review | Every gate passes and a reviewer has not approved. See below. |
 | merging | Every gate passes, the owner has reviewed the head, and auto-merge is on. |
 | ready to merge | Every gate passes and the owner has reviewed the head (or self-review does not apply). |
-| blocked | A required check failed, changes requested, conflicts, Copilot red or yellow, or unresolved threads. |
+| blocked | A required check failed, changes requested, conflicts, open Copilot comments on its latest verdict, or unresolved threads. |
 | needs your review | Every gate passes and the owner has not reviewed the head commit. |
 
 A pull request waits for review when branch protection still requires a review
@@ -233,10 +235,12 @@ Self-review gates, each a toggle in Settings:
 
 - Only agent-authored pull requests need my review (default on). Human-authored
   pull requests go straight to "ready to merge" once the gates pass.
-- Wait for Copilot review (default on). Green passes. Blue ("needs a closer look")
-  passes by default and has its own toggle. Yellow and red block. A stale verdict
-  waits for the re-review. "none" passes, because the repository does not use
-  Copilot.
+- Wait for Copilot review and its comments (default on). Once Copilot has rendered a
+  verdict of any color, the gate passes as soon as every comment thread from that
+  verdict's review is resolved. Outdated threads count until someone resolves them.
+  Threads from older Copilot reviews do not count here. A requested or running
+  review waits. "none" passes, because the repository does not use Copilot. The
+  color is shown but no longer decides readiness.
 - Wait for all threads to be resolved (default on).
 - Include drafts (default off).
 

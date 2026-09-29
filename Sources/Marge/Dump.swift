@@ -74,6 +74,7 @@ enum Dump {
         var copilot = "copilot=\(pr.copilot.state)"
         if let findings = pr.copilot.findings { copilot += " findings=\(findings)" }
         if pr.copilot.isStale { copilot += " stale" }
+        copilot += " open=\(pr.copilot.unresolvedThreads)"
         print("  \(copilot)")
         let reviewers = pr.reviewers.map { "\($0.login):\($0.state)\($0.isStale ? "(stale)" : "")" }
         let reviewerList = reviewers.joined(separator: ", ")

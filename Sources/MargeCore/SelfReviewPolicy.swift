@@ -7,8 +7,6 @@ import Foundation
 public struct SelfReviewPolicy: Hashable, Sendable, Codable {
     /// Wait for a completed Copilot review before self-review.
     public var requireCopilot: Bool
-    /// Copilot verdicts that pass the Copilot gate.
-    public var copilotPassingVerdicts: Set<CopilotReviewState>
     /// Wait until every review thread is resolved before self-review.
     public var requireResolvedThreads: Bool
     /// Include draft pull requests in the self-review flow.
@@ -18,13 +16,11 @@ public struct SelfReviewPolicy: Hashable, Sendable, Codable {
 
     public init(
         requireCopilot: Bool = true,
-        copilotPassingVerdicts: Set<CopilotReviewState> = [.green, .blue],
         requireResolvedThreads: Bool = true,
         includeDrafts: Bool = false,
         agentOnly: Bool = true
     ) {
         self.requireCopilot = requireCopilot
-        self.copilotPassingVerdicts = copilotPassingVerdicts
         self.requireResolvedThreads = requireResolvedThreads
         self.includeDrafts = includeDrafts
         self.agentOnly = agentOnly

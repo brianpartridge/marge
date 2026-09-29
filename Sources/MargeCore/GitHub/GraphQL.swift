@@ -108,47 +108,6 @@ public enum GraphQL {
 
     // MARK: - Detail tier
 
-    /// Builds one query with an alias per pull request. `isRequired` needs the number
-    /// inline, so the query cannot use a shared variable for it.
-    public static func detailQuery(for ids: [PullRequestID]) -> String {
-        let selections = ids.enumerated().map { index, id in
-            """
-              pr\(index): repository(owner: \(quote(id.owner)), name: \(quote(id.repository))) {
-                pullRequest(number: \(id.number)) {
-                  ...Detail
-                  commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes {
-                    __typename
-                    ... on CheckRun { name status conclusion isRequired(pullRequestNumber: \(id.number)) }
-                    ... on StatusContext { context state isRequired(pullRequestNumber: \(id.number)) }
-                  } } } } } }
-                }
-              }
-            """
-        }
-        return """
-            query MargeDetail {
-            \(selections.joined(separator: "\n"))
-              rateLimit { cost remaining limit resetAt }
-            }
-            fragment Detail on PullRequest {
-              id number headRefOid body
-              reviewRequests(first: 20) { nodes { requestedReviewer {
-                __typename
-                ... on User { login }
-                ... on Bot { login }
-                ... on Team { slug }
-              } } }
-              latestReviews(first: 30) { nodes { author { __typename login } state submittedAt commit { oid } } }
-              reviews(last: 30) { nodes { author { __typename login } state submittedAt commit { oid } body } }
-              reviewThreads(first: 100) {
-                totalCount
-                nodes { isResolved isOutdated comments(first: 1) { nodes { author { login } } } }
-              }
-              authors: commits(first: 100) { nodes { commit { author { email } } } }
-            }
-            """
-    }
-
     static func quote(_ value: String) -> String {
         let escaped = value.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
         return "\"\(escaped)\""
@@ -210,6 +169,7 @@ public enum GraphQL {
                 public let oid: String
             }
 
+            public let id: String?
             public let author: Actor?
             public let state: String
             public let submittedAt: Date?
@@ -219,7 +179,13 @@ public enum GraphQL {
 
         public struct Thread: Decodable, Sendable, Hashable {
             public struct Comment: Decodable, Sendable, Hashable {
+                public struct ReviewRef: Decodable, Sendable, Hashable {
+                    public let id: String
+                }
+
                 public let author: Actor?
+                /// The review the thread's first comment belongs to.
+                public let pullRequestReview: ReviewRef?
             }
 
             public struct Comments: Decodable, Sendable, Hashable {

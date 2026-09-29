@@ -84,7 +84,24 @@ public enum PullRequestAssembler {
         let verdict = overview?.verdict ?? .blue
         let isStale = latest.commit.map { $0.oid != head } ?? false
         return CopilotStatus(
-            state: verdict, findings: overview?.findings, isStale: isStale, reviewedAt: latest.submittedAt)
+            state: verdict,
+            findings: overview?.findings,
+            isStale: isStale,
+            reviewedAt: latest.submittedAt,
+            unresolvedThreads: openCopilotThreads(in: detail, verdict: latest)
+        )
+    }
+
+    /// Copilot threads from the given review that are not resolved. Outdated threads
+    /// count until someone resolves them. Without review ids, every open Copilot
+    /// thread counts.
+    static func openCopilotThreads(in detail: GraphQL.DetailNode, verdict: GraphQL.DetailNode.Review) -> Int {
+        detail.reviewThreads.nodes.count { thread in
+            guard !thread.isResolved, let first = thread.comments.nodes.first else { return false }
+            guard Copilot.isCopilot(first.author?.login) else { return false }
+            guard let reviewID = verdict.id, let threadReview = first.pullRequestReview?.id else { return true }
+            return threadReview == reviewID
+        }
     }
 
     // MARK: - Checks

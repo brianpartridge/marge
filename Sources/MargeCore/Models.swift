@@ -55,12 +55,21 @@ public struct CopilotStatus: Hashable, Sendable, Codable {
     /// True when Copilot's latest review is for a commit that is no longer the head.
     public let isStale: Bool
     public let reviewedAt: Date?
+    /// Copilot's comment threads from the latest verdict that are not resolved yet.
+    public let unresolvedThreads: Int
 
-    public init(state: CopilotReviewState, findings: Int? = nil, isStale: Bool = false, reviewedAt: Date? = nil) {
+    public init(
+        state: CopilotReviewState,
+        findings: Int? = nil,
+        isStale: Bool = false,
+        reviewedAt: Date? = nil,
+        unresolvedThreads: Int = 0
+    ) {
         self.state = state
         self.findings = findings
         self.isStale = isStale
         self.reviewedAt = reviewedAt
+        self.unresolvedThreads = unresolvedThreads
     }
 
     public static let none = CopilotStatus(state: .none)

@@ -52,8 +52,8 @@ section that has pull requests. With nothing open, only the Marge glyph shows.
 ## Self-review
 
 Marge computes a **needs your review** phase for an agent-authored pull request
-when every other gate passes: required checks are green, Copilot's verdict is green
-or blue for the head commit, every thread is resolved, nobody has requested changes,
+when every other gate passes: required checks are green, Copilot has rendered a
+verdict and every comment from it is resolved, every thread is resolved, nobody has requested changes,
 and the branch has no conflicts. Each gate is configurable in Settings. When you mark
 a pull request as self-reviewed, Marge remembers the head commit in
 `~/Library/Application Support/Marge/reviewed-heads.json`. A new push clears the mark.
@@ -161,9 +161,8 @@ Gates, and Notifications.
 - **GitHub.** The search query (default `is:pr is:open author:@me archived:false`),
   an optional path to `gh`, and the agent commit email marker (default `+claude`).
 - **Self-review gates.** Toggle which conditions must pass before a pull request
-  counts as needing your review, whether Copilot's blue "needs a closer look"
-  verdict counts as ready, and whether only agent-authored pull requests enter
-  that flow.
+  counts as needing your review, and whether only agent-authored pull requests
+  enter that flow.
 
 ## Project layout
 

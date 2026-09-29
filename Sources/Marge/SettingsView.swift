@@ -245,7 +245,6 @@ struct GitHubPane: View {
 
 struct ReviewPane: View {
     @AppStorage(SettingsKey.requireCopilot) private var requireCopilot = true
-    @AppStorage(SettingsKey.copilotBluePasses) private var copilotBluePasses = true
     @AppStorage(SettingsKey.requireResolvedThreads) private var requireResolvedThreads = true
     @AppStorage(SettingsKey.includeDrafts) private var includeDrafts = false
     @AppStorage(SettingsKey.agentOnly) private var agentOnly = true
@@ -258,9 +257,7 @@ struct ReviewPane: View {
             }
 
             Section("Gates before a pull request is ready for you") {
-                Toggle("Wait for Copilot review", isOn: $requireCopilot)
-                Toggle("Copilot \u{1F535} \"needs a closer look\" counts as ready", isOn: $copilotBluePasses)
-                    .disabled(!requireCopilot)
+                Toggle("Wait for Copilot review and its comments", isOn: $requireCopilot)
                 Toggle("Wait for all threads to be resolved", isOn: $requireResolvedThreads)
                 Text("CI must pass, the branch must have no conflicts, and nobody may have requested changes.")
                     .font(.caption)
