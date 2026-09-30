@@ -12,7 +12,8 @@ let package = Package(
         .executableTarget(
             name: "Marge",
             dependencies: ["MargeCore"],
-            path: "Sources/Marge"
+            path: "Sources/Marge",
+            resources: [.copy("Octicons")]
         ),
         .target(
             name: "MargeCore",

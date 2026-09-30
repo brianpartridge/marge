@@ -136,10 +136,10 @@ Copilot icon. The cases exclude each other, in this order:
 
 | Indicator | When | Glyph |
 | --- | --- | --- |
-| queued | In the merge queue. The tooltip gives the position and state. | numbered list, purple; red when the queue cannot merge it |
-| auto-merge | Auto-merge is on. | bolt, purple |
-| draft | A draft. | pencil, grey |
-| ready | Open for review with no merge scheduled. | document and magnifier, green |
+| queued | In the merge queue. The tooltip gives the position and state. | `git-merge-queue`, purple; red when the queue cannot merge it |
+| auto-merge | Auto-merge is on. | `git-merge`, purple |
+| draft | A draft. | `git-pull-request-draft`, grey |
+| ready | Open for review with no merge scheduled. | `git-pull-request`, green |
 
 A queued pull request is GitHub's to merge, and its checks run in the queue, so
 its phase is "merging" without passing through the other gates. An `UNMERGEABLE`
@@ -281,7 +281,7 @@ pruned on refresh.
 ### 6.1 Menu bar icon
 
 - The Marge merge glyph, then a glyph and count for each non-empty section: eye for
-  Ready for you, two people for Waiting for others, hammer for WIP.
+  Ready for you, two people for Waiting for others, tools for WIP.
 - With no open pull requests only the merge glyph shows.
 - The glyphs render as template images, so they follow the menu bar's own color.
 
@@ -314,6 +314,33 @@ Resizes Marge makes itself, such as fitting to content, never change these value
 - Footer: last refresh time, API rate limit remaining, error indicator, Settings…,
   Quit.
 - Opening the menu refreshes when the last refresh is older than 10 seconds.
+
+#### Glyphs
+
+Status glyphs are GitHub's [Octicons](https://github.com/primer/octicons) where one
+fits, so a state looks the same in Marge and on github.com. SF Symbols fill the gaps.
+`Glyph` in the app target names one or the other, and both render as tinted
+template images.
+
+| Place | Octicon |
+| --- | --- |
+| Merge status | `git-merge-queue`, `git-merge`, `git-pull-request-draft`, `git-pull-request` |
+| Copilot | `copilot`; `copilot-warning` for yellow; `copilot-error` for red |
+| CI | `check-circle-fill`, `x-circle-fill`, `dot-fill` in progress, `clock` queued, `circle` none |
+| Conflicts, threads | `git-branch`, `comment` |
+| Phase | `eye`, `people`, `clock`, `git-merge`, `check-circle-fill`, `alert-fill` |
+| Section counts, menu bar | `eye`, `people`, `tools`; `git-merge` is the Marge glyph |
+| Links, refresh, error, empty state | `arrow-up-right`, `sync`, `alert-fill`, `check-circle` |
+
+SF Symbols stay for the review decision, because Octicons has no person glyph that
+carries a state, for the stack glyph, because only SF Symbols has the filled and
+outline pair that tells official from unofficial, and for the window controls in the
+footer and the Settings sidebar.
+
+The SVG files live in `Sources/Marge/Octicons`, pinned to one Octicons release by
+`Scripts/fetch-octicons.sh`. AppKit draws them as vectors. SwiftPM copies the folder
+into its resource bundle for bare builds, and `make app` copies it into the app's
+`Contents/Resources`.
 
 ### 6.3 Floating panel
 

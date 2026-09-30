@@ -97,6 +97,7 @@ make release   # optimized build
 make app       # assemble build/Marge.app without launching
 make install   # copy the bundle to ~/Applications/Marge.app
 make icon      # regenerate Resources/AppIcon.icns from Scripts/make-icon.swift
+make octicons  # download the pinned Octicons again into Sources/Marge/Octicons
 ```
 
 A new launch of the bundled app quits any older instance, so a rebuild never leaves
@@ -113,6 +114,11 @@ yellow again, and a green dress. It is an original drawing, not artwork from the
 show. `make icon` rebuilds the `.icns`, and `make app` copies it into the bundle so
 notifications and Finder show it. The script also holds the other candidates;
 `ICON_STYLE=<name> make icon` switches, and the `sheet` modes render them together.
+
+The status glyphs are GitHub's [Octicons](https://github.com/primer/octicons), so a
+state looks the same in Marge and on github.com. SF Symbols fill the gaps where no
+Octicon fits. The SVG files are checked in under `Sources/Marge/Octicons`. To add
+one, add its name to `Scripts/fetch-octicons.sh` and run `make octicons`.
 
 You can also open `Package.swift` in Xcode and run the `Marge` scheme.
 
@@ -182,3 +188,6 @@ docs/SPEC.md              Product spec, decisions, and open questions
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The Octicons in `Sources/Marge/Octicons` are © GitHub, Inc. and MIT licensed. See
+[Sources/Marge/Octicons/LICENSE](Sources/Marge/Octicons/LICENSE).

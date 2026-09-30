@@ -257,7 +257,7 @@ struct MenuView: View {
                     .tooltip(rateLimitHelp(rateLimit))
             }
             if let error = model.lastError, !model.pullRequests.isEmpty {
-                Image(systemName: "exclamationmark.circle")
+                GlyphImage(glyph: .octicon("alert-fill-16"))
                     .foregroundStyle(.red)
                     .tooltip(error)
             }
@@ -304,7 +304,7 @@ extension MenuView {
             Button {
                 Task { await model.refresh() }
             } label: {
-                Image(systemName: "arrow.clockwise")
+                GlyphImage(glyph: .octicon("sync-16"))
                     .frame(width: 16, height: 16)
             }
             .buttonStyle(.borderless)
@@ -360,9 +360,12 @@ struct RollupSummary: View {
     private func count(_ section: ListSection) -> some View {
         let value = rollup.count(section)
         if value > 0 {
-            Label(String(value), systemImage: section.symbolName)
-                .foregroundStyle(section.tint)
-                .tooltip("\(value) \(section.title.lowercased())")
+            HStack(spacing: 3) {
+                GlyphImage(glyph: section.glyph)
+                Text(String(value))
+            }
+            .foregroundStyle(section.tint)
+            .tooltip("\(value) \(section.title.lowercased())")
         }
     }
 }
@@ -380,8 +383,7 @@ struct EmptyState: View {
                 Text("Loading pull requests…")
                     .foregroundStyle(.secondary)
             } else {
-                Image(systemName: "checkmark.circle")
-                    .font(.system(size: 28, weight: .light))
+                GlyphImage(glyph: .octicon("check-circle-24"), size: 28)
                     .foregroundStyle(.secondary)
                 Text("No open pull requests")
                     .font(.headline)

@@ -28,7 +28,7 @@ struct PullRequestRow: View {
             }
             Spacer(minLength: 0)
             if phase != .draft {
-                Image(systemName: phase.symbolName)
+                GlyphImage(glyph: phase.glyph, size: 14)
                     .foregroundStyle(phase.tint)
                     .tooltip("Phase: \(phase.title)")
             }
@@ -100,19 +100,16 @@ struct PullRequestRow: View {
             Text(pr.id.description)
                 .foregroundStyle(.secondary)
                 .tooltip(branchHelp)
-            StatusBadge(
-                symbol: pr.mergeIndicator.symbolName,
-                tint: pr.mergeIndicator.tint,
-                help: pr.mergeIndicator.help
-            )
-            StatusBadge(symbol: pr.copilot.state.symbolName, tint: pr.copilot.state.tint, help: copilotHelp)
-            StatusBadge(symbol: pr.reviewDecision.symbolName, tint: pr.reviewDecision.tint, help: reviewHelp)
-            StatusBadge(symbol: pr.checks.state.symbolName, tint: checksTint, help: checksHelp)
+            StatusBadge(glyph: pr.mergeIndicator.glyph, tint: pr.mergeIndicator.tint, help: pr.mergeIndicator.help)
+            StatusBadge(glyph: pr.copilot.state.glyph, tint: pr.copilot.state.tint, help: copilotHelp)
+            StatusBadge(glyph: pr.reviewDecision.glyph, tint: pr.reviewDecision.tint, help: reviewHelp)
+            StatusBadge(glyph: pr.checks.state.glyph, tint: checksTint, help: checksHelp)
             if pr.mergeability == .conflicting {
-                StatusBadge(symbol: "arrow.triangle.branch", tint: .red, help: "Merge conflicts")
+                StatusBadge(glyph: .octicon("git-branch-16"), tint: .red, help: "Merge conflicts")
             }
             if pr.unresolvedThreads > 0 {
-                StatusBadge(symbol: "bubble.left", tint: .orange, help: "\(pr.unresolvedThreads) unresolved threads")
+                let help = "\(pr.unresolvedThreads) unresolved threads"
+                StatusBadge(glyph: .octicon("comment-16"), tint: .orange, help: help)
             }
         }
         .font(.caption)
@@ -214,8 +211,7 @@ struct OutboundLink: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .underline(hovering)
-            Image(systemName: "arrow.up.forward")
-                .font(.caption2.weight(.semibold))
+            GlyphImage(glyph: .octicon("arrow-up-right-16"), size: 10)
             if let suffix {
                 Text(suffix)
                     .foregroundStyle(.tertiary)
@@ -233,12 +229,12 @@ struct OutboundLink: View {
 
 /// A single status glyph with a tooltip.
 struct StatusBadge: View {
-    let symbol: String
+    let glyph: Glyph
     let tint: Color
     let help: String
 
     var body: some View {
-        Image(systemName: symbol)
+        GlyphImage(glyph: glyph)
             .foregroundStyle(tint)
             .tooltip(help)
     }

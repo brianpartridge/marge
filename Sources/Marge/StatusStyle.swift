@@ -14,15 +14,15 @@ extension Phase {
         }
     }
 
-    var symbolName: String {
+    var glyph: Glyph {
         switch self {
-        case .draft: "pencil"
-        case .working: "clock"
-        case .waitingForReview: "person.2"
-        case .merging: "bolt"
-        case .readyToMerge: "checkmark.circle.fill"
-        case .blocked: "exclamationmark.triangle.fill"
-        case .needsSelfReview: "eye.fill"
+        case .draft: .octicon("git-pull-request-draft-16")
+        case .working: .octicon("clock-16")
+        case .waitingForReview: .octicon("people-16")
+        case .merging: .octicon("git-merge-16")
+        case .readyToMerge: .octicon("check-circle-fill-16")
+        case .blocked: .octicon("alert-fill-16")
+        case .needsSelfReview: .octicon("eye-16")
         }
     }
 
@@ -40,11 +40,11 @@ extension Phase {
 }
 
 extension ListSection {
-    var symbolName: String {
+    var glyph: Glyph {
         switch self {
-        case .readyForYou: "eye"
-        case .waitingForOthers: "person.2"
-        case .wip: "hammer"
+        case .readyForYou: .octicon("eye-16")
+        case .waitingForOthers: .octicon("people-16")
+        case .wip: .octicon("tools-16")
         }
     }
 
@@ -58,12 +58,12 @@ extension ListSection {
 }
 
 extension MergeIndicator {
-    var symbolName: String {
+    var glyph: Glyph {
         switch self {
-        case .queued: "list.number"
-        case .autoMerge: "bolt.fill"
-        case .draft: "pencil"
-        case .ready: "doc.text.magnifyingglass"
+        case .queued: .octicon("git-merge-queue-16")
+        case .autoMerge: .octicon("git-merge-16")
+        case .draft: .octicon("git-pull-request-draft-16")
+        case .ready: .octicon("git-pull-request-16")
         }
     }
 
@@ -112,12 +112,11 @@ extension CopilotReviewState {
         }
     }
 
-    var symbolName: String {
+    var glyph: Glyph {
         switch self {
-        case .none: "sparkles"
-        case .requested: "sparkles"
-        case .inProgress: "sparkles"
-        case .red, .yellow, .blue, .green: "sparkles"
+        case .none, .requested, .inProgress, .blue, .green: .octicon("copilot-16")
+        case .yellow: .octicon("copilot-warning-16")
+        case .red: .octicon("copilot-error-16")
         }
     }
 
@@ -144,12 +143,13 @@ extension ReviewDecision {
         }
     }
 
-    var symbolName: String {
+    var glyph: Glyph {
         switch self {
-        case .none: "person"
-        case .reviewRequired: "person.badge.clock"
-        case .changesRequested: "person.badge.minus"
-        case .approved: "person.fill.checkmark"
+        // Octicons has no person glyph that carries a state, so these stay SF Symbols.
+        case .none: .symbol("person")
+        case .reviewRequired: .symbol("person.badge.clock")
+        case .changesRequested: .symbol("person.badge.minus")
+        case .approved: .symbol("person.fill.checkmark")
         }
     }
 
@@ -164,13 +164,13 @@ extension ReviewDecision {
 }
 
 extension CIState {
-    var symbolName: String {
+    var glyph: Glyph {
         switch self {
-        case .none: "circle.dashed"
-        case .queued: "clock"
-        case .inProgress: "circle.dotted"
-        case .failed: "xmark.circle.fill"
-        case .passed: "checkmark.circle.fill"
+        case .none: .octicon("circle-16")
+        case .queued: .octicon("clock-16")
+        case .inProgress: .octicon("dot-fill-16")
+        case .failed: .octicon("x-circle-fill-16")
+        case .passed: .octicon("check-circle-fill-16")
         }
     }
 

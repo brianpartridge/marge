@@ -9,7 +9,7 @@ VERSION    ?= 0.2.0
 BUILD      := $(shell git rev-list --count HEAD 2>/dev/null || echo 0)
 INSTALL_DIR ?= $(HOME)/Applications
 
-.PHONY: all build release test lint format app run clean icon install
+.PHONY: all build release test lint format app run clean icon octicons install
 
 all: build
 
@@ -36,6 +36,7 @@ app: build
 	cp Resources/Info.plist "$(APP)/Contents/Info.plist"
 	cp Resources/AppIcon.icns "$(APP)/Contents/Resources/AppIcon.icns"
 	cp Resources/Assets.car "$(APP)/Contents/Resources/Assets.car"
+	cp -R Sources/Marge/Octicons "$(APP)/Contents/Resources/Octicons"
 	/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $(VERSION)" -c "Set :CFBundleVersion $(BUILD)" "$(APP)/Contents/Info.plist"
 	codesign --force --sign - "$(APP)"
 	@echo "Built $(APP)"
@@ -52,6 +53,9 @@ run: app
 icon:
 	Scripts/make-icns.sh
 	Scripts/make-assets.sh
+
+octicons:
+	Scripts/fetch-octicons.sh
 
 clean:
 	swift package clean

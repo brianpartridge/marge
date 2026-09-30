@@ -13,6 +13,7 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - `make run` builds the bundle and launches it. `make install` copies it to `~/Applications`.
 - `Marge --help` lists the command-line flags and the `MARGE_*` test variables.
 - `make icon` regenerates `Resources/AppIcon.icns` from `Scripts/make-icon.swift`.
+- `make octicons` downloads the pinned Octicons again into `Sources/Marge/Octicons`.
 - `swift run Marge --dump` prints one live snapshot. `swift run Marge --snapshot out.png` renders the menu.
 - `MARGE_DEBUG=1 MARGE_DELAY=6 MARGE_AUTO_OPEN=1 .build/debug/Marge` logs the panel frame while data arrives late.
 
@@ -22,7 +23,8 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - `Sources/Marge` holds the SwiftUI app: menu bar label, pop-down menu, settings.
 - `Tests/MargeCoreTests` holds Swift Testing tests for `MargeCore`.
 - `Resources/Info.plist` is the bundle manifest used by `make app`. `Resources/AppIcon.icns` is the app icon.
-- `Scripts/` holds the icon renderer and the icns builder.
+- `Scripts/` holds the icon renderer, the icns builder, and the Octicons fetch script.
+- `Sources/Marge/Octicons` holds GitHub's Octicons as SVG files, with their MIT license.
 
 ## Conventions
 
@@ -31,4 +33,6 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - Add a unit test for every status rule. The rules are the product.
 - The menu bar window takes the content's ideal height and does not grow for a flexible
   scroll view. Give the list an explicit measured height (see `MenuView`).
+- Use an Octicon for a status glyph when one fits, else an SF Symbol. Name it with `Glyph` in
+  `StatusStyle.swift`. To add an Octicon, add it to `Scripts/fetch-octicons.sh` and run `make octicons`.
 - Commit as `Brian Partridge <brianpartridge@gmail.com>` (set in the local git config).
