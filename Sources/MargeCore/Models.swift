@@ -186,6 +186,40 @@ public enum MergeState: String, Sendable, Codable, CaseIterable {
     case unstable
 }
 
+/// GitHub's state for a pull request in a merge queue.
+public enum MergeQueueState: String, Sendable, Codable, CaseIterable {
+    case queued
+    case awaitingChecks
+    case mergeable
+    case unmergeable
+    case locked
+    case unknown
+}
+
+/// A pull request's place in its repository's merge queue.
+public struct MergeQueueEntry: Hashable, Sendable, Codable {
+    /// 1-based position from the front of the queue.
+    public let position: Int
+    public let state: MergeQueueState
+
+    public init(position: Int, state: MergeQueueState) {
+        self.position = position
+        self.state = state
+    }
+}
+
+/// The one merge-status indicator a row shows. The cases exclude each other.
+public enum MergeIndicator: Hashable, Sendable {
+    /// In the merge queue. GitHub merges it when it reaches the front and checks pass.
+    case queued(MergeQueueEntry)
+    /// Auto-merge is on. GitHub merges it when its requirements pass.
+    case autoMerge
+    /// A draft.
+    case draft
+    /// Open for review, with no merge scheduled.
+    case ready
+}
+
 /// How a stack was created.
 public enum StackKind: String, Sendable, Codable, CaseIterable {
     /// Created with GitHub's stacked pull request tooling (`gh stack`) or Graphite.
@@ -241,6 +275,8 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
     public let reviewers: [ReviewerStatus]
     public let checks: CheckSummary
     public let autoMergeEnabled: Bool
+    /// Set while the pull request sits in a merge queue.
+    public let mergeQueue: MergeQueueEntry?
     public let mergeability: Mergeability
     public let mergeState: MergeState
     /// Count of unresolved, non-outdated review threads from any reviewer.
@@ -269,6 +305,7 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
         reviewers: [ReviewerStatus] = [],
         checks: CheckSummary = .none,
         autoMergeEnabled: Bool = false,
+        mergeQueue: MergeQueueEntry? = nil,
         mergeability: Mergeability = .unknown,
         mergeState: MergeState = .unknown,
         unresolvedThreads: Int = 0,
@@ -291,6 +328,7 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
         self.reviewers = reviewers
         self.checks = checks
         self.autoMergeEnabled = autoMergeEnabled
+        self.mergeQueue = mergeQueue
         self.mergeability = mergeability
         self.mergeState = mergeState
         self.unresolvedThreads = unresolvedThreads
@@ -298,6 +336,13 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
         self.hasOfficialStackMarker = hasOfficialStackMarker
         self.issues = issues
         self.stack = stack
+    }
+
+    /// The merge-status indicator for the row: queue, then auto-merge, then draft, then ready.
+    public var mergeIndicator: MergeIndicator {
+        if let mergeQueue { return .queued(mergeQueue) }
+        if autoMergeEnabled { return .autoMerge }
+        return isDraft ? .draft : .ready
     }
 }
 

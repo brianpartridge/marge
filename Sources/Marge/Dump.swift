@@ -86,6 +86,9 @@ enum Dump {
         }
         print("  \(ci)")
         print("  automerge=\(pr.autoMergeEnabled) mergeable=\(pr.mergeability) state=\(pr.mergeState)")
+        if let queue = pr.mergeQueue {
+            print("  queue=position \(queue.position) \(queue.state)")
+        }
         if let stack = pr.stack {
             let parent = stack.parent.map(String.init(describing:)) ?? "-"
             print("  stack=\(stack.kind) \(stack.position)/\(stack.size) parent=\(parent)")

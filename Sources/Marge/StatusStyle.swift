@@ -57,6 +57,48 @@ extension ListSection {
     }
 }
 
+extension MergeIndicator {
+    var symbolName: String {
+        switch self {
+        case .queued: "list.number"
+        case .autoMerge: "bolt.fill"
+        case .draft: "pencil"
+        case .ready: "doc.text.magnifyingglass"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .queued(let entry): entry.state == .unmergeable ? .red : .purple
+        case .autoMerge: .purple
+        case .draft: .secondary
+        case .ready: .green
+        }
+    }
+
+    var help: String {
+        switch self {
+        case .queued(let entry): "In the merge queue, position \(entry.position): \(entry.state.title)"
+        case .autoMerge: "Auto-merge is on. GitHub merges it when its requirements pass."
+        case .draft: "Draft pull request"
+        case .ready: "Ready for review, not a draft"
+        }
+    }
+}
+
+extension MergeQueueState {
+    var title: String {
+        switch self {
+        case .queued: "waiting its turn"
+        case .awaitingChecks: "checks running"
+        case .mergeable: "ready to merge"
+        case .unmergeable: "cannot merge"
+        case .locked: "merging now"
+        case .unknown: "state unknown"
+        }
+    }
+}
+
 extension CopilotReviewState {
     var title: String {
         switch self {

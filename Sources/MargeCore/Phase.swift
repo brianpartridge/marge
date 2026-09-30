@@ -36,6 +36,12 @@ public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
             return .draft
         }
 
+        // A queued pull request is GitHub's to merge. Its checks run in the queue, so
+        // the usual gates do not apply. One the queue cannot merge needs attention.
+        if let queue = pr.mergeQueue {
+            return queue.state == .unmergeable ? .blocked : .merging
+        }
+
         let hasHardBlocker =
             pr.checks.blocksMerge
             || pr.reviewDecision == .changesRequested

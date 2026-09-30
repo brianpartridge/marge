@@ -51,6 +51,9 @@ public enum PullRequestAssembler {
             reviewers: reviewers,
             checks: checks,
             autoMergeEnabled: list.autoMergeRequest != nil,
+            mergeQueue: list.mergeQueueEntry.map {
+                MergeQueueEntry(position: $0.position, state: mergeQueueState($0.state))
+            },
             mergeability: mergeability(list.mergeable),
             mergeState: mergeState(list.mergeStateStatus),
             unresolvedThreads: unresolved,
@@ -240,6 +243,17 @@ public enum PullRequestAssembler {
         case "CHANGES_REQUESTED": .changesRequested
         case "REVIEW_REQUIRED": .reviewRequired
         default: .none
+        }
+    }
+
+    static func mergeQueueState(_ raw: String) -> MergeQueueState {
+        switch raw {
+        case "QUEUED": .queued
+        case "AWAITING_CHECKS": .awaitingChecks
+        case "MERGEABLE": .mergeable
+        case "UNMERGEABLE": .unmergeable
+        case "LOCKED": .locked
+        default: .unknown
         }
     }
 

@@ -17,6 +17,7 @@ public enum GraphQL {
                 author { login }
                 repository { nameWithOwner }
                 autoMergeRequest { enabledAt }
+                mergeQueueEntry { position state }
                 commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
               }
             }
@@ -50,6 +51,11 @@ public enum GraphQL {
             public let nameWithOwner: String
         }
 
+        public struct QueueEntry: Decodable, Sendable, Hashable {
+            public let position: Int
+            public let state: String
+        }
+
         public struct AutoMerge: Decodable, Sendable, Hashable {
             public let enabledAt: Date?
         }
@@ -69,6 +75,7 @@ public enum GraphQL {
         public let author: Actor?
         public let repository: Repository
         public let autoMergeRequest: AutoMerge?
+        public let mergeQueueEntry: QueueEntry?
         public let commits: Commits<RollupOnly>
 
         /// Changes whenever anything Marge shows could have changed.
@@ -76,6 +83,7 @@ public enum GraphQL {
             [
                 headRefOid, ISO8601DateFormatter().string(from: updatedAt), reviewDecision ?? "-", mergeable,
                 mergeStateStatus, autoMergeRequest == nil ? "0" : "1", commits.rollupState ?? "-", isDraft ? "d" : "r",
+                mergeQueueEntry.map { "q\($0.position)\($0.state)" } ?? "-",
             ].joined(separator: "|")
         }
 

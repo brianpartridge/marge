@@ -21,6 +21,7 @@ private enum Fixtures {
               "author": {"login": "brianpartridge"},
               "repository": {"nameWithOwner": "onesilo/onesilo-apple"},
               "autoMergeRequest": null,
+              "mergeQueueEntry": {"position": 3, "state": "AWAITING_CHECKS"},
               "commits": {"nodes": [{"commit": {"statusCheckRollup": {"state": "SUCCESS"}}}]}
             }]
           },
@@ -143,6 +144,7 @@ struct AssemblerTests {
         #expect(pr.copilot.state == .none)
         #expect(pr.isDraft)
         #expect(pr.mergeState == .clean)
+        #expect(pr.mergeQueue == MergeQueueEntry(position: 3, state: .awaitingChecks))
         #expect(!pr.isAgentAuthored)
     }
 

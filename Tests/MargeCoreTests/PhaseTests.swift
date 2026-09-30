@@ -11,6 +11,7 @@ private func pr(
     reviewers: [ReviewerStatus] = [],
     checks: CheckSummary = CheckSummary(state: .passed, total: 1, passed: 1),
     autoMerge: Bool = false,
+    queue: MergeQueueEntry? = nil,
     mergeability: Mergeability = .mergeable,
     unresolvedThreads: Int = 0,
     agent: Bool = true
@@ -28,6 +29,7 @@ private func pr(
         reviewers: reviewers,
         checks: checks,
         autoMergeEnabled: autoMerge,
+        mergeQueue: queue,
         mergeability: mergeability,
         unresolvedThreads: unresolvedThreads,
         isAgentAuthored: agent
@@ -170,6 +172,27 @@ struct PhaseTests {
         #expect(Phase.of(pr(agent: false)) == .readyToMerge)
         let everyone = SelfReviewPolicy(agentOnly: false)
         #expect(Phase.of(pr(agent: false), policy: everyone) == .needsSelfReview)
+    }
+
+    @Test func queuedPullRequestIsMerging() {
+        let entry = MergeQueueEntry(position: 2, state: .awaitingChecks)
+        // Checks still run in the queue, and nobody marked it reviewed. The queue owns it.
+        let queued = pr(checks: CheckSummary(state: .inProgress, total: 1, pending: 1), queue: entry)
+        #expect(Phase.of(queued) == .merging)
+        #expect(ListSection(phase: Phase.of(queued)) == .readyForYou)
+    }
+
+    @Test func unmergeableQueueEntryBlocks() {
+        let entry = MergeQueueEntry(position: 1, state: .unmergeable)
+        #expect(Phase.of(pr(queue: entry)) == .blocked)
+    }
+
+    @Test func mergeIndicatorPicksOneState() {
+        let entry = MergeQueueEntry(position: 1, state: .queued)
+        #expect(pr(autoMerge: true, queue: entry).mergeIndicator == .queued(entry))
+        #expect(pr(autoMerge: true).mergeIndicator == .autoMerge)
+        #expect(pr(isDraft: true).mergeIndicator == .draft)
+        #expect(pr().mergeIndicator == .ready)
     }
 
     @Test func needsSelfReviewOutranksBlocked() {

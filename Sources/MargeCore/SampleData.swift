@@ -22,7 +22,8 @@ extension PullRequest {
             mergeability: Mergeability = .mergeable,
             unresolvedThreads: Int = 0,
             official: Bool = false,
-            issues: [IssueReference] = []
+            issues: [IssueReference] = [],
+            queue: MergeQueueEntry? = nil
         ) -> PullRequest {
             PullRequest(
                 id: PullRequestID(owner: owner, repository: repository, number: number),
@@ -38,6 +39,7 @@ extension PullRequest {
                 reviewers: reviewers,
                 checks: checks,
                 autoMergeEnabled: autoMerge,
+                mergeQueue: queue,
                 mergeability: mergeability,
                 unresolvedThreads: unresolvedThreads,
                 isAgentAuthored: agent,
@@ -115,6 +117,14 @@ extension PullRequest {
                 headRef: "cache/use",
                 copilot: .green,
                 checks: CheckSummary(state: .passed, total: 4, passed: 4)
+            ),
+            make(
+                110, "Bump the logging library",
+                headRef: "chore/logging",
+                copilot: .green,
+                reviewDecision: .approved,
+                checks: CheckSummary(state: .inProgress, total: 4, passed: 2, pending: 2),
+                queue: MergeQueueEntry(position: 2, state: .awaitingChecks)
             ),
         ]
     }()

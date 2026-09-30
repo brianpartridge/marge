@@ -101,16 +101,13 @@ struct PullRequestRow: View {
                 .foregroundStyle(.secondary)
                 .tooltip(branchHelp)
             StatusBadge(
-                symbol: pr.isDraft ? "pencil" : "doc.text.magnifyingglass",
-                tint: pr.isDraft ? .secondary : .green,
-                help: pr.isDraft ? "Draft pull request" : "Ready for review, not a draft"
+                symbol: pr.mergeIndicator.symbolName,
+                tint: pr.mergeIndicator.tint,
+                help: pr.mergeIndicator.help
             )
             StatusBadge(symbol: pr.copilot.state.symbolName, tint: pr.copilot.state.tint, help: copilotHelp)
             StatusBadge(symbol: pr.reviewDecision.symbolName, tint: pr.reviewDecision.tint, help: reviewHelp)
             StatusBadge(symbol: pr.checks.state.symbolName, tint: checksTint, help: checksHelp)
-            if pr.autoMergeEnabled {
-                StatusBadge(symbol: "bolt.fill", tint: .purple, help: "Auto-merge enabled")
-            }
             if pr.mergeability == .conflicting {
                 StatusBadge(symbol: "arrow.triangle.branch", tint: .red, help: "Merge conflicts")
             }

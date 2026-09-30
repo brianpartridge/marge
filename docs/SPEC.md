@@ -51,9 +51,8 @@ real replies captured on 2026-09-24.
 
 `isDraft`. Drafts stay out of the self-review flow unless the owner enables "Include
 drafts". Draft rows sit in the WIP section and show no phase glyph unless drafts are
-included in the flow. The status line carries a two-state glyph before the Copilot
-icon: a grey pencil for a draft, a green document-and-magnifier when the pull request
-is ready for review.
+included in the flow. The merge-status indicator before the Copilot icon shows a
+grey pencil for a draft. See 5.5.
 
 ### 5.2 Copilot review
 
@@ -125,9 +124,26 @@ Decision: a failed optional check does not block self-review. `blocksMerge` is t
 when a required check failed. When the repository marks no check as required, any
 failure blocks. The row shows an optional failure in orange and a blocking one in red.
 
-### 5.5 Auto-merge
+### 5.5 Merge status: auto-merge and the merge queue
 
-`autoMergeRequest` is non-null when auto-merge is enabled. The row shows a bolt.
+`autoMergeRequest` is non-null when auto-merge is enabled. `mergeQueueEntry` is
+non-null while the pull request sits in a merge queue, with a 1-based `position`
+and a `state` of `QUEUED`, `AWAITING_CHECKS`, `MERGEABLE`, `UNMERGEABLE`, or
+`LOCKED`. Both come with the list query at no extra cost.
+
+The row shows one merge-status indicator, `MergeIndicator`, in the slot before the
+Copilot icon. The cases exclude each other, in this order:
+
+| Indicator | When | Glyph |
+| --- | --- | --- |
+| queued | In the merge queue. The tooltip gives the position and state. | numbered list, purple; red when the queue cannot merge it |
+| auto-merge | Auto-merge is on. | bolt, purple |
+| draft | A draft. | pencil, grey |
+| ready | Open for review with no merge scheduled. | document and magnifier, green |
+
+A queued pull request is GitHub's to merge, and its checks run in the queue, so
+its phase is "merging" without passing through the other gates. An `UNMERGEABLE`
+entry is "blocked".
 
 ### 5.6 Mergeability
 
@@ -287,8 +303,8 @@ Resizes Marge makes itself, such as fitting to content, never change these value
   others, WIP. Each header shows its count. Empty sections are hidden. Inside a
   section rows sort by phase (most urgent first), then repository, then number.
 - Row anatomy: stack indent and glyph, title, then a status line with
-  `owner/repo#number`, draft glyph, Copilot glyph, review glyph, CI glyph, auto-merge
-  bolt, conflict glyph, unresolved thread count, and the phase glyph at the trailing
+  `owner/repo#number`, merge-status indicator, Copilot glyph, review glyph, CI glyph,
+  conflict glyph, unresolved thread count, and the phase glyph at the trailing
   edge, then a third line of outbound links: the Claude session title when a session
   matches, and the tickets or issues named in the title. Every glyph has a tooltip with the full state. The `owner/repo#number`
   tooltip names the branches and says when the commits are agent-authored.
