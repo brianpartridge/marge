@@ -229,28 +229,30 @@ struct GitHubPane: View {
     @AppStorage(SettingsKey.ghPath) private var ghPath = ""
     @AppStorage(SettingsKey.agentEmailMarker) private var agentEmailMarker = SettingsKey.defaultAgentEmailMarker
     @AppStorage(SettingsKey.linearWorkspace) private var linearWorkspace = ""
+    /// Waits for typing to stop before the source is rebuilt.
+    @State private var pendingApply: Task<Void, Never>?
 
     var body: some View {
         Form {
             Section("Pull requests") {
-                TextField("Search query", text: $searchQuery)
-                    .onSubmit(model.reconfigureSource)
-                Text("A GitHub search. The default lists every open pull request you authored.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                settingField("Search query", text: $searchQuery)
+                Text(
+                    "A GitHub search. The default lists every open pull request you authored. "
+                        + "Changes apply a moment after you stop typing."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
 
             Section("Agents") {
-                TextField("Agent commit email marker", text: $agentEmailMarker)
-                    .onSubmit(model.reconfigureSource)
+                settingField("Agent commit email marker", text: $agentEmailMarker)
                 Text("A pull request is agent-authored when a commit author email contains this text.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
 
             Section("Tickets") {
-                TextField("Linear workspace (blank uses links found in the pull request)", text: $linearWorkspace)
-                    .onSubmit(model.reconfigureSource)
+                settingField("Linear workspace (blank uses links found in the pull request)", text: $linearWorkspace)
                 Text(
                     "Ticket keys such as SILO-1707 in a title link to Linear. Issue numbers such as #42 link to GitHub."
                 )
@@ -259,13 +261,35 @@ struct GitHubPane: View {
             }
 
             Section("Authentication") {
-                TextField("Path to gh (blank searches the usual places)", text: $ghPath)
-                    .onSubmit(model.reconfigureSource)
+                settingField("Path to gh (blank searches the usual places)", text: $ghPath)
                 Text("Marge reads the token from `gh auth token`. Run `gh auth login` first.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// A text field whose value reaches the source one second after the last keystroke, or on Return.
+    ///
+    /// `AppStorage` saves every keystroke, so a field that only applied on Return left
+    /// the running source on the old value when the window closed without Return.
+    private func settingField(_ title: String, text: Binding<String>) -> some View {
+        TextField(title, text: text)
+            .onSubmit(applyNow)
+            .onChange(of: text.wrappedValue) {
+                pendingApply?.cancel()
+                pendingApply = Task {
+                    try? await Task.sleep(for: .seconds(1))
+                    guard !Task.isCancelled else { return }
+                    applyNow()
+                }
+            }
+    }
+
+    private func applyNow() {
+        pendingApply?.cancel()
+        pendingApply = nil
+        model.reconfigureSource()
     }
 }
 

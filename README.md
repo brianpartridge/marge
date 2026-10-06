@@ -167,6 +167,7 @@ Gates, and Notifications.
   settings.
 - **GitHub.** The search query (default `is:pr is:open author:@me archived:false`),
   an optional path to `gh`, and the agent commit email marker (default `+claude`).
+  Each field applies one second after you stop typing, or when you press Return.
 - **Self-review gates.** Toggle which conditions must pass before a pull request
   counts as needing your review, and whether only agent-authored pull requests
   enter that flow.

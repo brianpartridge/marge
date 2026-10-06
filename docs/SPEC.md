@@ -416,6 +416,7 @@ pane stays selected between openings.
   System Settings › General › Login Items; needs the bundled app), where Marge
   shows itself, the polling interval, the early-refresh trigger and its last result.
 - **GitHub**: the search query, the agent commit email marker, the Linear workspace
+  (each applies one second after typing stops, or on Return, by rebuilding the source),
   for ticket links, the path to `gh`.
 - **Review Gates**: who needs the owner's review, and the gates before a pull request
   is ready for them.
