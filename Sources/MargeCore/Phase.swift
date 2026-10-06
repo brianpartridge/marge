@@ -108,6 +108,8 @@ public enum Phase: Int, Sendable, Codable, CaseIterable, Comparable {
 
 /// The group a pull request is listed under. Sections appear in this order.
 public enum ListSection: Int, Sendable, Codable, CaseIterable, Comparable {
+    /// In the merge queue, or auto-merge is on. GitHub merges it when its gates pass.
+    case merging
     /// Every gate passes and any reviewer has approved. The owner acts next.
     case readyForYou
     /// Every gate passes. A reviewer has not approved yet.
@@ -117,6 +119,7 @@ public enum ListSection: Int, Sendable, Codable, CaseIterable, Comparable {
 
     public static func < (lhs: ListSection, rhs: ListSection) -> Bool { lhs.rawValue < rhs.rawValue }
 
+    /// The section the phase alone implies. Stack readiness and notifications use this.
     public init(phase: Phase) {
         switch phase {
         case .needsSelfReview, .readyToMerge, .merging: self = .readyForYou
@@ -125,8 +128,19 @@ public enum ListSection: Int, Sendable, Codable, CaseIterable, Comparable {
         }
     }
 
+    /// The section a row is listed under. Merge intent wins over the phase: a pull
+    /// request in the merge queue or with auto-merge on sits at the top whatever its
+    /// phase, because GitHub merges it as soon as its gates pass.
+    public static func of(_ pr: PullRequest, phase: Phase) -> ListSection {
+        if pr.mergeQueue != nil || pr.autoMergeEnabled {
+            return .merging
+        }
+        return ListSection(phase: phase)
+    }
+
     public var title: String {
         switch self {
+        case .merging: "Merging"
         case .readyForYou: "Ready for you"
         case .waitingForOthers: "Waiting for others"
         case .wip: "WIP"

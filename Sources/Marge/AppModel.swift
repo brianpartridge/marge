@@ -254,7 +254,7 @@ final class AppModel {
     }
 
     var rollup: Rollup {
-        Rollup(phases: pullRequests.map(phase(for:)))
+        Rollup(rows: pullRequests.map { (phase(for: $0), section(for: $0)) })
     }
 
     /// Head SHAs the owner marked as reviewed, for every tracked pull request.
@@ -265,7 +265,7 @@ final class AppModel {
     }
 
     func section(for pr: PullRequest) -> ListSection {
-        ListSection(phase: phase(for: pr))
+        ListSection.of(pr, phase: phase(for: pr))
     }
 
     /// How many members of the pull request's stack are ready. Nil outside a stack.
@@ -283,8 +283,8 @@ final class AppModel {
         pullRequests.sorted { lhs, rhs in
             let lp = phase(for: lhs)
             let rp = phase(for: rhs)
-            let ls = ListSection(phase: lp)
-            let rs = ListSection(phase: rp)
+            let ls = ListSection.of(lhs, phase: lp)
+            let rs = ListSection.of(rhs, phase: rp)
             if ls != rs { return ls < rs }
             if lp != rp { return lp > rp }
             if lhs.id.repositoryName != rhs.id.repositoryName {

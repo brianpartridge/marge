@@ -16,7 +16,10 @@ enum Dump {
         do {
             let snapshot = try await source.fetchSnapshot()
             let rollup = Rollup(
-                phases: snapshot.pullRequests.map { Phase.of($0, policy: policy, reviewedHeads: reviewed) })
+                rows: snapshot.pullRequests.map { pr in
+                    let phase = Phase.of(pr, policy: policy, reviewedHeads: reviewed)
+                    return (phase, ListSection.of(pr, phase: phase))
+                })
             print("Fetched \(snapshot.pullRequests.count) pull requests at \(snapshot.fetchedAt)")
             if let rate = snapshot.rateLimit {
                 print("Rate limit: \(rate.remaining)/\(rate.limit), resets \(rate.resetAt)")
@@ -68,7 +71,7 @@ enum Dump {
         blocker: PullRequestID?
     ) {
         let phase = Phase.of(pr, policy: policy, reviewedHeads: reviewed)
-        print("\(pr.id)  [\(ListSection(phase: phase).title) / \(phase)]  \(pr.title)")
+        print("\(pr.id)  [\(ListSection.of(pr, phase: phase).title) / \(phase)]  \(pr.title)")
         print(
             "  draft=\(pr.isDraft) agent=\(pr.isAgentAuthored) head=\(pr.headSHA.prefix(7)) base=\(pr.baseRef)")
         var copilot = "copilot=\(pr.copilot.state)"

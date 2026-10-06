@@ -215,8 +215,31 @@ struct SectionTests {
         #expect(ListSection(phase: .draft) == .wip)
     }
 
-    @Test func sectionsOrderReadyFirst() {
-        #expect(ListSection.allCases == [.readyForYou, .waitingForOthers, .wip])
+    @Test func sectionsOrderMergingFirst() {
+        #expect(ListSection.allCases == [.merging, .readyForYou, .waitingForOthers, .wip])
+    }
+
+    @Test func queuedAndAutoMergeRowsListUnderMerging() {
+        let entry = MergeQueueEntry(position: 1, state: .queued)
+        let queued = pr(queue: entry)
+        #expect(ListSection.of(queued, phase: Phase.of(queued)) == .merging)
+        let autoMerge = pr(autoMerge: true)
+        #expect(ListSection.of(autoMerge, phase: Phase.of(autoMerge)) == .merging)
+    }
+
+    @Test func autoMergeOutranksThePhase() {
+        // GitHub still merges it once the checks pass, so it belongs at the top even while blocked.
+        let failing = pr(checks: CheckSummary(state: .failed, total: 1, failed: 1), autoMerge: true)
+        #expect(Phase.of(failing) == .blocked)
+        #expect(ListSection.of(failing, phase: .blocked) == .merging)
+        #expect(ListSection(phase: .blocked) == .wip)
+    }
+
+    @Test func otherRowsListByPhase() {
+        let plain = pr()
+        #expect(ListSection.of(plain, phase: .needsSelfReview) == .readyForYou)
+        #expect(ListSection.of(plain, phase: .waitingForReview) == .waitingForOthers)
+        #expect(ListSection.of(plain, phase: .working) == .wip)
     }
 }
 
@@ -239,5 +262,13 @@ struct RollupTests {
         let rollup = Rollup(phases: [.needsSelfReview, .blocked, .working, .readyToMerge])
         #expect(rollup.needsOwner == 2)
         #expect(rollup.badge == "2")
+    }
+
+    @Test func sectionCountsFollowTheListedSection() {
+        let rollup = Rollup(rows: [(.blocked, .merging), (.merging, .merging), (.working, .wip)])
+        #expect(rollup.count(ListSection.merging) == 2)
+        #expect(rollup.count(ListSection.wip) == 1)
+        #expect(rollup.count(ListSection.readyForYou) == 0)
+        #expect(rollup.count(Phase.blocked) == 1)
     }
 }

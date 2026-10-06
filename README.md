@@ -25,6 +25,7 @@ Each open pull request gets one row in the pop-down menu with:
 
 The list has three sections:
 
+- **Merging.** In the merge queue, or auto-merge is on. GitHub merges it when its gates pass.
 - **Ready for you.** Copilot, CI, and merge checks pass, and any reviewer has approved.
 - **Waiting for others.** The same gates pass, but a reviewer has not approved yet.
 - **WIP.** Copilot, CI, or the agent are still iterating. Drafts sit here.

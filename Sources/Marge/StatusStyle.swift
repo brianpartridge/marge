@@ -42,6 +42,7 @@ extension Phase {
 extension ListSection {
     var glyph: Glyph {
         switch self {
+        case .merging: .octicon("git-merge-queue-16")
         case .readyForYou: .octicon("eye-16")
         case .waitingForOthers: .octicon("people-16")
         case .wip: .octicon("tools-16")
@@ -50,6 +51,7 @@ extension ListSection {
 
     var tint: Color {
         switch self {
+        case .merging: .purple
         case .readyForYou: .blue
         case .waitingForOthers: .teal
         case .wip: .secondary

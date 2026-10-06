@@ -262,10 +262,12 @@ Self-review gates, each a toggle in Settings:
 
 #### Sections
 
-The list groups pull requests by `ListSection`, derived from the phase:
+The list groups pull requests by `ListSection`. Merge intent comes first, then the
+phase:
 
 | Section | Phases | Meaning |
 | --- | --- | --- |
+| Merging | any, when in the merge queue or auto-merge is on | GitHub merges it as soon as its gates pass. The phase glyph still shows whether it waits, is blocked, or merges now. |
 | Ready for you | needs your review, ready to merge, merging | Copilot, CI, and merge checks pass, and any reviewer has approved. The owner acts next. |
 | Waiting for others | waiting for review | Same gates pass. A reviewer has not approved yet. |
 | WIP | draft, working, blocked | Copilot, CI, or the agent are still iterating. Drafts sit here. |
@@ -299,8 +301,8 @@ Resizes Marge makes itself, such as fitting to content, never change these value
 - Header: app name and the same section counts as the menu bar item.
 - Empty state: a checkmark, "No open pull requests", and the polling interval.
   While the first fetch runs, a spinner and "Loading pull requests…".
-- Rows grouped under section headers in this order: Ready for you, Waiting for
-  others, WIP. Each header shows its count. Empty sections are hidden. Inside a
+- Rows grouped under section headers in this order: Merging, Ready for you,
+  Waiting for others, WIP. Each header shows its count. Empty sections are hidden. Inside a
   section rows sort by phase (most urgent first), then repository, then number.
 - Row anatomy: stack indent and glyph, title, then a status line with
   `owner/repo#number`, merge-status indicator, Copilot glyph, review glyph, CI glyph,

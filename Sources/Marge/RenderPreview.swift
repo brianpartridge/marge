@@ -43,6 +43,8 @@ enum RenderPreview {
         )
         window.contentView = hosting
         window.orderFrontRegardless()
+        // The off-screen window may never report itself visible, so start the refresh here.
+        model.startPolling()
         settle()
         let before = hosting.fittingSize
         window.setContentSize(before)
