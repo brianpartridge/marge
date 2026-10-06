@@ -33,10 +33,6 @@ enum SettingsWindow {
             MenuDebug.log("settings window not found among: \(listing.joined(separator: "; "))")
             return
         }
-        // Like System Settings: content under a transparent title bar, no title text.
-        window.styleMask.insert(.fullSizeContentView)
-        window.titlebarAppearsTransparent = true
-        window.titleVisibility = .hidden
         window.toolbar = nil
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)

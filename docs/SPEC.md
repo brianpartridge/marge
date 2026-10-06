@@ -410,7 +410,10 @@ window key, whether it already existed or not.
 
 
 The window is a sidebar of panes with a detail form, like System Settings. The last
-pane stays selected between openings.
+pane stays selected between openings. The title bar is transparent with no title.
+Only the sidebar's material extends under it. The sidebar rows and the detail form
+respect its safe area, so the window buttons never cover a control. The detail has
+no heading, because the selected sidebar row names the pane.
 
 - **General**: start at login (through `SMAppService`, so it also appears under
   System Settings › General › Login Items; needs the bundled app), where Marge

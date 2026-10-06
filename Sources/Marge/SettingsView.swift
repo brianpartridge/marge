@@ -3,8 +3,9 @@ import SwiftUI
 
 /// Settings as a fixed sidebar of panes with a detail form, like System Settings.
 ///
-/// The content extends under the title bar. The sidebar keeps its top clear for the
-/// window buttons. There is no toolbar and no sidebar toggle.
+/// Only the sidebar's material extends under the transparent title bar. The rows
+/// and the detail form respect the title bar's safe area, so nothing sits under
+/// the window buttons. There is no heading, no toolbar, and no sidebar toggle.
 struct SettingsView: View {
     let model: AppModel
 
@@ -21,19 +22,18 @@ struct SettingsView: View {
         HStack(spacing: 0) {
             sidebar
                 .frame(width: Self.sidebarWidth)
-                .background(VisualEffect(material: .sidebar))
+                .background(VisualEffect(material: .sidebar).ignoresSafeArea())
             Divider()
+                .ignoresSafeArea()
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(width: Self.size.width, height: Self.size.height)
-        .ignoresSafeArea()
     }
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 2) {
-            // Room for the window buttons in the transparent title bar.
-            Color.clear.frame(height: 40)
+            Color.clear.frame(height: 12)
             ForEach(SettingsPane.allCases) { item in
                 SidebarRow(pane: item, isSelected: item == pane) {
                     paneRaw = item.rawValue
@@ -44,13 +44,10 @@ struct SettingsView: View {
         .padding(.horizontal, 10)
     }
 
+    /// The form's background runs under the title bar, and its rows start below it,
+    /// so the band under the window buttons matches the form, like System Settings.
     private var detail: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(pane.title)
-                .font(.title2.weight(.semibold))
-                .padding(.top, 18)
-                .padding(.horizontal, 20)
-                .padding(.bottom, 4)
+        GeometryReader { geometry in
             Group {
                 switch pane {
                 case .general: GeneralPane(model: model)
@@ -60,6 +57,8 @@ struct SettingsView: View {
                 }
             }
             .formStyle(.grouped)
+            .contentMargins(.top, geometry.safeAreaInsets.top, for: .scrollContent)
+            .ignoresSafeArea(edges: .top)
         }
     }
 }

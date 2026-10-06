@@ -50,6 +50,9 @@ struct MargeApp: App {
         Settings {
             SettingsView(model: model)
         }
+        // Like System Settings: content under a transparent title bar, no title text.
+        // Set here, at creation, so SwiftUI reports the title bar as a safe area inset.
+        .windowStyle(.hiddenTitleBar)
     }
 }
 
