@@ -3,14 +3,17 @@ import MargeCore
 
 /// The polling loop, its backoff, and the screen-lock pause.
 extension AppModel {
-    func startPolling() {
+    /// Starts the loop over. With `refreshNow` it refreshes first, else it waits one interval.
+    func startPolling(refreshNow: Bool = true) {
         pollTask?.cancel()
         pollTask = Task { [weak self] in
+            var refreshFirst = refreshNow
             while !Task.isCancelled {
                 guard let self else { return }
-                if !self.isPaused {
+                if refreshFirst, !self.isPaused {
                     await self.refresh()
                 }
+                refreshFirst = true
                 let interval = self.nextPollInterval
                 try? await Task.sleep(for: .seconds(interval))
             }

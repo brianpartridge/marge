@@ -26,7 +26,7 @@ enum Help {
           MARGE_SAMPLE=1               Use sample data.
           MARGE_DEBUG=1                Print window geometry and other diagnostics.
           MARGE_DELAY=<seconds>        Delay sample data, to open the menu before it arrives.
-          MARGE_AUTO_OPEN=1            Open the menu one second after launch.
+          MARGE_AUTO_OPEN=1[,4]        Click the status item after each delay: open, then close.
           MARGE_AUTO_DETACH=1          Open the floating panel at launch.
           MARGE_AUTO_DOCK=<seconds>    Dock the floating panel after a delay.
           MARGE_AUTO_SETTINGS=1        Open Settings one second after the menu shows.

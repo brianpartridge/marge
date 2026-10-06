@@ -76,8 +76,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        // Debug aid: `MARGE_AUTO_OPEN=<seconds>` opens the menu after a delay.
-        if let seconds = ProcessInfo.processInfo.environment["MARGE_AUTO_OPEN"].flatMap(Double.init) {
+        // Debug aid: `MARGE_AUTO_OPEN=<seconds>[,<seconds>…]` clicks the status item at each delay.
+        // A second click closes the menu again.
+        let autoOpen = ProcessInfo.processInfo.environment["MARGE_AUTO_OPEN"] ?? ""
+        for seconds in autoOpen.split(separator: ",").compactMap({ Double($0) }) {
             DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
                 Self.openStatusItemMenu()
             }

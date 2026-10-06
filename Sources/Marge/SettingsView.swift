@@ -120,6 +120,8 @@ struct GeneralPane: View {
 
     @AppStorage(SettingsKey.pollIntervalSeconds) private var pollIntervalSeconds = SettingsKey
         .defaultPollIntervalSeconds
+    @AppStorage(SettingsKey.activePollIntervalSeconds) private var activePollIntervalSeconds = SettingsKey
+        .defaultActivePollIntervalSeconds
     @AppStorage(SettingsKey.useFeedTrigger) private var useFeedTrigger = true
     @State private var startsAtLogin = LoginItem.isEnabled
     @State private var loginItemError: String?
@@ -156,14 +158,8 @@ struct GeneralPane: View {
             }
 
             Section("Polling") {
-                Picker("Refresh every", selection: pollIntervalBinding) {
-                    ForEach(SettingsKey.pollIntervalChoices, id: \.self) { seconds in
-                        Text(Self.intervalTitle(seconds)).tag(seconds)
-                    }
-                }
-                .onChange(of: pollIntervalSeconds) {
-                    model.startPolling()
-                }
+                intervalPicker("While the list is open, refresh every", $activePollIntervalSeconds)
+                intervalPicker("While it is hidden, refresh every", $pollIntervalSeconds)
                 Text(pollCostHelp)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -185,12 +181,20 @@ struct GeneralPane: View {
         Binding(get: { model.presence }, set: { model.setPresence($0) })
     }
 
-    /// The stored seconds, snapped to the nearest offered choice so the picker always shows one.
-    private var pollIntervalBinding: Binding<Int> {
-        Binding(
-            get: { SettingsKey.nearestPollIntervalChoice(to: pollIntervalSeconds) },
-            set: { pollIntervalSeconds = $0 }
+    /// A picker over the offered intervals. The stored seconds snap to the nearest one.
+    private func intervalPicker(_ title: String, _ seconds: Binding<Int>) -> some View {
+        let snapped = Binding(
+            get: { SettingsKey.nearestPollIntervalChoice(to: seconds.wrappedValue) },
+            set: { seconds.wrappedValue = $0 }
         )
+        return Picker(title, selection: snapped) {
+            ForEach(SettingsKey.pollIntervalChoices, id: \.self) { choice in
+                Text(Self.intervalTitle(choice)).tag(choice)
+            }
+        }
+        .onChange(of: seconds.wrappedValue) {
+            model.startPolling(refreshNow: false)
+        }
     }
 
     static func intervalTitle(_ seconds: Int) -> String {
@@ -203,9 +207,10 @@ struct GeneralPane: View {
 
     /// The list query costs one point per refresh. Details cost more only for changed pull requests.
     private var pollCostHelp: String {
-        let perHour = 3600 / SettingsKey.nearestPollIntervalChoice(to: pollIntervalSeconds)
-        return "About \(perHour) of the 5,000 hourly API points, plus a few per changed pull request. "
-            + "Opening the menu also refreshes when the last refresh is older than 10 seconds."
+        let open = 3600 / SettingsKey.nearestPollIntervalChoice(to: activePollIntervalSeconds)
+        let hidden = 3600 / SettingsKey.nearestPollIntervalChoice(to: pollIntervalSeconds)
+        return "Showing the list refreshes at once. About \(open) of the 5,000 hourly API points while open "
+            + "and \(hidden) while hidden, plus a few per changed pull request."
     }
 
     private var presenceHelp: String {

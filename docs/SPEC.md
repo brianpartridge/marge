@@ -313,7 +313,8 @@ Resizes Marge makes itself, such as fitting to content, never change these value
   matching session, Mark as Self-Reviewed or Clear Self-Review Mark.
 - Footer: last refresh time, API rate limit remaining, error indicator, Settings…,
   Quit.
-- Opening the menu refreshes when the last refresh is older than 10 seconds.
+- Showing the list refreshes at once and switches polling to the active interval.
+  See 7.2.
 
 #### Glyphs
 
@@ -451,6 +452,14 @@ sees, so the 5 minute detail age covers it.
 At 60 seconds with 5 open pull requests the steady state is about 1 point per
 minute plus about 5 points every 5 minutes. The footer shows `remaining/limit`.
 
+Adaptive interval: polling runs at the active interval, default 10 seconds, while
+the pop-down or the floating panel is on screen, and at the hidden interval,
+default 60 seconds, otherwise. `WindowReader` watches each list window's
+occlusion state and reports it to `AppModel.setListPresented`. The first window
+on screen restarts the poll loop with a refresh at once. The last window leaving
+restarts it without one, so the next refresh waits a full hidden interval. Both
+intervals come from one list of choices, 5 seconds to 15 minutes, in Settings.
+
 Backoff (`PollingBackoff`): under 500 points left, polls wait at least 5 minutes and
 the footer shows "slowed" in orange with the current interval in its tooltip. Under
 100 points, polls wait for the limit to reset and the feed trigger skips its extra
@@ -575,7 +584,7 @@ affected.
 | 7 | Agent detection | Commit author email contains `+claude`. |
 | 8 | Project format | SwiftPM plus Makefile. |
 | 9 | Optional checks | A failed optional check does not block. |
-| 10 | Polling | 60 seconds by default, a picker from 5 seconds to 15 minutes, plus refresh when the menu opens. |
+| 10 | Polling | 10 seconds while the list shows, 60 while hidden, both pickers from 5 seconds to 15 minutes. Showing the list refreshes at once. |
 | 11 | Row actions | Read-only for now. Write actions are M6 if wanted. |
 | 12 | Badge | Needs-your-review plus blocked. |
 | 13 | Platform | macOS 15, `com.brianpartridge.MargeApp`, no signing. The identifier was `com.brianpartridge.Marge` until 2026-09-28; Notification Center kept an icon-less record for it, so a new identifier was the fix. `SettingsMigration` copies the old defaults once. |

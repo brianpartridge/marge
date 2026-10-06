@@ -31,7 +31,11 @@ enum SettingsKey {
     static let notifyAutoMergeStopped = "notify.autoMergeStopped"
     static let notifyBlocked = "notify.blocked"
 
+    static let activePollIntervalSeconds = "activePollIntervalSeconds"
+    /// The interval while the list is hidden. The key name predates the active interval.
     static let defaultPollIntervalSeconds = 60
+    /// The interval while the pop-down or the floating panel is on screen.
+    static let defaultActivePollIntervalSeconds = 10
     /// The intervals Settings offers, in seconds. A stored value snaps to the nearest one.
     static let pollIntervalChoices = [5, 10, 15, 30, 60, 120, 300, 600, 900]
 
@@ -41,9 +45,6 @@ enum SettingsKey {
     }
     static let defaultSearchQuery = "is:pr is:open author:@me archived:false"
     static let defaultAgentEmailMarker = "+claude"
-
-    /// Skip a refresh triggered by opening the menu when the last one is this recent.
-    static let menuOpenRefreshThreshold: TimeInterval = 10
 }
 
 /// Delays another source. Used to test the menu before data arrives.
@@ -70,6 +71,10 @@ final class AppModel {
     var lastError: String?
     /// True while the floating panel is open.
     var isDetached = false
+    /// True while the pop-down or the floating panel is on screen. Polling runs faster.
+    private(set) var isListPresented = false
+    /// The windows that show the list right now.
+    @ObservationIgnored private var presentedWindows: Set<ObjectIdentifier> = []
     /// Menu bar, Dock, or both.
     var presence = AppPresence.stored
     /// True while the screen is locked or the Mac sleeps. Polling waits.
@@ -225,10 +230,31 @@ final class AppModel {
         )
     }
 
+    /// The interval for the current presentation: faster while the list is on screen.
     var pollInterval: Duration {
-        let stored = UserDefaults.standard.integer(forKey: SettingsKey.pollIntervalSeconds)
-        let seconds = stored == 0 ? SettingsKey.defaultPollIntervalSeconds : stored
+        let key = isListPresented ? SettingsKey.activePollIntervalSeconds : SettingsKey.pollIntervalSeconds
+        let fallback =
+            isListPresented ? SettingsKey.defaultActivePollIntervalSeconds : SettingsKey.defaultPollIntervalSeconds
+        let stored = UserDefaults.standard.integer(forKey: key)
+        let seconds = stored == 0 ? fallback : stored
         return .seconds(SettingsKey.nearestPollIntervalChoice(to: seconds))
+    }
+
+    /// Records that a window started or stopped showing the list.
+    ///
+    /// The first window on screen refreshes at once and switches polling to the
+    /// active interval. The last one leaving switches back without a refresh.
+    func setListPresented(_ window: ObjectIdentifier, _ presented: Bool) {
+        if presented {
+            presentedWindows.insert(window)
+        } else {
+            presentedWindows.remove(window)
+        }
+        let nowPresented = !presentedWindows.isEmpty
+        guard nowPresented != isListPresented else { return }
+        isListPresented = nowPresented
+        MenuDebug.log(nowPresented ? "list presented: refresh now, then poll fast" : "list hidden: poll slow")
+        startPolling(refreshNow: nowPresented)
     }
 
     var rollup: Rollup {
@@ -340,11 +366,4 @@ final class AppModel {
         sessionIndex.sessions(for: pr)
     }
 
-    /// Refreshes when the menu opens, unless the last refresh is very recent.
-    func refreshIfStale() {
-        if let lastRefresh, Date().timeIntervalSince(lastRefresh) < SettingsKey.menuOpenRefreshThreshold {
-            return
-        }
-        Task { await refresh() }
-    }
 }

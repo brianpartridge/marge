@@ -54,11 +54,11 @@ struct MenuView: View {
                         model.notePopDownFrame(window.frame)
                     }
                 },
-                onResize: applyUserResize
+                onResize: applyUserResize,
+                onVisibility: model.setListPresented
             )
         )
         .onAppear {
-            model.refreshIfStale()
             // Debug aid: `MARGE_AUTO_SETTINGS=1` opens Settings one second after the menu shows.
             if ProcessInfo.processInfo.environment["MARGE_AUTO_SETTINGS"] == "1" {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: showSettings)
