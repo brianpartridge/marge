@@ -151,7 +151,7 @@ Gates, and Notifications.
   from `make run`, and macOS may ask you to approve it under Login Items.
 - **Show Marge in.** Menu bar, Dock, or both. In Dock mode the floating window is
   the app, and clicking the Dock icon shows it.
-- **Polling interval.** 30 to 900 seconds. Default 60. Opening the menu also
+- **Polling interval.** From 5 seconds to 15 minutes. Default 60 seconds. Opening the menu also
   refreshes when the last refresh is older than 10 seconds. Marge uses a one-point
   list query every interval and fetches details only for pull requests that
   changed, so a 60 second interval costs about one rate-limit point per minute.

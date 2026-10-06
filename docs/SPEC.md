@@ -575,7 +575,7 @@ affected.
 | 7 | Agent detection | Commit author email contains `+claude`. |
 | 8 | Project format | SwiftPM plus Makefile. |
 | 9 | Optional checks | A failed optional check does not block. |
-| 10 | Polling | 60 seconds, plus refresh when the menu opens. |
+| 10 | Polling | 60 seconds by default, a picker from 5 seconds to 15 minutes, plus refresh when the menu opens. |
 | 11 | Row actions | Read-only for now. Write actions are M6 if wanted. |
 | 12 | Badge | Needs-your-review plus blocked. |
 | 13 | Platform | macOS 15, `com.brianpartridge.MargeApp`, no signing. The identifier was `com.brianpartridge.Marge` until 2026-09-28; Notification Center kept an icon-less record for it, so a new identifier was the fix. `SettingsMigration` copies the old defaults once. |

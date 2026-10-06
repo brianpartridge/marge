@@ -156,17 +156,15 @@ struct GeneralPane: View {
             }
 
             Section("Polling") {
-                Stepper(
-                    value: $pollIntervalSeconds,
-                    in: SettingsKey.minimumPollIntervalSeconds...SettingsKey.maximumPollIntervalSeconds,
-                    step: 30
-                ) {
-                    Text("Refresh every \(pollIntervalSeconds) seconds")
+                Picker("Refresh every", selection: pollIntervalBinding) {
+                    ForEach(SettingsKey.pollIntervalChoices, id: \.self) { seconds in
+                        Text(Self.intervalTitle(seconds)).tag(seconds)
+                    }
                 }
                 .onChange(of: pollIntervalSeconds) {
                     model.startPolling()
                 }
-                Text("Opening the menu also refreshes when the last refresh is older than 10 seconds.")
+                Text(pollCostHelp)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Toggle("Refresh early when GitHub reports pull request activity", isOn: $useFeedTrigger)
@@ -185,6 +183,29 @@ struct GeneralPane: View {
 
     private var presenceBinding: Binding<AppPresence> {
         Binding(get: { model.presence }, set: { model.setPresence($0) })
+    }
+
+    /// The stored seconds, snapped to the nearest offered choice so the picker always shows one.
+    private var pollIntervalBinding: Binding<Int> {
+        Binding(
+            get: { SettingsKey.nearestPollIntervalChoice(to: pollIntervalSeconds) },
+            set: { pollIntervalSeconds = $0 }
+        )
+    }
+
+    static func intervalTitle(_ seconds: Int) -> String {
+        if seconds < 60 {
+            return "\(seconds) seconds"
+        }
+        let minutes = seconds / 60
+        return minutes == 1 ? "1 minute" : "\(minutes) minutes"
+    }
+
+    /// The list query costs one point per refresh. Details cost more only for changed pull requests.
+    private var pollCostHelp: String {
+        let perHour = 3600 / SettingsKey.nearestPollIntervalChoice(to: pollIntervalSeconds)
+        return "About \(perHour) of the 5,000 hourly API points, plus a few per changed pull request. "
+            + "Opening the menu also refreshes when the last refresh is older than 10 seconds."
     }
 
     private var presenceHelp: String {

@@ -32,8 +32,13 @@ enum SettingsKey {
     static let notifyBlocked = "notify.blocked"
 
     static let defaultPollIntervalSeconds = 60
-    static let minimumPollIntervalSeconds = 30
-    static let maximumPollIntervalSeconds = 900
+    /// The intervals Settings offers, in seconds. A stored value snaps to the nearest one.
+    static let pollIntervalChoices = [5, 10, 15, 30, 60, 120, 300, 600, 900]
+
+    /// The offered interval closest to `seconds`. Older builds stored any multiple of 30.
+    static func nearestPollIntervalChoice(to seconds: Int) -> Int {
+        pollIntervalChoices.min { abs($0 - seconds) < abs($1 - seconds) } ?? seconds
+    }
     static let defaultSearchQuery = "is:pr is:open author:@me archived:false"
     static let defaultAgentEmailMarker = "+claude"
 
@@ -223,8 +228,7 @@ final class AppModel {
     var pollInterval: Duration {
         let stored = UserDefaults.standard.integer(forKey: SettingsKey.pollIntervalSeconds)
         let seconds = stored == 0 ? SettingsKey.defaultPollIntervalSeconds : stored
-        let clamped = min(max(seconds, SettingsKey.minimumPollIntervalSeconds), SettingsKey.maximumPollIntervalSeconds)
-        return .seconds(clamped)
+        return .seconds(SettingsKey.nearestPollIntervalChoice(to: seconds))
     }
 
     var rollup: Rollup {
