@@ -10,7 +10,7 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - `make lint` runs swift-format and swiftlint. Run it before every commit.
 - `make format` rewrites sources with swift-format.
 - `make app` assembles `build/Marge.app` and ad-hoc signs it.
-- `make run` builds the bundle and launches it. `make install` copies it to `~/Applications`.
+- `make run` builds the debug bundle and launches it. `make install` builds a release bundle into `~/Applications`.
 - `Marge --help` lists the command-line flags and the `MARGE_*` test variables.
 - `make icon` regenerates `Resources/AppIcon.icns` from `Scripts/make-icon.swift`.
 - `make octicons` downloads the pinned Octicons again into `Sources/Marge/Octicons`.

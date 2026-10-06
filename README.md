@@ -95,7 +95,7 @@ make lint      # swift-format lint + swiftlint
 make format    # swift-format --in-place
 make release   # optimized build
 make app       # assemble build/Marge.app without launching
-make install   # copy the bundle to ~/Applications/Marge.app
+make install   # build a release bundle and copy it to ~/Applications/Marge.app
 make icon      # regenerate Resources/AppIcon.icns from Scripts/make-icon.swift
 make octicons  # download the pinned Octicons again into Sources/Marge/Octicons
 ```
@@ -154,7 +154,9 @@ Gates, and Notifications.
 - **Polling intervals.** Two pickers from 5 seconds to 15 minutes: one for while
   the list is on screen, default 10 seconds, and one for while it is hidden,
   default 60 seconds. Showing the pop-down or the floating panel refreshes at
-  once. Marge uses a one-point list query every interval and fetches details only
+  once. After 5 minutes without keyboard or mouse input the hidden interval
+  applies, and the first input after that brings a refresh within 5 seconds.
+  Marge uses a one-point list query every interval and fetches details only
   for pull requests that changed, so a 60 second interval costs about one
   rate-limit point per minute.
   The footer shows the remaining budget. Under 500 points Marge slows to five

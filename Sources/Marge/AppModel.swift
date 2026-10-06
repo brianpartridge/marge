@@ -36,6 +36,10 @@ enum SettingsKey {
     static let defaultPollIntervalSeconds = 60
     /// The interval while the pop-down or the floating panel is on screen.
     static let defaultActivePollIntervalSeconds = 10
+    /// Without keyboard or mouse input for this long, the hidden interval applies even on screen.
+    /// Debug aid: `MARGE_IDLE_AFTER=<seconds>` shortens it for a test run.
+    static let idleThreshold: TimeInterval =
+        ProcessInfo.processInfo.environment["MARGE_IDLE_AFTER"].flatMap(Double.init) ?? 300
     /// The intervals Settings offers, in seconds. A stored value snaps to the nearest one.
     static let pollIntervalChoices = [5, 10, 15, 30, 60, 120, 300, 600, 900]
 
@@ -73,6 +77,8 @@ final class AppModel {
     var isDetached = false
     /// True while the pop-down or the floating panel is on screen. Polling runs faster.
     private(set) var isListPresented = false
+    /// True after `idleThreshold` without input. Polling slows down even with the list on screen.
+    var isUserIdle = false
     /// The windows that show the list right now.
     @ObservationIgnored private var presentedWindows: Set<ObjectIdentifier> = []
     /// Menu bar, Dock, or both.
@@ -228,16 +234,6 @@ final class AppModel {
             includeDrafts: defaults.bool(forKey: SettingsKey.includeDrafts),
             agentOnly: defaults.object(forKey: SettingsKey.agentOnly) as? Bool ?? true
         )
-    }
-
-    /// The interval for the current presentation: faster while the list is on screen.
-    var pollInterval: Duration {
-        let key = isListPresented ? SettingsKey.activePollIntervalSeconds : SettingsKey.pollIntervalSeconds
-        let fallback =
-            isListPresented ? SettingsKey.defaultActivePollIntervalSeconds : SettingsKey.defaultPollIntervalSeconds
-        let stored = UserDefaults.standard.integer(forKey: key)
-        let seconds = stored == 0 ? fallback : stored
-        return .seconds(SettingsKey.nearestPollIntervalChoice(to: seconds))
     }
 
     /// Records that a window started or stopped showing the list.

@@ -209,7 +209,8 @@ struct GeneralPane: View {
         let open = 3600 / SettingsKey.nearestPollIntervalChoice(to: activePollIntervalSeconds)
         let hidden = 3600 / SettingsKey.nearestPollIntervalChoice(to: pollIntervalSeconds)
         return "Showing the list refreshes at once. About \(open) of the 5,000 hourly API points while open "
-            + "and \(hidden) while hidden, plus a few per changed pull request."
+            + "and \(hidden) while hidden, plus a few per changed pull request. "
+            + "After 5 minutes without keyboard or mouse input, the hidden interval applies."
     }
 
     private var presenceHelp: String {

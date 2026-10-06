@@ -464,6 +464,12 @@ on screen restarts the poll loop with a refresh at once. The last window leaving
 restarts it without one, so the next refresh waits a full hidden interval. Both
 intervals come from one list of choices, 5 seconds to 15 minutes, in Settings.
 
+Idle: after 5 minutes without keyboard or mouse input (`CGEventSource`, no
+permission needed), the hidden interval applies even with the list on screen. The
+loop sleeps in naps of at most 5 seconds and re-reads the interval each time, so
+the first input after idle brings a refresh within 5 seconds, and an interval
+change in Settings applies without a restart.
+
 Backoff (`PollingBackoff`): under 500 points left, polls wait at least 5 minutes and
 the footer shows "slowed" in orange with the current interval in its tooltip. Under
 100 points, polls wait for the limit to reset and the feed trigger skips its extra

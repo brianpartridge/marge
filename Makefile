@@ -41,7 +41,8 @@ app: build
 	codesign --force --sign - "$(APP)"
 	@echo "Built $(APP)"
 
-install: app
+install:
+	$(MAKE) app CONFIG=release
 	mkdir -p "$(INSTALL_DIR)"
 	rm -rf "$(INSTALL_DIR)/$(APP_NAME).app"
 	cp -R "$(APP)" "$(INSTALL_DIR)/$(APP_NAME).app"
