@@ -1,0 +1,162 @@
+import AppKit
+import MargeCore
+import SwiftUI
+
+/// The merge queues of the listed repositories, everyone's entries included.
+struct MergeQueuesBlock: View {
+    let queues: [RepositoryMergeQueue]
+
+    var body: some View {
+        SectionHeader(title: "Merge queues", count: queues.reduce(0) { $0 + $1.entries.count })
+        ForEach(queues) { queue in
+            MergeQueueRow(queue: queue)
+            Divider().padding(.leading, 12)
+        }
+    }
+}
+
+/// One repository's queue: a title line, then one line per entry in queue order.
+struct MergeQueueRow: View {
+    let queue: RepositoryMergeQueue
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 6) {
+                GlyphImage(glyph: .octicon("git-merge-queue-16"))
+                    .foregroundStyle(.purple)
+                Text(queue.repositoryName)
+                Text(queue.branch)
+                    .foregroundStyle(.secondary)
+                Spacer(minLength: 4)
+                if let drain = queue.estimatedDrainTime {
+                    Text("clears in ~\(Durations.short(drain))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .tooltip("GitHub's estimate for the last entry to merge")
+                }
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { NSWorkspace.shared.open(queue.url) }
+            .tooltip("Open the merge queue on GitHub")
+            ForEach(queue.entries) { entry in
+                MergeQueueEntryLine(entry: entry, total: queue.entries.count)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+    }
+}
+
+/// `2  ● #110 Bump the logging library   you · 7 min in queue · ~14 min`
+struct MergeQueueEntryLine: View {
+    let entry: MergeQueueEntryInfo
+    let total: Int
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(String(entry.position))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .frame(width: 14, alignment: .trailing)
+            GlyphImage(glyph: entry.state.glyph)
+                .foregroundStyle(entry.state.tint)
+            Text("#\(entry.number)")
+                .foregroundStyle(entry.isOwn ? Color.accentColor : Color.secondary)
+            Text(entry.title)
+                .fontWeight(entry.isOwn ? .semibold : .regular)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
+            Text(trailing)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .font(.caption)
+        .contentShape(Rectangle())
+        .onTapGesture { NSWorkspace.shared.open(entry.url) }
+        .tooltip(help)
+    }
+
+    private var trailing: String {
+        var parts = [entry.isOwn ? "you" : entry.author]
+        parts.append("\(Durations.short(Date.now.timeIntervalSince(entry.enqueuedAt))) in queue")
+        if let eta = entry.estimatedTimeToMerge {
+            parts.append("~\(Durations.short(eta))")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private var help: String {
+        var lines = ["Position \(entry.position) of \(total): \(entry.state.title)"]
+        let waited = Durations.short(Date.now.timeIntervalSince(entry.enqueuedAt))
+        lines.append("Queued \(waited) ago by \(entry.isOwn ? "you" : entry.author)")
+        if let eta = entry.estimatedTimeToMerge {
+            lines.append("GitHub estimates a merge in \(Durations.short(eta))")
+        }
+        lines.append("Click to open #\(entry.number)")
+        return lines.joined(separator: "\n")
+    }
+}
+
+/// The fleet line in the footer: busy VMs and the backlog, with the details in its tooltip.
+struct FleetSummary: View {
+    let fleet: FleetSnapshot?
+    let status: String
+
+    var body: some View {
+        HStack(spacing: 4) {
+            GlyphImage(glyph: .octicon("server-16"))
+            Text(fleet?.summary ?? "VMs")
+        }
+        .foregroundStyle(tint)
+        .tooltip(help)
+    }
+
+    private var tint: Color {
+        guard let fleet else { return .secondary }
+        if fleet.vms.contains(where: { !$0.isRunning }) { return .red }
+        return fleet.queued.isEmpty ? .secondary : .orange
+    }
+
+    private var help: String {
+        guard let fleet else { return "CI fleet: \(status)" }
+        var lines = ["CI fleet: \(fleet.summary)"]
+        for vm in fleet.vms {
+            if let job = fleet.job(on: vm) {
+                lines.append("\(vm.name): \(job.summary), \(Durations.since(job.since))")
+            } else {
+                lines.append("\(vm.name): \(vm.isRunning ? "idle" : "stopped")")
+            }
+        }
+        for job in fleet.elsewhere {
+            lines.append("\(job.runnerName ?? "another runner"): \(job.summary), \(Durations.since(job.since))")
+        }
+        if !fleet.queued.isEmpty {
+            lines.append("Queued:")
+            for job in fleet.queued {
+                lines.append("  \(job.summary), waiting \(Durations.since(job.since))")
+            }
+        }
+        lines.append(status)
+        return lines.joined(separator: "\n")
+    }
+}
+
+/// Short durations for rows and tooltips.
+enum Durations {
+    /// `45 s`, `7 min`, or `1 h 5 min`.
+    static func short(_ seconds: TimeInterval) -> String {
+        let total = max(Int(seconds.rounded()), 0)
+        if total < 60 { return "\(total) s" }
+        let minutes = total / 60
+        if minutes < 60 { return "\(minutes) min" }
+        let rest = minutes % 60
+        return rest == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(rest) min"
+    }
+
+    /// The time since a date, or a dash without one.
+    static func since(_ date: Date?) -> String {
+        guard let date else { return "–" }
+        return short(Date.now.timeIntervalSince(date))
+    }
+}

@@ -364,11 +364,19 @@ public struct RateLimit: Hashable, Sendable, Codable {
 /// The result of one refresh.
 public struct Snapshot: Hashable, Sendable {
     public let pullRequests: [PullRequest]
+    /// The merge queues of the pull requests' repositories, with everyone's entries.
+    public let mergeQueues: [RepositoryMergeQueue]
     public let fetchedAt: Date
     public let rateLimit: RateLimit?
 
-    public init(pullRequests: [PullRequest], fetchedAt: Date = .now, rateLimit: RateLimit? = nil) {
+    public init(
+        pullRequests: [PullRequest],
+        mergeQueues: [RepositoryMergeQueue] = [],
+        fetchedAt: Date = .now,
+        rateLimit: RateLimit? = nil
+    ) {
         self.pullRequests = pullRequests
+        self.mergeQueues = mergeQueues
         self.fetchedAt = fetchedAt
         self.rateLimit = rateLimit
     }

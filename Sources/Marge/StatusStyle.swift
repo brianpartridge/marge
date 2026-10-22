@@ -99,6 +99,28 @@ extension MergeQueueState {
         case .unknown: "state unknown"
         }
     }
+
+    var glyph: Glyph {
+        switch self {
+        case .queued: .octicon("clock-16")
+        case .awaitingChecks: .octicon("dot-fill-16")
+        case .mergeable: .octicon("check-circle-fill-16")
+        case .unmergeable: .octicon("x-circle-fill-16")
+        case .locked: .octicon("git-merge-16")
+        case .unknown: .octicon("circle-16")
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .queued: .secondary
+        case .awaitingChecks: .yellow
+        case .mergeable: .green
+        case .unmergeable: .red
+        case .locked: .purple
+        case .unknown: .secondary
+        }
+    }
 }
 
 extension CopilotReviewState {

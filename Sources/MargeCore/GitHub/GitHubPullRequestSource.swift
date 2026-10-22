@@ -93,11 +93,20 @@ public actor GitHubPullRequestSource: PullRequestSource {
             }
         }
 
+        let repositories = Set(pullRequests.map(\.id.repositoryName)).sorted()
         return Snapshot(
             pullRequests: StackDetector.annotate(pullRequests),
+            mergeQueues: await fetchQueues(for: repositories),
             fetchedAt: now,
             rateLimit: await api.lastRateLimit
         )
+    }
+
+    /// The merge queues of the repositories, one point in all. A failure hides the queues.
+    private func fetchQueues(for repositories: [String]) async -> [RepositoryMergeQueue] {
+        guard !repositories.isEmpty else { return [] }
+        let reply = try? await api.graphQL(GraphQL.queuesQuery(for: repositories), as: GraphQL.QueuesReply.self)
+        return reply?.queues ?? []
     }
 
     /// Asks GitHub whether each pull request merged or closed. One point per batch.

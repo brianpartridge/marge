@@ -85,12 +85,12 @@ struct MenuView: View {
         }
     }
 
-    private func showSettings() {
+    func showSettings() {
         SettingsWindow.show(open: { openSettings() })
     }
 
     /// Opens the floating panel and closes the pop-down it was opened from.
-    private func detach() {
+    func detach() {
         model.detach()
         if !isDetached, let window, window.isVisible {
             AppDelegate.openStatusItemMenu()
@@ -179,6 +179,9 @@ struct MenuView: View {
             // capped so a long list scrolls.
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
+                    if !model.mergeQueues.isEmpty {
+                        MergeQueuesBlock(queues: model.mergeQueues)
+                    }
                     let sorted = model.sortedPullRequests
                     ForEach(sorted) { pr in
                         if let header = sectionHeader(before: pr, in: sorted) {
@@ -244,58 +247,11 @@ struct MenuView: View {
         let count = sorted.count { model.section(for: $0) == section }
         return SectionHeader(title: section.title, count: count)
     }
-
-    private var footer: some View {
-        HStack(spacing: 10) {
-            refreshControl
-            if let lastRefresh = model.lastRefresh {
-                Text("Updated \(lastRefresh, style: .relative) ago")
-            }
-            if let rateLimit = model.rateLimit {
-                Text("API \(rateLimit.remaining)/\(rateLimit.limit)\(model.isSlowed ? " · slowed" : "")")
-                    .foregroundStyle(model.isSlowed ? Color.orange : Color.secondary)
-                    .tooltip(rateLimitHelp(rateLimit))
-            }
-            if let error = model.lastError, !model.pullRequests.isEmpty {
-                GlyphImage(glyph: .octicon("alert-fill-16"))
-                    .foregroundStyle(.red)
-                    .tooltip(error)
-            }
-            Spacer()
-            if isDetached {
-                if model.presence.showsMenuBarItem {
-                    Button {
-                        model.attach()
-                    } label: {
-                        Image(systemName: "menubar.rectangle")
-                    }
-                    .buttonStyle(.borderless)
-                    .tooltip("Attach back to the menu bar")
-                }
-            } else {
-                Button(action: detach) {
-                    Image(systemName: "macwindow")
-                }
-                .buttonStyle(.borderless)
-                .tooltip(model.isDetached ? "Show the floating window" : "Detach into a floating window")
-            }
-            Button("Settings…", action: showSettings)
-                .buttonStyle(.borderless)
-            Button("Quit") {
-                NSApp.terminate(nil)
-            }
-            .buttonStyle(.borderless)
-        }
-        .font(.caption)
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-    }
 }
 
 extension MenuView {
     @ViewBuilder
-    fileprivate var refreshControl: some View {
+    var refreshControl: some View {
         if model.isRefreshing {
             ProgressView()
                 .controlSize(.mini)
@@ -312,7 +268,7 @@ extension MenuView {
         }
     }
 
-    fileprivate func rateLimitHelp(_ rateLimit: RateLimit) -> String {
+    func rateLimitHelp(_ rateLimit: RateLimit) -> String {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .full
         let reset = formatter.localizedString(for: rateLimit.resetAt, relativeTo: .now)
@@ -321,78 +277,5 @@ extension MenuView {
             text += "\nPolling every \(Int(model.nextPollInterval)) seconds until the budget recovers"
         }
         return text
-    }
-}
-
-/// A label that starts a group of rows.
-struct SectionHeader: View {
-    let title: String
-    let count: Int
-
-    var body: some View {
-        HStack(spacing: 6) {
-            Text(title.uppercased())
-            Text(String(count))
-                .foregroundStyle(.tertiary)
-        }
-        .font(.caption2.weight(.semibold))
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
-        .background(.quaternary.opacity(0.35))
-    }
-}
-
-/// Compact section counts shown in the header. Matches the menu bar item.
-struct RollupSummary: View {
-    let rollup: Rollup
-
-    var body: some View {
-        HStack(spacing: 8) {
-            ForEach(ListSection.allCases, id: \.self, content: count)
-        }
-        .font(.caption)
-    }
-
-    @ViewBuilder
-    private func count(_ section: ListSection) -> some View {
-        let value = rollup.count(section)
-        if value > 0 {
-            HStack(spacing: 3) {
-                GlyphImage(glyph: section.glyph)
-                Text(String(value))
-            }
-            .foregroundStyle(section.tint)
-            .tooltip("\(value) \(section.title.lowercased())")
-        }
-    }
-}
-
-/// Shown while loading and when there are no open pull requests.
-struct EmptyState: View {
-    let isLoading: Bool
-    let interval: Duration
-
-    var body: some View {
-        VStack(spacing: 8) {
-            if isLoading {
-                ProgressView()
-                    .controlSize(.small)
-                Text("Loading pull requests…")
-                    .foregroundStyle(.secondary)
-            } else {
-                GlyphImage(glyph: .octicon("check-circle-24"), size: 28)
-                    .foregroundStyle(.secondary)
-                Text("No open pull requests")
-                    .font(.headline)
-                Text("Marge checks GitHub every \(Int(interval.components.seconds)) seconds.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 32)
     }
 }

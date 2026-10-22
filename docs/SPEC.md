@@ -229,7 +229,47 @@ title or after a space or bracket, so `v1.2#3` and `owner/repo#12` do not match.
 The links show on the row's third line next to the Claude session, in the same
 grey arrow style.
 
-### 5.12 Phase and self-review
+### 5.12 Merge queues
+
+For every repository among the listed pull requests, one GraphQL query with an
+alias per repository reads `repository.mergeQueue` for the default branch: each
+entry's position, state, `enqueuedAt`, `estimatedTimeToMerge`, and pull request
+(number, title, author). The whole query costs one point and joins every list
+poll. Entries by the viewer are marked as own. Repositories without a queue, and a
+failed query, show nothing.
+
+The list starts with a "Merge queues" block above the sections, one group per
+queue: the repository and branch, GitHub's estimate for the queue to clear, then
+one line per entry in queue order with its position, a state glyph, number, title,
+author, time in the queue, and the merge estimate. Own entries are bold with an
+accent-colored number. The group title opens the queue page; an entry opens its
+pull request. Every line has a tooltip with the full state.
+
+### 5.13 CI fleet
+
+The owner's self-hosted runners are Tart VMs that Tartelet manages on the same
+Mac. The runners API needs org admin, so Marge reads the work instead:
+
+- Jobs: for each listed repository, `GET /repos/{r}/actions/runs?status=queued`
+  and `status=in_progress`, then `GET /repos/{r}/actions/runs/{id}/jobs`. Jobs
+  whose labels include the fleet label (default `tartelet`) are kept, queued or in
+  progress. A running job's `runner_name` is the VM that runs it. Every GET is
+  conditional, so unchanged replies cost no REST budget. The REST budget is
+  tracked apart from the GraphQL budget, and the poll pauses under 100 requests.
+- VMs: `tart list --format json`, filtered to Tartelet's clones. Tartelet stores
+  its template name and VM count in its defaults domain `dk.shape.Tartelet`, and
+  names clones `<template>-1` … `<template>-N`. Without those settings every local
+  VM with a numeric suffix counts.
+
+`FleetSnapshot` joins the two: busy VMs are those with a running job, the backlog
+is the queued jobs oldest first, and jobs on runners outside the fleet are listed
+apart. The footer shows `2/2 busy · 4 queued`, orange with a backlog and red when
+a VM is stopped. Its tooltip lists each VM with its job and run time, the queued
+jobs with their wait, and the last poll's status. The fleet polls on its own
+cadence: 30 seconds while the list is on screen and you are active, 2 minutes
+otherwise. Settings has a toggle, the label, and the `tart` path.
+
+### 5.14 Phase and self-review
 
 `Phase` is Marge's summary of one pull request. In increasing urgency:
 
@@ -301,6 +341,7 @@ Resizes Marge makes itself, such as fitting to content, never change these value
 - Header: app name and the same section counts as the menu bar item.
 - Empty state: a checkmark, "No open pull requests", and the polling interval.
   While the first fetch runs, a spinner and "Loading pull requests…".
+- A "Merge queues" block first, when a listed repository has a queue (5.12).
 - Rows grouped under section headers in this order: Merging, Ready for you,
   Waiting for others, WIP. Each header shows its count. Empty sections are hidden. Inside a
   section rows sort by phase (most urgent first), then repository, then number.
@@ -313,8 +354,8 @@ Resizes Marge makes itself, such as fitting to content, never change these value
 - Click opens the pull request in the browser. Click the session line to open the
   Claude session. Context menu: Open on GitHub, Copy URL, Open in Claude for each
   matching session, Mark as Self-Reviewed or Clear Self-Review Mark.
-- Footer: last refresh time, API rate limit remaining, error indicator, Settings…,
-  Quit.
+- Footer: last refresh time, API rate limit remaining, the CI fleet line (5.13),
+  error indicator, Settings…, Quit.
 - Showing the list refreshes at once and switches polling to the active interval.
   See 7.2.
 

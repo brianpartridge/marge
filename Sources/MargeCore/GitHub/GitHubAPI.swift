@@ -13,7 +13,10 @@ public actor GitHubAPI {
     private let session: URLSession
     private var cachedToken: String?
     private var etagCache: [URL: (etag: String, body: Data)] = [:]
+    /// The GraphQL budget, from the last query's `rateLimit` field.
     public private(set) var lastRateLimit: RateLimit?
+    /// The REST budget, from the last REST reply's headers. GitHub counts the two apart.
+    public private(set) var lastRESTRateLimit: RateLimit?
 
     public init(tokenProvider: any TokenProvider, session: URLSession = .shared) {
         self.tokenProvider = tokenProvider
@@ -147,7 +150,7 @@ public actor GitHubAPI {
             let limit = response.value(forHTTPHeaderField: "X-RateLimit-Limit").flatMap(Int.init),
             let reset = response.value(forHTTPHeaderField: "X-RateLimit-Reset").flatMap(TimeInterval.init)
         {
-            lastRateLimit = RateLimit(
+            lastRESTRateLimit = RateLimit(
                 cost: 1, remaining: remaining, limit: limit, resetAt: Date(timeIntervalSince1970: reset))
         }
     }

@@ -36,11 +36,67 @@ enum Dump {
                 }
                 describe(pr, policy: policy, reviewed: reviewed, sessions: sessions, blocker: blocker)
             }
+            describeQueues(snapshot.mergeQueues)
+            await describeFleet(repositories: Set(snapshot.pullRequests.map(\.id.repositoryName)).sorted())
             await pollFeedTwice()
             return 0
         } catch {
             FileHandle.standardError.write(Data("Error: \(error.localizedDescription)\n".utf8))
             return 1
+        }
+    }
+
+    private static func describeQueues(_ queues: [RepositoryMergeQueue]) {
+        print()
+        if queues.isEmpty {
+            print("Merge queues: none")
+        }
+        for queue in queues {
+            print("Merge queue \(queue.repositoryName) (\(queue.branch)): \(queue.entries.count) entries")
+            for entry in queue.entries {
+                let eta = entry.estimatedTimeToMerge.map { "eta=\(Int($0))s" } ?? "eta=-"
+                let waited = Int(Date.now.timeIntervalSince(entry.enqueuedAt))
+                let who = entry.isOwn ? "\(entry.author) (you)" : entry.author
+                print("  \(entry.position). #\(entry.number) \(entry.state) by \(who) waited=\(waited)s \(eta)")
+                print("     \(entry.title)")
+            }
+        }
+    }
+
+    /// One fleet poll: the jobs from GitHub and the VMs from Tart.
+    @MainActor
+    private static func describeFleet(repositories: [String]) async {
+        print()
+        if AppModel.wantsSample {
+            print("Fleet: \(FleetSnapshot.sample.summary) (sample)")
+            return
+        }
+        guard let api = AppModel.lastAPI else { return }
+        let tart = TartClient()
+        let tartelet = TarteletSettings.read()
+        let vms = (try? tart.listVirtualMachines()).map { TartClient.fleet(from: $0, tartelet: tartelet) } ?? []
+        print("Tartelet: \(tartelet.map { "\($0.count) x \($0.templateName)" } ?? "not configured")")
+        do {
+            let jobs = try await GitHubActionsFleet(api: api).jobs(in: repositories)
+            let fleet = FleetSnapshot(vms: vms, jobs: jobs)
+            print("Fleet: \(fleet.summary)")
+            for vm in fleet.vms {
+                let job = fleet.job(on: vm).map {
+                    "\($0.summary) since \($0.since.map(String.init(describing:)) ?? "-")"
+                }
+                print("  \(vm.name): \(job ?? (vm.isRunning ? "idle" : "stopped"))")
+            }
+            for job in fleet.elsewhere {
+                print("  \(job.runnerName ?? "other runner"): \(job.summary)")
+            }
+            for job in fleet.queued {
+                print("  queued: \(job.summary) since \(job.since.map(String.init(describing:)) ?? "-")")
+            }
+            if let budget = await api.lastRESTRateLimit {
+                print("REST budget: \(budget.remaining)/\(budget.limit)")
+            }
+        } catch {
+            print("Fleet poll failed: \(error.localizedDescription)")
         }
     }
 

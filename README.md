@@ -25,6 +25,9 @@ Each open pull request gets one row in the pop-down menu with:
 
 The list has three sections:
 
+- **Merge queues.** Above the sections, every merge queue of your repositories with
+  everyone's entries: position, state, who, time in the queue, and GitHub's merge
+  estimate. Your own entries stand out.
 - **Merging.** In the merge queue, or auto-merge is on. GitHub merges it when its gates pass.
 - **Ready for you.** Copilot, CI, and merge checks pass, and any reviewer has approved.
 - **Waiting for others.** The same gates pass, but a reviewer has not approved yet.
@@ -168,6 +171,10 @@ Gates, and Notifications.
   request, Marge refreshes right away instead of waiting for the next poll. CI
   completion shows up here only if Actions notifications are on in your GitHub
   settings.
+- **CI fleet.** The footer shows your self-hosted Tart VMs, managed by Tartelet on
+  this Mac: how many run a job, and how many jobs wait. The tooltip names each VM's
+  job. Jobs come from the Actions API of your pull request repositories, filtered by
+  the runner label. VMs come from `tart list`.
 - **GitHub.** The search query (default `is:pr is:open author:@me archived:false`),
   an optional path to `gh`, and the agent commit email marker (default `+claude`).
   Each field applies one second after you stop typing, or when you press Return.

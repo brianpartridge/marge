@@ -229,6 +229,9 @@ struct GitHubPane: View {
     @AppStorage(SettingsKey.ghPath) private var ghPath = ""
     @AppStorage(SettingsKey.agentEmailMarker) private var agentEmailMarker = SettingsKey.defaultAgentEmailMarker
     @AppStorage(SettingsKey.linearWorkspace) private var linearWorkspace = ""
+    @AppStorage(SettingsKey.fleetEnabled) private var fleetEnabled = true
+    @AppStorage(SettingsKey.fleetLabel) private var fleetLabel = SettingsKey.defaultFleetLabel
+    @AppStorage(SettingsKey.tartPath) private var tartPath = TartClient.defaultPath
     /// Waits for typing to stop before the source is rebuilt.
     @State private var pendingApply: Task<Void, Never>?
 
@@ -255,6 +258,21 @@ struct GitHubPane: View {
                 settingField("Linear workspace (blank uses links found in the pull request)", text: $linearWorkspace)
                 Text(
                     "Ticket keys such as SILO-1707 in a title link to Linear. Issue numbers such as #42 link to GitHub."
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+
+            Section("CI fleet") {
+                Toggle("Show the self-hosted CI fleet in the footer", isOn: $fleetEnabled)
+                    .onChange(of: fleetEnabled) {
+                        model.startFleetPolling()
+                    }
+                settingField("Runner label", text: $fleetLabel)
+                settingField("Path to tart", text: $tartPath)
+                Text(
+                    "Jobs with the label come from the Actions API of your pull request repositories. "
+                        + "VMs come from `tart list`, named after Tartelet's template. \(model.fleetStatus)."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)

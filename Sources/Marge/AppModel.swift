@@ -11,6 +11,10 @@ enum SettingsKey {
     static let agentEmailMarker = "github.agentEmailMarker"
     static let linearWorkspace = "github.linearWorkspace"
     static let useFeedTrigger = "github.useFeedTrigger"
+    static let fleetEnabled = "fleet.enabled"
+    static let fleetLabel = "fleet.label"
+    static let tartPath = "fleet.tartPath"
+    static let defaultFleetLabel = "tartelet"
     static let requireCopilot = "policy.requireCopilot"
     static let requireResolvedThreads = "policy.requireResolvedThreads"
     static let includeDrafts = "policy.includeDrafts"
@@ -67,6 +71,13 @@ struct DelayedPullRequestSource: PullRequestSource {
 @Observable
 final class AppModel {
     private(set) var pullRequests: [PullRequest] = []
+    /// The merge queues of the pull requests' repositories, from the last refresh.
+    private(set) var mergeQueues: [RepositoryMergeQueue] = []
+    /// The self-hosted CI fleet, from its own poll. Nil until the first poll, or when off.
+    var fleet: FleetSnapshot?
+    /// What the last fleet poll did. Shown in Settings and in the footer tooltip.
+    var fleetStatus = "Not started"
+    @ObservationIgnored var fleetTask: Task<Void, Never>?
     private(set) var sessionIndex: ClaudeSessionIndex
     var reviewedHeads: [String: String] = [:]
     private(set) var lastRefresh: Date?
@@ -151,6 +162,7 @@ final class AppModel {
             }
             startPolling()
             startFeedPolling()
+            startFleetPolling()
             let reopen =
                 UserDefaults.standard.bool(forKey: SettingsKey.detached)
                 || ProcessInfo.processInfo.environment["MARGE_AUTO_DETACH"] == "1"
@@ -210,6 +222,7 @@ final class AppModel {
         source = Self.makeSource()
         startPolling()
         startFeedPolling()
+        startFleetPolling()
     }
 
     var notificationSettings: NotificationSettings {
@@ -264,36 +277,6 @@ final class AppModel {
         Phase.of(pr, policy: policy, reviewedHeads: reviewedSHAs)
     }
 
-    func section(for pr: PullRequest) -> ListSection {
-        ListSection.of(pr, phase: phase(for: pr))
-    }
-
-    /// How many members of the pull request's stack are ready. Nil outside a stack.
-    func stackReadiness(for pr: PullRequest) -> StackReadiness? {
-        StackDetector.readiness(of: pr, in: pullRequests, phase: phase(for:))
-    }
-
-    /// The lowest unready pull request below this one in its stack, if any. Its row is muted.
-    func stackBlocker(for pr: PullRequest) -> PullRequestID? {
-        StackDetector.lowestUnreadyAncestor(of: pr, in: pullRequests, phase: phase(for:))
-    }
-
-    /// Pull requests grouped by section, most urgent phase first, then by repository and number.
-    var sortedPullRequests: [PullRequest] {
-        pullRequests.sorted { lhs, rhs in
-            let lp = phase(for: lhs)
-            let rp = phase(for: rhs)
-            let ls = ListSection.of(lhs, phase: lp)
-            let rs = ListSection.of(rhs, phase: rp)
-            if ls != rs { return ls < rs }
-            if lp != rp { return lp > rp }
-            if lhs.id.repositoryName != rhs.id.repositoryName {
-                return lhs.id.repositoryName < rhs.id.repositoryName
-            }
-            return lhs.id.number < rhs.id.number
-        }
-    }
-
     func refresh() async {
         guard !isRefreshing else { return }
         isRefreshing = true
@@ -301,6 +284,7 @@ final class AppModel {
         do {
             let snapshot = try await source.fetchSnapshot()
             pullRequests = snapshot.pullRequests
+            mergeQueues = snapshot.mergeQueues
             rateLimit = snapshot.rateLimit
             lastRefresh = snapshot.fetchedAt
             lastError = nil

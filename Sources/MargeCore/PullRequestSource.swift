@@ -21,6 +21,7 @@ public struct SamplePullRequestSource: PullRequestSource {
     public func fetchSnapshot() async throws -> Snapshot {
         Snapshot(
             pullRequests: StackDetector.annotate(PullRequest.samples),
+            mergeQueues: RepositoryMergeQueue.samples,
             rateLimit: RateLimit(cost: 0, remaining: 5000, limit: 5000, resetAt: .now.addingTimeInterval(3600))
         )
     }
