@@ -182,6 +182,9 @@ struct MenuView: View {
                     if !model.mergeQueues.isEmpty {
                         MergeQueuesBlock(queues: model.mergeQueues)
                     }
+                    if model.showsFleetInList, let fleet = model.fleet, !fleet.jobs.isEmpty {
+                        FleetBlock(fleet: fleet)
+                    }
                     let sorted = model.sortedPullRequests
                     ForEach(sorted) { pr in
                         if let header = sectionHeader(before: pr, in: sorted) {

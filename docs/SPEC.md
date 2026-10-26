@@ -269,6 +269,12 @@ jobs with their wait, and the last poll's status. The fleet polls on its own
 cadence: 30 seconds while the list is on screen and you are active, 2 minutes
 otherwise. Settings has a toggle, the label, and the `tart` path.
 
+While a job runs or waits, a "CI fleet" block in the list, under the merge
+queues, shows the same data in full: one lane per VM with its job and run time,
+or "idle" or "stopped", then "Waiting for a runner" with the queued jobs in
+order and their wait. Each line opens its job on GitHub. A second toggle in
+Settings hides the block and keeps the footer line.
+
 ### 5.14 Phase and self-review
 
 `Phase` is Marge's summary of one pull request. In increasing urgency:

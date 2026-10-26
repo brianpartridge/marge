@@ -230,6 +230,7 @@ struct GitHubPane: View {
     @AppStorage(SettingsKey.agentEmailMarker) private var agentEmailMarker = SettingsKey.defaultAgentEmailMarker
     @AppStorage(SettingsKey.linearWorkspace) private var linearWorkspace = ""
     @AppStorage(SettingsKey.fleetEnabled) private var fleetEnabled = true
+    @AppStorage(SettingsKey.fleetInList) private var fleetInList = true
     @AppStorage(SettingsKey.fleetLabel) private var fleetLabel = SettingsKey.defaultFleetLabel
     @AppStorage(SettingsKey.tartPath) private var tartPath = TartClient.defaultPath
     /// Waits for typing to stop before the source is rebuilt.
@@ -268,6 +269,8 @@ struct GitHubPane: View {
                     .onChange(of: fleetEnabled) {
                         model.startFleetPolling()
                     }
+                Toggle("Also list its running and queued jobs above the pull requests", isOn: $fleetInList)
+                    .disabled(!fleetEnabled)
                 settingField("Runner label", text: $fleetLabel)
                 settingField("Path to tart", text: $tartPath)
                 Text(

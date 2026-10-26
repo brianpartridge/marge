@@ -13,6 +13,11 @@ extension AppModel {
         UserDefaults.standard.object(forKey: SettingsKey.fleetEnabled) as? Bool ?? true
     }
 
+    /// True when the running and queued jobs also show as a block in the list.
+    var showsFleetInList: Bool {
+        showsFleet && (UserDefaults.standard.object(forKey: SettingsKey.fleetInList) as? Bool ?? true)
+    }
+
     var fleetLabel: String {
         let stored = UserDefaults.standard.string(forKey: SettingsKey.fleetLabel) ?? ""
         return stored.isEmpty ? SettingsKey.defaultFleetLabel : stored

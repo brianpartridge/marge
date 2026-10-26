@@ -13,6 +13,7 @@ enum SettingsKey {
     static let useFeedTrigger = "github.useFeedTrigger"
     static let fleetEnabled = "fleet.enabled"
     static let fleetLabel = "fleet.label"
+    static let fleetInList = "fleet.showInList"
     static let tartPath = "fleet.tartPath"
     static let defaultFleetLabel = "tartelet"
     static let requireCopilot = "policy.requireCopilot"
