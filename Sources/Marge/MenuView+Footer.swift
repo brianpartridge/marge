@@ -16,7 +16,9 @@ extension MenuView {
                     .tooltip(rateLimitHelp(rateLimit))
             }
             if model.showsFleet {
-                FleetSummary(fleet: model.fleet, status: model.fleetStatus)
+                FleetSummary(fleet: model.fleet, status: model.fleetStatus, isOpen: model.showsFleetInList) {
+                    model.toggleFleetList()
+                }
             }
             if let error = model.lastError, !model.pullRequests.isEmpty {
                 GlyphImage(glyph: .octicon("alert-fill-16"))

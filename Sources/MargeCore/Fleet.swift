@@ -97,11 +97,22 @@ public struct FleetSnapshot: Hashable, Sendable {
     public let vms: [FleetVM]
     public let jobs: [FleetJob]
     public let fetchedAt: Date
+    /// Forecasts keyed by job id, from `FleetForecast`. Empty without duration history.
+    public private(set) var estimates: [Int: JobEstimate]
 
-    public init(vms: [FleetVM], jobs: [FleetJob], fetchedAt: Date = .now) {
+    public init(vms: [FleetVM], jobs: [FleetJob], fetchedAt: Date = .now, durations: JobDurations = .empty) {
         self.vms = vms
         self.jobs = jobs
         self.fetchedAt = fetchedAt
+        self.estimates = [:]
+        self.estimates = FleetForecast.estimates(for: self, durations: durations, now: fetchedAt)
+    }
+
+    public func estimate(for job: FleetJob) -> JobEstimate? { estimates[job.id] }
+
+    /// Seconds until a runner is free for the next job, from the forecast of the oldest queued job.
+    public var nextRunnerIn: TimeInterval? {
+        queued.first.flatMap { estimates[$0.id]?.startsIn }
     }
 
     public var running: [FleetJob] { jobs.filter { $0.status == .inProgress } }
@@ -163,9 +174,14 @@ extension FleetSnapshot {
                 event: "push", headBranch: "main", pullRequestNumbers: [], status: .queued,
                 runnerName: nil, since: .now.addingTimeInterval(-200), url: base.appending(path: "4")),
         ]
+        var durations = JobDurations()
+        for (name, minutes) in [("Build & unit tests (macOS)", 12.0), ("Build & unit tests (iOS)", 9.0)] {
+            durations.record(repository: "example/widgets", workflow: "Tests", job: name, duration: minutes * 60)
+        }
         return FleetSnapshot(
             vms: [FleetVM(name: "macos-runner-1", isRunning: true), FleetVM(name: "macos-runner-2", isRunning: true)],
-            jobs: jobs
+            jobs: jobs,
+            durations: durations
         )
     }()
 }

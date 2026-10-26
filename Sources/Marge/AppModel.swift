@@ -78,6 +78,8 @@ final class AppModel {
     var fleet: FleetSnapshot?
     /// What the last fleet poll did. Shown in Settings and in the footer tooltip.
     var fleetStatus = "Not started"
+    /// True while the fleet block is open under the list.
+    var fleetListShown = UserDefaults.standard.bool(forKey: SettingsKey.fleetInList)
     @ObservationIgnored var fleetTask: Task<Void, Never>?
     private(set) var sessionIndex: ClaudeSessionIndex
     var reviewedHeads: [String: String] = [:]

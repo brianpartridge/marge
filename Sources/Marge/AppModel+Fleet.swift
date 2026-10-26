@@ -13,9 +13,14 @@ extension AppModel {
         UserDefaults.standard.object(forKey: SettingsKey.fleetEnabled) as? Bool ?? true
     }
 
-    /// True when the running and queued jobs also show as a block in the list.
+    /// True when the fleet block shows under the list. The footer indicator toggles it.
     var showsFleetInList: Bool {
-        showsFleet && (UserDefaults.standard.object(forKey: SettingsKey.fleetInList) as? Bool ?? true)
+        showsFleet && fleetListShown
+    }
+
+    func toggleFleetList() {
+        fleetListShown.toggle()
+        UserDefaults.standard.set(fleetListShown, forKey: SettingsKey.fleetInList)
     }
 
     var fleetLabel: String {
@@ -75,7 +80,7 @@ extension AppModel {
         do {
             let jobs = try await client.jobs(in: repositories)
             let vms = await Self.fleetVMs(tart: tart)
-            fleet = FleetSnapshot(vms: vms.vms, jobs: jobs)
+            fleet = FleetSnapshot(vms: vms.vms, jobs: jobs, durations: await client.durations)
             fleetStatus = "\(fleet?.summary ?? "") at \(stamp)" + (vms.note.map { ". \($0)" } ?? "")
         } catch {
             fleetStatus = "Error at \(stamp): \(error.localizedDescription)"

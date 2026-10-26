@@ -172,10 +172,11 @@ Gates, and Notifications.
   completion shows up here only if Actions notifications are on in your GitHub
   settings.
 - **CI fleet.** The footer shows your self-hosted Tart VMs, managed by Tartelet on
-  this Mac: how many run a job, and how many jobs wait. While work runs or waits, a
-  block above the pull requests shows each VM's job and the jobs in line for a
-  runner. Jobs come from the Actions API of your pull request repositories, filtered
-  by the runner label. VMs come from `tart list`.
+  this Mac: how many run a job, and how many jobs wait. Click it to open a block
+  under the pull requests with each VM's job and progress, and the jobs in line for
+  a runner with the time until one frees up. The estimates come from the run times
+  of recent successful jobs. Jobs come from the Actions API of your pull request
+  repositories, filtered by the runner label. VMs come from `tart list`.
 - **GitHub.** The search query (default `is:pr is:open author:@me archived:false`),
   an optional path to `gh`, and the agent commit email marker (default `+claude`).
   Each field applies one second after you stop typing, or when you press Return.

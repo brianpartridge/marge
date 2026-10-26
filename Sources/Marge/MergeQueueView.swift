@@ -98,17 +98,24 @@ struct MergeQueueEntryLine: View {
     }
 }
 
-/// The fleet line in the footer: busy VMs and the backlog, with the details in its tooltip.
+/// The fleet line in the footer: busy VMs and the backlog, with the details in its
+/// tooltip. A click opens or closes the fleet block under the list.
 struct FleetSummary: View {
     let fleet: FleetSnapshot?
     let status: String
+    let isOpen: Bool
+    let toggle: () -> Void
 
     var body: some View {
         HStack(spacing: 4) {
             GlyphImage(glyph: .octicon("server-16"))
             Text(fleet?.summary ?? "VMs")
+            Image(systemName: isOpen ? "chevron.down" : "chevron.up")
+                .font(.system(size: 8, weight: .semibold))
         }
         .foregroundStyle(tint)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: toggle)
         .tooltip(help)
     }
 
@@ -134,10 +141,15 @@ struct FleetSummary: View {
         if !fleet.queued.isEmpty {
             lines.append("Queued:")
             for job in fleet.queued {
-                lines.append("  \(job.summary), waiting \(Durations.since(job.since))")
+                var line = "  \(job.summary), waiting \(Durations.since(job.since))"
+                if let estimate = fleet.estimate(for: job) {
+                    line += ", starts in ~\(Durations.short(estimate.startsIn))"
+                }
+                lines.append(line)
             }
         }
         lines.append(status)
+        lines.append(isOpen ? "Click to close the job list" : "Click to list the jobs under the pull requests")
         return lines.joined(separator: "\n")
     }
 }

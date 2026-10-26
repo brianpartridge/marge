@@ -11,10 +11,14 @@ struct FleetBlock: View {
         SectionHeader(title: "CI fleet", count: fleet.running.count + fleet.queued.count)
         VStack(alignment: .leading, spacing: 4) {
             ForEach(fleet.vms) { vm in
-                FleetLaneLine(name: vm.name, isRunning: vm.isRunning, job: fleet.job(on: vm))
+                let job = fleet.job(on: vm)
+                FleetLaneLine(
+                    name: vm.name, isRunning: vm.isRunning, job: job, estimate: job.flatMap(fleet.estimate(for:)))
             }
             ForEach(fleet.elsewhere) { job in
-                FleetLaneLine(name: job.runnerName ?? "another runner", isRunning: true, job: job)
+                FleetLaneLine(
+                    name: job.runnerName ?? "another runner", isRunning: true, job: job,
+                    estimate: fleet.estimate(for: job))
             }
             if !fleet.queued.isEmpty {
                 Text("Waiting for a runner")
@@ -22,7 +26,7 @@ struct FleetBlock: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, 4)
                 ForEach(Array(fleet.queued.enumerated()), id: \.element.id) { index, job in
-                    FleetQueuedLine(position: index + 1, job: job)
+                    FleetQueuedLine(position: index + 1, job: job, estimate: fleet.estimate(for: job))
                 }
             }
         }
@@ -32,11 +36,12 @@ struct FleetBlock: View {
     }
 }
 
-/// `▣ macos-runner-1   Tests › Build (merge queue #98)   6 min`
+/// `▣ macos-runner-1   Tests › Build (merge queue #98)   ▬▬▬▭▭ 6 of ~12 min`
 struct FleetLaneLine: View {
     let name: String
     let isRunning: Bool
     let job: FleetJob?
+    let estimate: JobEstimate?
 
     var body: some View {
         HStack(spacing: 6) {
@@ -50,9 +55,18 @@ struct FleetLaneLine: View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                 Spacer(minLength: 4)
-                Text(Durations.since(job.since))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
+                if let estimate, estimate.expected > 0 {
+                    ProgressView(value: min(elapsed(job) / estimate.expected, 1))
+                        .progressViewStyle(.linear)
+                        .frame(width: 48)
+                    Text("\(Durations.since(job.since)) of ~\(Durations.short(estimate.expected))")
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                } else {
+                    Text(Durations.since(job.since))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
             } else {
                 Text(isRunning ? "idle" : "stopped")
                     .foregroundStyle(isRunning ? Color.secondary : Color.red)
@@ -74,17 +88,28 @@ struct FleetLaneLine: View {
         return job == nil ? .secondary : .green
     }
 
+    private func elapsed(_ job: FleetJob) -> TimeInterval {
+        job.since.map { Date.now.timeIntervalSince($0) } ?? 0
+    }
+
     private var help: String {
         guard let job else { return "\(name): \(isRunning ? "up, no job" : "not running")" }
-        let running = "\(name) runs \(job.summary) for \(Durations.since(job.since))"
-        return "\(running)\n\(job.repositoryName)\nClick to open the job"
+        var lines = ["\(name) runs \(job.summary) for \(Durations.since(job.since))", job.repositoryName]
+        if let estimate, estimate.expected > 0 {
+            let typical = "Typical run time \(Durations.short(estimate.expected))"
+            let finish = estimate.finishesIn > 0 ? "done in ~\(Durations.short(estimate.finishesIn))" : "overdue"
+            lines.append("\(typical), \(finish)")
+        }
+        lines.append("Click to open the job")
+        return lines.joined(separator: "\n")
     }
 }
 
-/// `2  ◷ Tests › Build (push on main)   waiting 3 min`
+/// `2  ◷ Tests › Build (push on main)   waiting 3 min · starts in ~4 min`
 struct FleetQueuedLine: View {
     let position: Int
     let job: FleetJob
+    let estimate: JobEstimate?
 
     var body: some View {
         HStack(spacing: 6) {
@@ -98,14 +123,35 @@ struct FleetQueuedLine: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer(minLength: 4)
-            Text("waiting \(Durations.since(job.since))")
+            Text(trailing)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
         }
         .font(.caption)
         .contentShape(Rectangle())
         .onTapGesture { NSWorkspace.shared.open(job.url) }
-        .tooltip(
-            "\(job.summary)\n\(job.repositoryName)\nIn line for \(Durations.since(job.since)). Click to open the job")
+        .tooltip(help)
+    }
+
+    private var trailing: String {
+        var text = "waiting \(Durations.since(job.since))"
+        if let estimate {
+            text += " · starts in ~\(Durations.short(estimate.startsIn))"
+        }
+        return text
+    }
+
+    private var help: String {
+        var lines = [job.summary, job.repositoryName, "In line for \(Durations.since(job.since))"]
+        if let estimate {
+            let start = "A runner frees up in ~\(Durations.short(estimate.startsIn))"
+            if estimate.expected > 0 {
+                lines.append("\(start), done in ~\(Durations.short(estimate.finishesIn))")
+            } else {
+                lines.append(start)
+            }
+        }
+        lines.append("Click to open the job")
+        return lines.joined(separator: "\n")
     }
 }

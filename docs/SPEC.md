@@ -269,11 +269,22 @@ jobs with their wait, and the last poll's status. The fleet polls on its own
 cadence: 30 seconds while the list is on screen and you are active, 2 minutes
 otherwise. Settings has a toggle, the label, and the `tart` path.
 
-While a job runs or waits, a "CI fleet" block in the list, under the merge
-queues, shows the same data in full: one lane per VM with its job and run time,
-or "idle" or "stopped", then "Waiting for a runner" with the queued jobs in
-order and their wait. Each line opens its job on GitHub. A second toggle in
-Settings hides the block and keeps the footer line.
+A click on the footer line opens a "CI fleet" block under the pull requests,
+and a second click closes it. The choice persists. The block shows one lane per
+VM with its job, a progress bar against the job's typical run time, and
+"6 min of ~12 min", or "idle" or "stopped". Then "Waiting for a runner" lists
+the queued jobs in order with their wait and "starts in ~4 min". Each line opens
+its job on GitHub.
+
+Estimates (`FleetForecast`): `JobDurations` keeps the last 10 run times of each
+successful fleet job, keyed by repository, workflow, and job name, with the
+median of every job as the fallback for a job without history. The history
+comes from the last 10 completed runs of each workflow seen with fleet jobs,
+read every 20 minutes through `GET /repos/{r}/actions/workflows/{id}/runs`. The
+forecast simulates the fleet: a running job frees its lane after its typical
+time minus the elapsed time, at least 30 seconds, an idle running VM is free
+now, and each queued job, oldest first, takes the first free lane. Without any
+history there are no estimates and the lines show the wait alone.
 
 ### 5.14 Phase and self-review
 

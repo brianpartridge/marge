@@ -77,20 +77,27 @@ enum Dump {
         let vms = (try? tart.listVirtualMachines()).map { TartClient.fleet(from: $0, tartelet: tartelet) } ?? []
         print("Tartelet: \(tartelet.map { "\($0.count) x \($0.templateName)" } ?? "not configured")")
         do {
-            let jobs = try await GitHubActionsFleet(api: api).jobs(in: repositories)
-            let fleet = FleetSnapshot(vms: vms, jobs: jobs)
-            print("Fleet: \(fleet.summary)")
-            for vm in fleet.vms {
-                let job = fleet.job(on: vm).map {
-                    "\($0.summary) since \($0.since.map(String.init(describing:)) ?? "-")"
+            let client = GitHubActionsFleet(api: api)
+            let jobs = try await client.jobs(in: repositories)
+            let durations = await client.durations
+            let fleet = FleetSnapshot(vms: vms, jobs: jobs, durations: durations)
+            print("Fleet: \(fleet.summary), run-time history for \(durations.samples.count) jobs")
+            func describe(_ job: FleetJob) -> String {
+                var text = "\(job.summary) since \(job.since.map(String.init(describing:)) ?? "-")"
+                if let estimate = fleet.estimate(for: job) {
+                    text += " [typical \(Int(estimate.expected))s, starts in \(Int(estimate.startsIn))s,"
+                    text += " done in \(Int(estimate.finishesIn))s]"
                 }
-                print("  \(vm.name): \(job ?? (vm.isRunning ? "idle" : "stopped"))")
+                return text
+            }
+            for vm in fleet.vms {
+                print("  \(vm.name): \(fleet.job(on: vm).map(describe) ?? (vm.isRunning ? "idle" : "stopped"))")
             }
             for job in fleet.elsewhere {
-                print("  \(job.runnerName ?? "other runner"): \(job.summary)")
+                print("  \(job.runnerName ?? "other runner"): \(describe(job))")
             }
             for job in fleet.queued {
-                print("  queued: \(job.summary) since \(job.since.map(String.init(describing:)) ?? "-")")
+                print("  queued: \(describe(job))")
             }
             if let budget = await api.lastRESTRateLimit {
                 print("REST budget: \(budget.remaining)/\(budget.limit)")
