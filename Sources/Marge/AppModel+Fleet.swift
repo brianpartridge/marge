@@ -45,6 +45,11 @@ extension AppModel {
         if Self.wantsSample {
             fleet = .sample
             fleetStatus = "Sample data"
+            // Debug aid: `MARGE_AUTO_FLEET_TOGGLE=<seconds>` opens or closes the fleet block after a delay,
+            // to watch the pop-down follow a height change.
+            if let seconds = ProcessInfo.processInfo.environment["MARGE_AUTO_FLEET_TOGGLE"].flatMap(Double.init) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in self?.toggleFleetList() }
+            }
             return
         }
         guard let api = Self.lastAPI else {

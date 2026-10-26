@@ -35,7 +35,7 @@ struct MenuView: View {
             proxy.size.height
         } action: { height in
             totalHeight = height
-            fitDetachedWindow()
+            fitWindow()
         }
         .panelChrome()
         .contentShape(Rectangle())
@@ -48,7 +48,7 @@ struct MenuView: View {
                     describe("window attached")
                     makeResizable(window)
                     if window != nil {
-                        fitDetachedWindow()
+                        fitWindow()
                     }
                     if !isDetached, let window, window.isVisible, dragStart == nil {
                         model.notePopDownFrame(window.frame)
@@ -66,15 +66,40 @@ struct MenuView: View {
         }
         .onChange(of: listHeight) {
             describe("list height \(listHeight)")
-            fitDetachedWindow()
+            fitWindow()
         }
         .onChange(of: model.pullRequests.isEmpty) {
-            fitDetachedWindow()
+            fitWindow()
         }
     }
 
-    /// The floating panel follows its content height. The menu bar window does this itself.
-    /// The floating panel follows the menu's measured ideal size. The pop-down does this itself.
+    /// Keeps the window the size of the content: the floating panel through its
+    /// controller, the pop-down directly.
+    private func fitWindow() {
+        if isDetached {
+            fitDetachedWindow()
+        } else {
+            fitAttachedWindow()
+        }
+    }
+
+    /// The pop-down window takes the content's ideal size on its own, but after the
+    /// content shrinks, or after a drag of its edge past the content, it can keep the
+    /// taller frame and center the content in it. Snap it to the content anchored at
+    /// the top, so only the bottom edge moves.
+    private func fitAttachedWindow() {
+        guard !isDetached, let window, window.isVisible, !window.inLiveResize, totalHeight > 0 else { return }
+        guard model.lastRefresh != nil || model.lastError != nil else { return }
+        let size = CGSize(width: model.layoutWidth, height: totalHeight)
+        DispatchQueue.main.async {
+            let before = window.contentRect(forFrameRect: window.frame).size
+            if FloatingPanelController.fit(window: window, to: size) {
+                MenuDebug.log("pop-down fit to \(size) from \(before)")
+            }
+        }
+    }
+
+    /// The floating panel follows the menu's measured ideal size through its controller.
     private func fitDetachedWindow() {
         guard isDetached, let window, !window.inLiveResize, totalHeight > 0 else { return }
         // Skip the loading placeholder, so the panel does not shrink and grow at launch.
@@ -237,7 +262,7 @@ struct MenuView: View {
             let chrome = totalHeight - shownListHeight
             model.setLayout(width: size.width, maxListHeight: size.height - chrome)
         case .ended:
-            fitDetachedWindow()
+            fitWindow()
         case .programmatic:
             break
         }

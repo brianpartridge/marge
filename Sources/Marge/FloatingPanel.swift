@@ -228,10 +228,12 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         Self.fit(window: panel, to: size)
     }
 
-    static func fit(window: NSWindow, to size: CGSize) {
-        guard size.width > 0, size.height > 0 else { return }
+    /// Resizes the window to the content size, anchored at its top edge. False when it already fits.
+    @discardableResult
+    static func fit(window: NSWindow, to size: CGSize) -> Bool {
+        guard size.width > 0, size.height > 0 else { return false }
         let current = window.contentRect(forFrameRect: window.frame)
-        guard abs(current.height - size.height) > 0.5 || abs(current.width - size.width) > 0.5 else { return }
+        guard abs(current.height - size.height) > 0.5 || abs(current.width - size.width) > 0.5 else { return false }
         var next = current
         next.origin.y = current.maxY - size.height
         next.size = size
@@ -239,6 +241,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
             next.origin.y = visible.minY
         }
         window.setFrame(window.frameRect(forContentRect: next), display: true, animate: false)
+        return true
     }
 
     func windowWillClose(_ notification: Notification) {

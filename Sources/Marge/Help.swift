@@ -32,6 +32,7 @@ enum Help {
           MARGE_AUTO_SETTINGS=1        Open Settings one second after the menu shows.
           MARGE_PRESENCE=<mode>        menuBar, dock, or both, for this run only.
           MARGE_IDLE_AFTER=<seconds>   Count you as idle after this long, instead of 5 minutes.
+          MARGE_AUTO_FLEET_TOGGLE=<s>  With sample data, open or close the fleet block after a delay.
           MARGE_TEST_NOTIFICATION=1    Post a sample notification at launch (bundled app only).
           MARGE_PANEL_SNAPSHOT=FILE    Write the floating panel's content to a PNG after it settles.
           MARGE_SETTINGS_SNAPSHOT=FILE Write the Settings window's content to a PNG after it opens.

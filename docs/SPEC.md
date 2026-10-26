@@ -348,6 +348,12 @@ pruned on refresh.
 
 `MenuBarExtra` with `.window` style, 460 points wide by default.
 
+The pop-down window takes the content's ideal size. When the content shrinks, or
+after a drag of its edge past the content, AppKit can keep the taller frame and
+center the content in it. `MenuView` snaps the window to the measured content
+height whenever that height changes, anchored at the top edge, so only the bottom
+edge moves. The floating panel does the same through its controller.
+
 Both the pop-down and the panel are resizable by dragging their edges. The width
 becomes the list width. The height becomes the maximum list height before it
 scrolls, so a taller window shows more rows and a shorter one scrolls sooner. The
