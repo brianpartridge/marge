@@ -90,7 +90,8 @@ struct WindowReader: NSViewRepresentable {
             let id = ObjectIdentifier(window)
             let visible = window.occlusionState.contains(.visible)
             MenuDebug.log(
-                "visibility: \(type(of: window)) visible=\(visible) onScreen=\(window.isVisible) tracked=\(visibleWindow == id)")
+                "visibility: \(type(of: window)) visible=\(visible) onScreen=\(window.isVisible)"
+                    + " tracked=\(visibleWindow == id)")
             guard visible != (visibleWindow == id) else { return }
             visibleWindow = visible ? id : nil
             onVisibility?(id, visible)
