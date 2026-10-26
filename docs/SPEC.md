@@ -437,8 +437,12 @@ the pop-down. The panel:
   makes itself never asks for another fit; only a user resize does, once it ends.
   An animated fit used to feed its own resize notifications back into a new fit.
 
-The footer inside the panel has an Attach button that closes it. The menu bar item
-keeps working while the panel is open. Both views read the same model.
+The footer inside the panel has an Attach button that closes it. There is never
+more than one list window: a click on the menu bar item while the panel is out
+docks the panel (`StatusItemClickMonitor`, a local event monitor that swallows the
+click, because `MenuBarExtra` would open its pop-down on top). The panel slides
+under the status item and the pop-down replaces it, as after a drag to the menu
+bar. Both views read the same model.
 
 Dragging also switches between the two:
 

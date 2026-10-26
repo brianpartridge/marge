@@ -28,6 +28,7 @@ enum Help {
           MARGE_DELAY=<seconds>        Delay sample data, to open the menu before it arrives.
           MARGE_BUDGET=<points>        With sample data, report this many API points left.
           MARGE_AUTO_OPEN=1[,4]        Click the status item after each delay: open, then close.
+          MARGE_AUTO_CLICK=1[,4]       Like MARGE_AUTO_OPEN, with mouse events the click monitor sees.
           MARGE_AUTO_DETACH=1          Open the floating panel at launch.
           MARGE_AUTO_DOCK=<seconds>    Dock the floating panel after a delay.
           MARGE_AUTO_SETTINGS=1        Open Settings one second after the menu shows.

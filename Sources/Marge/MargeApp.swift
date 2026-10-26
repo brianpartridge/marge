@@ -61,9 +61,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The model, for Dock clicks and the presence setting.
     static weak var model: AppModel?
 
+    /// Docks the floating panel when the status item is clicked while the panel is out.
+    private var statusItemClicks: StatusItemClickMonitor?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         SettingsMigration.migrateIfNeeded()
         replaceOlderInstances()
+        statusItemClicks = StatusItemClickMonitor { Self.model }
+        statusItemClicks?.install()
         // Menu bar only by default. `LSUIElement` in the bundle does the same until
         // the presence setting says otherwise.
         NSApp.setActivationPolicy(AppPresence.stored.activationPolicy)
@@ -85,6 +90,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for seconds in autoOpen.split(separator: ",").compactMap({ Double($0) }) {
             DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
                 Self.openStatusItemMenu()
+            }
+        }
+        // Debug aid: `MARGE_AUTO_CLICK=<seconds>[,<seconds>…]` posts a mouse click on the
+        // status item at each delay. Unlike `MARGE_AUTO_OPEN`, the click monitor sees it.
+        let autoClick = ProcessInfo.processInfo.environment["MARGE_AUTO_CLICK"] ?? ""
+        for seconds in autoClick.split(separator: ",").compactMap({ Double($0) }) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+                Self.clickStatusItem()
             }
         }
     }
@@ -109,6 +122,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return false
     }
 
+    /// Posts a mouse down and up on the status bar button through the event queue,
+    /// so the click monitor sees them like a user's click. `performClick` skips it.
+    static func clickStatusItem() {
+        guard let button = statusBarButton(), let window = button.window else {
+            MenuDebug.log("auto-click: no status bar button found")
+            return
+        }
+        let point = button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
+        MenuDebug.log("auto-click: posting a click at \(point) in window \(window.windowNumber)")
+        let target = button.target.map { String(describing: type(of: $0)) } ?? "nil"
+        let action = button.action.map(NSStringFromSelector) ?? "nil"
+        MenuDebug.log("auto-click: button target=\(target) action=\(action) window=\(type(of: window))")
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            let event = NSEvent.mouseEvent(
+                with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
+            if let event {
+                NSApp.postEvent(event, atStart: false)
+            }
+        }
+    }
+
     /// Clicks the status bar button that `MenuBarExtra` created.
     static func openStatusItemMenu() {
         guard let button = statusBarButton() else {
@@ -126,8 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func statusBarButton(on screen: NSScreen? = nil) -> NSStatusBarButton? {
         var candidates: [(NSStatusBarButton, NSRect)] = []
         for window in NSApp.windows {
-            guard String(describing: type(of: window)).contains("StatusBarWindow"),
-                let button = findStatusBarButton(in: window.contentView)
+            guard isStatusBarWindow(window), let button = findStatusBarButton(in: window.contentView)
             else { continue }
             candidates.append((button, window.frame))
         }
@@ -140,7 +174,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return candidates.first(where: { $0.1.minY >= 0 })?.0 ?? candidates.first?.0
     }
 
-    private static func findStatusBarButton(in view: NSView?) -> NSStatusBarButton? {
+    /// True for the windows SwiftUI makes for the status item.
+    static func isStatusBarWindow(_ window: NSWindow) -> Bool {
+        String(describing: type(of: window)).contains("StatusBarWindow")
+    }
+
+    static func findStatusBarButton(in view: NSView?) -> NSStatusBarButton? {
         guard let view else { return nil }
         if let button = view as? NSStatusBarButton { return button }
         for subview in view.subviews {

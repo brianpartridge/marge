@@ -35,20 +35,25 @@ extension AppModel {
     }
 
     /// Slides the panel to the pop-down's spot, then swaps it for the pop-down.
-    func dock() {
+    ///
+    /// - Parameter completion: Runs once the pop-down has replaced the panel.
+    func dock(completion: (@MainActor () -> Void)? = nil) {
         let target = dockTarget()
         MenuDebug.log("dock: from \(floatingPanel.frame.map(String.init(describing:)) ?? "nil") to \(target)")
         floatingPanel.animate(to: target) { [weak self] in
             MenuDebug.log("dock: arrived at \(self?.floatingPanel.frame.map(String.init(describing:)) ?? "nil")")
             self?.attach()
             AppDelegate.openStatusItemMenu()
+            completion?()
         }
     }
 
     /// The pop-down's frame with the panel's current size, or a spot under the status item.
+    ///
+    /// A remembered frame off every screen, from a display that is gone, is ignored.
     func dockTarget() -> NSRect {
         let size = floatingPanel.frame?.size ?? NSSize(width: 460, height: 400)
-        if let home = popDownFrame {
+        if let home = popDownFrame, NSScreen.screens.contains(where: { $0.visibleFrame.intersects(home) }) {
             return NSRect(x: home.minX, y: home.maxY - size.height, width: size.width, height: size.height)
         }
         let screen = NSScreen.main
@@ -62,7 +67,7 @@ extension AppModel {
         return NSRect(x: originX, y: visible.maxY - 2 - size.height, width: size.width, height: size.height)
     }
 
-    /// Closes the floating panel. The menu bar item keeps working.
+    /// Closes the floating panel. The menu bar item then opens the pop-down again.
     func attach() {
         floatingPanel.close()
     }

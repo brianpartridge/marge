@@ -40,7 +40,8 @@ Drag the pop-down away from the menu bar to detach it into a floating panel, or 
 the window button in the footer. The panel stays above other windows,
 follows you across Spaces, moves by dragging, and remembers its position. It looks
 the same as the pop-down. Drag it back until its top touches the menu bar and it
-slides into place and reattaches, or use its footer button.
+slides into place and reattaches, or use its footer button, or click the menu bar
+item. There is only ever one list window.
 
 When a Claude desktop session worked on a pull request, its row gets a third line
 with the session title and an arrow. Click it to open the session in the Claude
