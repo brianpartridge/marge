@@ -31,4 +31,22 @@ public enum PollingBackoff {
         guard let rateLimit else { return false }
         return rateLimit.remaining < stopThreshold
     }
+
+    /// How much of the budget is left, for the refresh indicator's tint.
+    public enum BudgetLevel: Sendable {
+        /// Enough points. Polling runs at the configured interval.
+        case normal
+        /// Under `slowThreshold`. Polling is slowed.
+        case low
+        /// Under `stopThreshold`. Polling waits for the reset.
+        case exhausted
+    }
+
+    /// The budget level for `rateLimit`. Unknown budgets count as normal.
+    public static func level(_ rateLimit: RateLimit?) -> BudgetLevel {
+        guard let rateLimit else { return .normal }
+        if rateLimit.remaining < stopThreshold { return .exhausted }
+        if rateLimit.remaining < slowThreshold { return .low }
+        return .normal
+    }
 }

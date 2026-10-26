@@ -163,9 +163,10 @@ Gates, and Notifications.
   Marge uses a one-point list query every interval and fetches details only
   for pull requests that changed, so a 60 second interval costs about one
   rate-limit point per minute.
-  The footer shows the remaining budget. Under 500 points Marge slows to five
-  minutes and the footer says so. Under 100 it waits for the reset. Polling pauses
-  while the screen is locked and refreshes on unlock.
+  The refresh glyph's tooltip shows the last refresh time and the remaining
+  budget. Under 500 points Marge slows to five minutes and the glyph turns orange.
+  Under 100 it waits for the reset and the glyph turns red. Polling pauses while
+  the screen is locked and refreshes on unlock.
 - **Early refresh.** Marge also polls GitHub's notifications feed every 60 seconds.
   An unchanged reply costs no API budget. When the feed reports activity on a pull
   request, Marge refreshes right away instead of waiting for the next poll. CI

@@ -187,6 +187,17 @@ extension ReviewDecision {
     }
 }
 
+extension PollingBackoff.BudgetLevel {
+    /// Gray with a healthy budget, orange when slowed, red when polling waits for the reset.
+    var tint: Color {
+        switch self {
+        case .normal: .secondary
+        case .low: .orange
+        case .exhausted: .red
+        }
+    }
+}
+
 extension CIState {
     var glyph: Glyph {
         switch self {

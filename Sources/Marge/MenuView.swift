@@ -276,34 +276,3 @@ struct MenuView: View {
         return SectionHeader(title: section.title, count: count)
     }
 }
-
-extension MenuView {
-    @ViewBuilder
-    var refreshControl: some View {
-        if model.isRefreshing {
-            ProgressView()
-                .controlSize(.mini)
-                .frame(width: 16, height: 16)
-        } else {
-            Button {
-                Task { await model.refresh() }
-            } label: {
-                GlyphImage(glyph: .octicon("sync-16"))
-                    .frame(width: 16, height: 16)
-            }
-            .buttonStyle(.borderless)
-            .tooltip("Refresh now")
-        }
-    }
-
-    func rateLimitHelp(_ rateLimit: RateLimit) -> String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .full
-        let reset = formatter.localizedString(for: rateLimit.resetAt, relativeTo: .now)
-        var text = "GitHub API budget: \(rateLimit.remaining) of \(rateLimit.limit) points left, resets \(reset)"
-        if model.isSlowed {
-            text += "\nPolling every \(Int(model.nextPollInterval)) seconds until the budget recovers"
-        }
-        return text
-    }
-}

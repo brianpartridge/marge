@@ -21,8 +21,10 @@ enum RenderPreview {
         // `MARGE_EMPTY=1` renders the state with no open pull requests.
         let wrapped: any PullRequestSource =
             ProcessInfo.processInfo.environment["MARGE_EMPTY"] == "1"
-            ? EmptyPullRequestSource() : SamplePullRequestSource()
-        let source = DelayedPullRequestSource(delay: .seconds(1), wrapped: wrapped)
+            ? EmptyPullRequestSource() : AppModel.sampleSource
+        // `MARGE_DELAY` longer than the render wait captures the refreshing state.
+        let delay = ProcessInfo.processInfo.environment["MARGE_DELAY"].flatMap(Double.init) ?? 1
+        let source = DelayedPullRequestSource(delay: .seconds(delay), wrapped: wrapped)
         let model = AppModel(source: source, store: tempStore, sessionIndex: .sample, autoStart: false)
 
         // `MARGE_DETACHED=1` renders the floating panel variant. `MARGE_SETTINGS=1` renders Settings.

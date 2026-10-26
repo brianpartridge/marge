@@ -377,8 +377,10 @@ Resizes Marge makes itself, such as fitting to content, never change these value
 - Click opens the pull request in the browser. Click the session line to open the
   Claude session. Context menu: Open on GitHub, Copy URL, Open in Claude for each
   matching session, Mark as Self-Reviewed or Clear Self-Review Mark.
-- Footer: last refresh time, API rate limit remaining, the CI fleet line (5.13),
-  error indicator, Settings…, Quit.
+- Footer: the refresh glyph, the CI fleet line (5.13), error indicator, Settings…,
+  Quit. The refresh glyph spins during a refresh and its tooltip holds the last
+  refresh time, the API budget with its reset time, and the backoff state. It is
+  gray with a healthy budget, orange under 500 points, red under 100.
 - Showing the list refreshes at once and switches polling to the active interval.
   See 7.2.
 
@@ -520,7 +522,8 @@ mergeStateStatus | autoMerge | rollupState | draft`. Check completion does not b
 sees, so the 5 minute detail age covers it.
 
 At 60 seconds with 5 open pull requests the steady state is about 1 point per
-minute plus about 5 points every 5 minutes. The footer shows `remaining/limit`.
+minute plus about 5 points every 5 minutes. The refresh glyph's tooltip shows
+`remaining of limit`.
 
 Adaptive interval: polling runs at the active interval, default 10 seconds, while
 the pop-down or the floating panel is on screen, and at the hidden interval,
@@ -536,10 +539,10 @@ loop sleeps in naps of at most 5 seconds and re-reads the interval each time, so
 the first input after idle brings a refresh within 5 seconds, and an interval
 change in Settings applies without a restart.
 
-Backoff (`PollingBackoff`): under 500 points left, polls wait at least 5 minutes and
-the footer shows "slowed" in orange with the current interval in its tooltip. Under
-100 points, polls wait for the limit to reset and the feed trigger skips its extra
-refresh.
+Backoff (`PollingBackoff`): under 500 points left, polls wait at least 5 minutes,
+the refresh glyph turns orange, and its tooltip names the current interval. Under
+100 points, polls wait for the limit to reset, the glyph turns red, and the feed
+trigger skips its extra refresh. `PollingBackoff.level` gives the three levels.
 
 Pause: while the screen is locked or the Mac sleeps (`ScreenLockObserver` on the
 `com.apple.screenIsLocked` and sleep notifications), the poll and feed loops skip

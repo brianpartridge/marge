@@ -29,4 +29,14 @@ struct PollingBackoffTests {
         #expect(PollingBackoff.shouldSkipExtraRefresh(limit(99)))
         #expect(!PollingBackoff.shouldSkipExtraRefresh(limit(100)))
     }
+
+    @Test func budgetLevelFollowsTheThresholds() {
+        #expect(PollingBackoff.level(nil) == .normal)
+        #expect(PollingBackoff.level(limit(4000)) == .normal)
+        #expect(PollingBackoff.level(limit(500)) == .normal)
+        #expect(PollingBackoff.level(limit(499)) == .low)
+        #expect(PollingBackoff.level(limit(100)) == .low)
+        #expect(PollingBackoff.level(limit(99)) == .exhausted)
+        #expect(PollingBackoff.level(limit(0)) == .exhausted)
+    }
 }

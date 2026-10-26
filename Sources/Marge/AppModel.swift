@@ -194,14 +194,20 @@ final class AppModel {
         ProcessInfo.processInfo.environment["MARGE_SAMPLE"] == "1" || CommandLine.arguments.contains("--sample")
     }
 
+    /// The sample source. `MARGE_BUDGET=<points>` sets the API points it reports as left.
+    static var sampleSource: SamplePullRequestSource {
+        let budget = ProcessInfo.processInfo.environment["MARGE_BUDGET"].flatMap(Int.init)
+        return SamplePullRequestSource(remainingBudget: budget ?? 5000)
+    }
+
     /// Builds the GitHub source from settings, or the sample source with `MARGE_SAMPLE=1`.
     static func makeSource() -> any PullRequestSource {
         if wantsSample {
-            return SamplePullRequestSource()
+            return sampleSource
         }
         if let delay = ProcessInfo.processInfo.environment["MARGE_DELAY"].flatMap(Double.init), delay > 0 {
             // Debug aid: open the menu before data arrives.
-            return DelayedPullRequestSource(delay: .seconds(delay), wrapped: SamplePullRequestSource())
+            return DelayedPullRequestSource(delay: .seconds(delay), wrapped: sampleSource)
         }
         let defaults = UserDefaults.standard
         let ghPath = defaults.string(forKey: SettingsKey.ghPath).flatMap { $0.isEmpty ? nil : $0 }

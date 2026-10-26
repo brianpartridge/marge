@@ -16,13 +16,19 @@ extension PullRequestSource {
 
 /// Returns fixed sample data. Used in previews and with `MARGE_SAMPLE=1`.
 public struct SamplePullRequestSource: PullRequestSource {
-    public init() {}
+    /// The API points the sample reports as left, to show a low budget.
+    public let remainingBudget: Int
+
+    public init(remainingBudget: Int = 5000) {
+        self.remainingBudget = remainingBudget
+    }
 
     public func fetchSnapshot() async throws -> Snapshot {
         Snapshot(
             pullRequests: StackDetector.annotate(PullRequest.samples),
             mergeQueues: RepositoryMergeQueue.samples,
-            rateLimit: RateLimit(cost: 0, remaining: 5000, limit: 5000, resetAt: .now.addingTimeInterval(3600))
+            rateLimit: RateLimit(
+                cost: 0, remaining: remainingBudget, limit: 5000, resetAt: .now.addingTimeInterval(3600))
         )
     }
 }

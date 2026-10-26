@@ -6,14 +6,13 @@ import SwiftUI
 extension MenuView {
     var footer: some View {
         HStack(spacing: 10) {
-            refreshControl
-            if let lastRefresh = model.lastRefresh {
-                Text("Updated \(lastRefresh, style: .relative) ago")
-            }
-            if let rateLimit = model.rateLimit {
-                Text("API \(rateLimit.remaining)/\(rateLimit.limit)\(model.isSlowed ? " · slowed" : "")")
-                    .foregroundStyle(model.isSlowed ? Color.orange : Color.secondary)
-                    .tooltip(rateLimitHelp(rateLimit))
+            RefreshIndicator(
+                isRefreshing: model.isRefreshing,
+                lastRefresh: model.lastRefresh,
+                rateLimit: model.rateLimit,
+                nextPollInterval: model.nextPollInterval
+            ) {
+                Task { await model.refresh() }
             }
             if model.showsFleet {
                 FleetSummary(fleet: model.fleet, status: model.fleetStatus, isOpen: model.showsFleetInList) {
