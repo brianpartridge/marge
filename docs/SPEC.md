@@ -268,10 +268,13 @@ and possibly on other hosts. Marge reads three things (`GitHubActionsFleet`,
   `MARGE_RUNNERS_TOKEN` overrides it, and sample runs never touch the keychain). A
   token that an earlier build kept in `~/Library/Application Support/Marge/runners-token`
   moves into the keychain on first use and the file is removed. The keychain item's
-  access list names the build that created it, so until the app is code signed
-  with a stable identity macOS asks once per new build; Always Allow adds the
-  build. A scripted `--dump` without a terminal disables the prompt and reports
-  the keychain error instead. When GitHub refuses
+  access list names the signed code that created it. An ad-hoc signature changes
+  with every build, so macOS would ask once per build. `make signing-cert`
+  (`Scripts/make-signing-cert.sh`) creates a self-signed code signing identity
+  "Marge Dev" in the login keychain and records its name in `.codesign-identity`,
+  which `make app` signs with; the designated requirement then stays the same
+  across builds and Always Allow holds. A scripted `--dump` without a terminal
+  disables the prompt and reports the keychain error instead. When GitHub refuses
   the organization list (403, or 404 for a user account),
   `GET /repos/{r}/actions/runners` for each of the owner's repositories, which
   needs repo admin. A refusal is remembered for 15 minutes and named in the status

@@ -24,5 +24,10 @@ let package = Package(
             dependencies: ["MargeCore"],
             path: "Tests/MargeCoreTests"
         ),
+        .testTarget(
+            name: "MargeTests",
+            dependencies: ["Marge"],
+            path: "Tests/MargeTests"
+        ),
     ]
 )

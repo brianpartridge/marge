@@ -8,8 +8,10 @@ LINT_PATHS := Sources Tests Package.swift
 VERSION    ?= 0.2.0
 BUILD      := $(shell git rev-list --count HEAD 2>/dev/null || echo 0)
 INSTALL_DIR ?= $(HOME)/Applications
+# The code signing identity: the name in .codesign-identity (see make signing-cert), else ad-hoc.
+CODESIGN_IDENTITY ?= $(shell cat .codesign-identity 2>/dev/null || echo -)
 
-.PHONY: all build release test lint format app run clean icon octicons install
+.PHONY: all build release test lint format app run clean icon octicons install signing-cert
 
 all: build
 
@@ -38,8 +40,11 @@ app: build
 	cp Resources/Assets.car "$(APP)/Contents/Resources/Assets.car"
 	cp -R Sources/Marge/Octicons "$(APP)/Contents/Resources/Octicons"
 	/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $(VERSION)" -c "Set :CFBundleVersion $(BUILD)" "$(APP)/Contents/Info.plist"
-	codesign --force --sign - "$(APP)"
-	@echo "Built $(APP)"
+	codesign --force --sign "$(CODESIGN_IDENTITY)" "$(APP)"
+	@echo "Built $(APP), signed with $(CODESIGN_IDENTITY)"
+
+signing-cert:
+	Scripts/make-signing-cert.sh
 
 install:
 	$(MAKE) app CONFIG=release
