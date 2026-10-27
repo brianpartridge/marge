@@ -77,7 +77,8 @@ enum Dump {
         let vms = (try? tart.listVirtualMachines()).map { TartClient.fleet(from: $0, tartelet: tartelet) } ?? []
         print("Tartelet: \(tartelet.map { "\($0.count) x \($0.templateName)" } ?? "not configured")")
         do {
-            let client = GitHubActionsFleet(api: api)
+            let runnersAPI = RunnersTokenStore.load().map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
+            let client = GitHubActionsFleet(api: api, runnersAPI: runnersAPI)
             let jobs = try await client.jobs(in: repositories)
             let runners = await client.runners(in: repositories)
             print("Runners: \(runners.note ?? "none asked")")

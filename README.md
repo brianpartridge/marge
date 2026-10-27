@@ -179,10 +179,14 @@ Gates, and Notifications.
   progress, and the jobs in line for a runner with the time until one frees up.
   The estimates come from the run times of recent successful jobs. Jobs come from
   the Actions API of your pull request repositories, filtered by the runner label.
-  Runners come from GitHub's runner list: the organization's when your token has
-  the `admin:org` scope and you are an org admin (`gh auth refresh -s admin:org`),
-  else each repository's when you are a repo admin. VMs on this Mac come from
-  `tart list`, so a stopped VM shows even without a runner list.
+  Runners come from GitHub's runner list. The organization's list needs read
+  access to its self-hosted runners: create a fine-grained personal access token
+  for the organization with the "Self-hosted runners" permission set to read-only,
+  and paste it into Settings. Marge uses it for the runner list only and keeps it
+  in `~/Library/Application Support/Marge/runners-token`, readable by you alone.
+  Without it, Marge tries your `gh` token, which needs `admin:org` from an org
+  admin, then each repository's list, which needs repo admin. VMs on this Mac
+  come from `tart list`, so a stopped VM shows even without a runner list.
 - **GitHub.** The search query (default `is:pr is:open author:@me archived:false`),
   an optional path to `gh`, and the agent commit email marker (default `+claude`).
   Each field applies one second after you stop typing, or when you press Return.

@@ -257,12 +257,19 @@ and possibly on other hosts. Marge reads three things (`GitHubActionsFleet`,
   progress. A running job's `runner_name` is the runner that runs it. Every GET is
   conditional, so unchanged replies cost no REST budget. The REST budget is
   tracked apart from the GraphQL budget, and the poll pauses under 100 requests.
-- Runners: for each repository owner, `GET /orgs/{owner}/actions/runners`, which
-  needs an org admin and the `admin:org` scope on the `gh` token. When GitHub
-  refuses it (403, or 404 for a user account), `GET /repos/{r}/actions/runners`
-  for each of the owner's repositories, which needs repo admin. A refusal is
-  remembered for 15 minutes. Runners are kept to the fleet label. Each one has a
-  name, `online` or `offline`, and a `busy` flag. Tartelet names runners after
+- Runners: for each repository owner, `GET /orgs/{owner}/actions/runners`. It
+  needs a token that may read the organization's self-hosted runners. The `gh`
+  token is a classic token, which needs `admin:org` from an org admin, so Settings
+  takes an optional runners token: a fine-grained token with read access to the
+  organization's self-hosted runners, which an org member can hold. Marge uses it
+  for the runner lists only, through a second `GitHubAPI`, and keeps it in
+  `~/Library/Application Support/Marge/runners-token` with owner-only permissions
+  (`RunnersTokenStore`; `MARGE_RUNNERS_TOKEN` overrides it). When GitHub refuses
+  the organization list (403, or 404 for a user account),
+  `GET /repos/{r}/actions/runners` for each of the owner's repositories, which
+  needs repo admin. A refusal is remembered for 15 minutes and named in the status
+  text with a hint on the token. Runners are kept to the fleet label. Each one has
+  a name, `online` or `offline`, and a `busy` flag. Tartelet names runners after
   their VMs, and removes an ephemeral runner once its job ends.
 - VMs: `tart list --format json`, filtered to Tartelet's clones. Tartelet stores
   its template name and VM count in its defaults domain `dk.shape.Tartelet`, and
@@ -509,7 +516,8 @@ no heading, because the selected sidebar row names the pane.
   shows itself, the polling interval, the early-refresh trigger and its last result.
 - **GitHub**: the search query, the agent commit email marker, the Linear workspace
   (each applies one second after typing stops, or on Return, by rebuilding the source),
-  for ticket links, the path to `gh`.
+  for ticket links, the CI fleet (toggle, runner label, `tart` path, and the
+  read-only runners token, which restarts the fleet poll instead), the path to `gh`.
 - **Review Gates**: who needs the owner's review, and the gates before a pull request
   is ready for them.
 - **Notifications**: one toggle per event and a test button.

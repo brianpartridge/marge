@@ -232,6 +232,7 @@ struct GitHubPane: View {
     @AppStorage(SettingsKey.fleetEnabled) private var fleetEnabled = true
     @AppStorage(SettingsKey.fleetLabel) private var fleetLabel = SettingsKey.defaultFleetLabel
     @AppStorage(SettingsKey.tartPath) private var tartPath = TartClient.defaultPath
+    @State private var runnersToken = RunnersTokenStore.load() ?? ""
     /// Waits for typing to stop before the source is rebuilt.
     @State private var pendingApply: Task<Void, Never>?
 
@@ -270,15 +271,13 @@ struct GitHubPane: View {
                     }
                 settingField("Runner label", text: $fleetLabel)
                 settingField("Path to tart", text: $tartPath)
-                Text(
-                    "Jobs with the label come from the Actions API of your pull request repositories. "
-                        + "Runners come from GitHub when your token may list them: the organization's "
-                        + "(needs an org admin and the admin:org scope) or each repository's (needs repo admin). "
-                        + "VMs on this Mac come from `tart list`, named after Tartelet's template. "
-                        + "Click the fleet line in the footer to open or close the job list. \(model.fleetStatus)."
-                )
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                settingField("Runners token (fine-grained, read-only)", text: $runnersToken, secure: true) {
+                    RunnersTokenStore.save(runnersToken)
+                    model.startFleetPolling()
+                }
+                Text("\(Self.fleetCaption) \(model.fleetStatus).")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section("Authentication") {
@@ -290,21 +289,39 @@ struct GitHubPane: View {
         }
     }
 
-    /// A text field whose value reaches the source one second after the last keystroke, or on Return.
+    /// A text field whose value is applied one second after the last keystroke, or on Return.
+    /// The default action rebuilds the GitHub source.
     ///
     /// `AppStorage` saves every keystroke, so a field that only applied on Return left
     /// the running source on the old value when the window closed without Return.
-    private func settingField(_ title: String, text: Binding<String>) -> some View {
-        TextField(title, text: text)
-            .onSubmit(applyNow)
-            .onChange(of: text.wrappedValue) {
-                pendingApply?.cancel()
-                pendingApply = Task {
-                    try? await Task.sleep(for: .seconds(1))
-                    guard !Task.isCancelled else { return }
-                    applyNow()
-                }
+    private func settingField(
+        _ title: String, text: Binding<String>, secure: Bool = false, apply: (() -> Void)? = nil
+    ) -> some View {
+        let run = {
+            pendingApply?.cancel()
+            pendingApply = nil
+            if let apply {
+                apply()
+            } else {
+                model.reconfigureSource()
             }
+        }
+        return Group {
+            if secure {
+                SecureField(title, text: text)
+            } else {
+                TextField(title, text: text)
+            }
+        }
+        .onSubmit(run)
+        .onChange(of: text.wrappedValue) {
+            pendingApply?.cancel()
+            pendingApply = Task {
+                try? await Task.sleep(for: .seconds(1))
+                guard !Task.isCancelled else { return }
+                run()
+            }
+        }
     }
 
     private func applyNow() {

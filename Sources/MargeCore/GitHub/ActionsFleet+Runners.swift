@@ -98,9 +98,11 @@ extension GitHubActionsFleet {
 
     /// The fleet's runners as GitHub lists them, for the owners of the repositories.
     ///
-    /// The organization list covers every runner at once but needs an org admin, or
-    /// the `admin:org` scope on a `gh` token. When GitHub refuses it, each repository's
-    /// list is read instead, which needs admin rights on the repository.
+    /// The organization list covers every runner at once. It needs a token that may
+    /// read the organization's self-hosted runners: a fine-grained runners token with
+    /// that read permission, or a `gh` token with `admin:org` from an org admin. When
+    /// GitHub refuses it, each repository's list is read instead, which needs admin
+    /// rights on the repository.
     public func runners(in repositories: [String]) async -> RunnersReport {
         var report = RunnersReport()
         var seen: Set<Int> = []
@@ -150,7 +152,7 @@ extension GitHubActionsFleet {
         case refused(String, status: Int?)
     }
 
-    /// One runner list. A 403 or 404 is remembered for `accessRetryInterval`; other errors are not.
+    /// One runner list. An HTTP refusal is remembered for `accessRetryInterval`; other errors are not.
     private func runnerList(path: String, scope: String) async -> RunnerListResult {
         if let refused = refusedScopes[scope] {
             if Date.now.timeIntervalSince(refused.at) < Self.accessRetryInterval {
@@ -159,11 +161,12 @@ extension GitHubActionsFleet {
             refusedScopes[scope] = nil
         }
         do {
-            let reply = try await api.rest(
+            let reply = try await (runnersAPI ?? api).rest(
                 path: path, query: [URLQueryItem(name: "per_page", value: "100")], as: RunnersReply.self)
             return .list(reply.runners.compactMap { Self.fleetRunner($0, scope: scope, label: label) })
-        } catch GitHubError.http(let status, let body) where status == 403 || status == 404 {
-            let reason = Self.refusalReason(scope: scope, status: status, body: body)
+        } catch GitHubError.http(let status, let body) {
+            let reason = Self.refusalReason(
+                scope: scope, status: status, body: body, usesRunnersToken: runnersAPI != nil)
             refusedScopes[scope] = Refusal(at: .now, reason: reason, status: status)
             return .refused(reason, status: status)
         } catch {
@@ -171,15 +174,20 @@ extension GitHubActionsFleet {
         }
     }
 
-    /// GitHub's message for a refused list, with the `gh` scope hint for an organization.
-    static func refusalReason(scope: String, status: Int, body: String) -> String {
+    /// GitHub's message for a refused list, with a hint on the token for an organization.
+    static func refusalReason(scope: String, status: Int, body: String, usesRunnersToken: Bool) -> String {
         struct Message: Decodable {
             let message: String
         }
         let message = (try? JSONDecoder().decode(Message.self, from: Data(body.utf8)))?.message ?? "HTTP \(status)"
         var reason = "\(scope): \(message)"
-        if status == 403, scope.hasPrefix("organization ") {
-            reason += " (gh auth refresh -s admin:org adds the scope)"
+        if status == 401, usesRunnersToken {
+            reason += " (the runners token is not valid)"
+        } else if status == 403, scope.hasPrefix("organization ") {
+            reason +=
+                usesRunnersToken
+                ? " (the runners token needs read access to the organization's self-hosted runners)"
+                : " (set a runners token in Settings, or add the admin:org scope to gh as an org admin)"
         }
         return reason
     }

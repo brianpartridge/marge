@@ -57,7 +57,8 @@ extension AppModel {
             fleetStatus = "No GitHub source"
             return
         }
-        let client = GitHubActionsFleet(api: api, label: fleetLabel)
+        let runnersAPI = RunnersTokenStore.load().map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
+        let client = GitHubActionsFleet(api: api, runnersAPI: runnersAPI, label: fleetLabel)
         let tart = TartClient(path: tartPath)
         fleetStatus = "Starting"
         fleetTask = Task { [weak self] in

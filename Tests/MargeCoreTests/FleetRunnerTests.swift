@@ -37,11 +37,16 @@ struct FleetRunnerTests {
         #expect(runners[0].labels == ["self-hosted", "tartelet"])
     }
 
-    @Test func refusalReasonQuotesGitHubAndHintsTheScope() {
+    @Test func refusalReasonQuotesGitHubAndHintsTheToken() {
         let body = #"{"message": "You must be an org admin.", "status": "403"}"#
-        let reason = GitHubActionsFleet.refusalReason(scope: "organization acme", status: 403, body: body)
-        #expect(reason == "organization acme: You must be an org admin. (gh auth refresh -s admin:org adds the scope)")
-        let repo = GitHubActionsFleet.refusalReason(scope: "repository acme/app", status: 404, body: "not json")
+        let viaGH = GitHubActionsFleet.refusalReason(
+            scope: "organization acme", status: 403, body: body, usesRunnersToken: false)
+        #expect(viaGH.hasPrefix("organization acme: You must be an org admin. (set a runners token in Settings"))
+        let viaToken = GitHubActionsFleet.refusalReason(
+            scope: "organization acme", status: 403, body: body, usesRunnersToken: true)
+        #expect(viaToken.hasSuffix("(the runners token needs read access to the organization's self-hosted runners)"))
+        let repo = GitHubActionsFleet.refusalReason(
+            scope: "repository acme/app", status: 404, body: "not json", usesRunnersToken: false)
         #expect(repo == "repository acme/app: HTTP 404")
     }
 

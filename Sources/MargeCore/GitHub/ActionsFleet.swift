@@ -5,11 +5,14 @@ import Foundation
 /// Jobs: every queued or running workflow run in the watched repositories, then each
 /// run's jobs, kept to the ones whose labels include the fleet label. A job's
 /// `runner_name` says which runner runs it. Runners: the organization's list when the
-/// token may read it, else each repository's list. A refused list is retried after
+/// token may read it, else each repository's list, through `runnersAPI` when a
+/// read-only runners token is set. A refused list is retried after
 /// `accessRetryInterval`. Every GET is conditional, so unchanged replies cost nothing.
 public actor GitHubActionsFleet {
     public let label: String
     let api: GitHubAPI
+    /// A client with a token that may read the runner lists, else nil to use `api`.
+    let runnersAPI: GitHubAPI?
     /// The REST budget seen on the last poll.
     public private(set) var lastRateLimit: RateLimit?
     /// Run times of recent completed fleet jobs, for the forecast.
@@ -34,8 +37,9 @@ public actor GitHubActionsFleet {
     /// How long a refused runner list waits before Marge asks again.
     public static let accessRetryInterval: TimeInterval = 15 * 60
 
-    public init(api: GitHubAPI, label: String = "tartelet") {
+    public init(api: GitHubAPI, runnersAPI: GitHubAPI? = nil, label: String = "tartelet") {
         self.api = api
+        self.runnersAPI = runnersAPI
         self.label = label
     }
 
