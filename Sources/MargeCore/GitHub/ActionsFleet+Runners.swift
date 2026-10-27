@@ -106,6 +106,9 @@ extension GitHubActionsFleet {
     public func runners(in repositories: [String]) async -> RunnersReport {
         var report = RunnersReport()
         var seen: Set<Int> = []
+        // A personal account has no organization list (404). Its refusal is noise once another
+        // owner's list served runners, so it is kept apart and dropped in that case.
+        var userAccountRefusals: [String] = []
         let byOwner = Dictionary(grouping: repositories) { String($0.prefix { $0 != "/" }) }
         for (owner, repos) in byOwner.sorted(by: { $0.key < $1.key }) {
             let organization = "organization \(owner)"
@@ -136,12 +139,20 @@ extension GitHubActionsFleet {
                 }
             }
             if !served {
-                report.refusals.append("No runner list for \(owner): " + reasons.joined(separator: "; "))
+                let refusal = "No runner list for \(owner): " + reasons.joined(separator: "; ")
+                if organizationStatus == 404 {
+                    userAccountRefusals.append(refusal)
+                } else {
+                    report.refusals.append(refusal)
+                }
             } else if found == 0, organizationStatus == 403 {
                 // A user account has no organization list, which is fine. A refused one with
                 // empty repository lists means the runners belong to the organization.
                 report.refusals.append(reasons[0])
             }
+        }
+        if report.runners.isEmpty {
+            report.refusals.append(contentsOf: userAccountRefusals)
         }
         return report
     }
