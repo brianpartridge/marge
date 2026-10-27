@@ -57,11 +57,13 @@ extension AppModel {
             fleetStatus = "No GitHub source"
             return
         }
-        let runnersAPI = RunnersTokenStore.load().map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
-        let client = GitHubActionsFleet(api: api, runnersAPI: runnersAPI, label: fleetLabel)
+        let label = fleetLabel
         let tart = TartClient(path: tartPath)
         fleetStatus = "Starting"
         fleetTask = Task { [weak self] in
+            // The keychain read may prompt, so it waits here instead of on the main thread.
+            let runnersAPI = await RunnersTokenStore.load().map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
+            let client = GitHubActionsFleet(api: api, runnersAPI: runnersAPI, label: label)
             while !Task.isCancelled {
                 guard let self else { return }
                 if !self.isPaused {
@@ -93,7 +95,7 @@ extension AppModel {
                 hasRunnerList: !runners.runners.isEmpty,
                 durations: await client.durations
             )
-            let notes = [vms.note, runners.note].compactMap { $0 }
+            let notes = [vms.note, runners.note, RunnersTokenStore.lastProblem].compactMap { $0 }
             fleetStatus = (["\(fleet?.summary ?? "") at \(stamp)"] + notes).joined(separator: ". ")
         } catch {
             fleetStatus = "Error at \(stamp): \(error.localizedDescription)"

@@ -7,6 +7,7 @@ import MargeCore
 enum Dump {
     @MainActor
     static func run() async -> Int32 {
+        RunnersTokenStore.disablePromptsWhenHeadless()
         let source = AppModel.makeSource()
         let policy = SelfReviewPolicy.default
         let marks = ReviewedHeadsStore.default().load()
@@ -77,15 +78,11 @@ enum Dump {
         let vms = (try? tart.listVirtualMachines()).map { TartClient.fleet(from: $0, tartelet: tartelet) } ?? []
         print("Tartelet: \(tartelet.map { "\($0.count) x \($0.templateName)" } ?? "not configured")")
         do {
-            let runnersAPI = RunnersTokenStore.load().map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
+            let runnersAPI = await RunnersTokenStore.load().map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
             let client = GitHubActionsFleet(api: api, runnersAPI: runnersAPI)
             let jobs = try await client.jobs(in: repositories)
             let runners = await client.runners(in: repositories)
-            print("Runners: \(runners.note ?? "none asked")")
-            for runner in runners.runners {
-                let state = runner.isOnline ? (runner.isBusy ? "busy" : "online") : "offline"
-                print("  \(runner.name): \(state), labels \(runner.labels.joined(separator: ",")), \(runner.scope)")
-            }
+            describeRunners(runners)
             let durations = await client.durations
             let fleet = FleetSnapshot(
                 vms: FleetVM.merge(local: vms, runners: runners.runners), jobs: jobs,
@@ -113,6 +110,19 @@ enum Dump {
             }
         } catch {
             print("Fleet poll failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// The runner list, its source or refusal, and any keychain problem with the token.
+    @MainActor
+    private static func describeRunners(_ runners: GitHubActionsFleet.RunnersReport) {
+        print("Runners: \(runners.note ?? "none asked")")
+        if let problem = RunnersTokenStore.lastProblem {
+            print("  \(problem)")
+        }
+        for runner in runners.runners {
+            let state = runner.isOnline ? (runner.isBusy ? "busy" : "online") : "offline"
+            print("  \(runner.name): \(state), labels \(runner.labels.joined(separator: ",")), \(runner.scope)")
         }
     }
 

@@ -232,7 +232,9 @@ struct GitHubPane: View {
     @AppStorage(SettingsKey.fleetEnabled) private var fleetEnabled = true
     @AppStorage(SettingsKey.fleetLabel) private var fleetLabel = SettingsKey.defaultFleetLabel
     @AppStorage(SettingsKey.tartPath) private var tartPath = TartClient.defaultPath
-    @State private var runnersToken = RunnersTokenStore.load() ?? ""
+    @State var runnersToken = ""
+    /// The token as the keychain holds it, so an unchanged field never writes it again.
+    @State var storedRunnersToken = ""
     /// Waits for typing to stop before the source is rebuilt.
     @State private var pendingApply: Task<Void, Never>?
 
@@ -271,10 +273,7 @@ struct GitHubPane: View {
                     }
                 settingField("Runner label", text: $fleetLabel)
                 settingField("Path to tart", text: $tartPath)
-                settingField("Runners token (fine-grained, read-only)", text: $runnersToken, secure: true) {
-                    RunnersTokenStore.save(runnersToken)
-                    model.startFleetPolling()
-                }
+                runnersTokenField
                 Text("\(Self.fleetCaption) \(model.fleetStatus).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -294,7 +293,7 @@ struct GitHubPane: View {
     ///
     /// `AppStorage` saves every keystroke, so a field that only applied on Return left
     /// the running source on the old value when the window closed without Return.
-    private func settingField(
+    func settingField(
         _ title: String, text: Binding<String>, secure: Bool = false, apply: (() -> Void)? = nil
     ) -> some View {
         let run = {

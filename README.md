@@ -183,7 +183,8 @@ Gates, and Notifications.
   access to its self-hosted runners: create a fine-grained personal access token
   for the organization with the "Self-hosted runners" permission set to read-only,
   and paste it into Settings. Marge uses it for the runner list only and keeps it
-  in `~/Library/Application Support/Marge/runners-token`, readable by you alone.
+  in your login keychain as "Marge GitHub runners token". Until the app is code
+  signed, macOS asks once per new build to allow access; choose Always Allow.
   Without it, Marge tries your `gh` token, which needs `admin:org` from an org
   admin, then each repository's list, which needs repo admin. VMs on this Mac
   come from `tart list`, so a stopped VM shows even without a runner list.

@@ -262,9 +262,16 @@ and possibly on other hosts. Marge reads three things (`GitHubActionsFleet`,
   token is a classic token, which needs `admin:org` from an org admin, so Settings
   takes an optional runners token: a fine-grained token with read access to the
   organization's self-hosted runners, which an org member can hold. Marge uses it
-  for the runner lists only, through a second `GitHubAPI`, and keeps it in
-  `~/Library/Application Support/Marge/runners-token` with owner-only permissions
-  (`RunnersTokenStore`; `MARGE_RUNNERS_TOKEN` overrides it). When GitHub refuses
+  for the runner lists only, through a second `GitHubAPI`, and keeps it in the
+  login keychain as the generic password "Marge GitHub runners token"
+  (`KeychainItem` in `MargeCore`, `RunnersTokenStore` in the app;
+  `MARGE_RUNNERS_TOKEN` overrides it, and sample runs never touch the keychain). A
+  token that an earlier build kept in `~/Library/Application Support/Marge/runners-token`
+  moves into the keychain on first use and the file is removed. The keychain item's
+  access list names the build that created it, so until the app is code signed
+  with a stable identity macOS asks once per new build; Always Allow adds the
+  build. A scripted `--dump` without a terminal disables the prompt and reports
+  the keychain error instead. When GitHub refuses
   the organization list (403, or 404 for a user account),
   `GET /repos/{r}/actions/runners` for each of the owner's repositories, which
   needs repo admin. A refusal is remembered for 15 minutes and named in the status

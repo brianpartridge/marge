@@ -27,7 +27,7 @@ enum Help {
           MARGE_DEBUG=1                Print window geometry and other diagnostics.
           MARGE_DELAY=<seconds>        Delay sample data, to open the menu before it arrives.
           MARGE_BUDGET=<points>        With sample data, report this many API points left.
-          MARGE_RUNNERS_TOKEN=<token>  Use this token for GitHub's runner list, instead of the saved one.
+          MARGE_RUNNERS_TOKEN=<token>  Use this token for GitHub's runner list, instead of the keychain's.
           MARGE_AUTO_OPEN=1[,4]        Click the status item after each delay: open, then close.
           MARGE_AUTO_CLICK=1[,4]       Like MARGE_AUTO_OPEN, with mouse events the click monitor sees.
           MARGE_AUTO_DETACH=1          Open the floating panel at launch.
