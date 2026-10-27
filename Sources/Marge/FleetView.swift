@@ -2,8 +2,8 @@ import AppKit
 import MargeCore
 import SwiftUI
 
-/// The fleet's work in the list: one lane per VM with its job, then the jobs that wait
-/// for a runner, oldest first. Shown only while a job runs or waits.
+/// The fleet's work in the list: one lane per runner or VM with its job, then the jobs
+/// that wait for a runner, oldest first.
 struct FleetBlock: View {
     let fleet: FleetSnapshot
 
@@ -11,14 +11,12 @@ struct FleetBlock: View {
         SectionHeader(title: "CI fleet", count: fleet.running.count + fleet.queued.count)
         VStack(alignment: .leading, spacing: 4) {
             ForEach(fleet.vms) { vm in
-                let job = fleet.job(on: vm)
-                FleetLaneLine(
-                    name: vm.name, isRunning: vm.isRunning, job: job, estimate: job.flatMap(fleet.estimate(for:)))
+                let state = fleet.state(of: vm)
+                FleetLaneLine(name: vm.name, state: state, estimate: state.job.flatMap(fleet.estimate(for:)))
             }
             ForEach(fleet.elsewhere) { job in
                 FleetLaneLine(
-                    name: job.runnerName ?? "another runner", isRunning: true, job: job,
-                    estimate: fleet.estimate(for: job))
+                    name: job.runnerName ?? "another runner", state: .running(job), estimate: fleet.estimate(for: job))
             }
             if !fleet.queued.isEmpty {
                 Text("Waiting for a runner")
@@ -39,14 +37,15 @@ struct FleetBlock: View {
 /// `▣ macos-runner-1   Tests › Build (merge queue #98)   ▬▬▬▭▭ 6 of ~12 min`
 struct FleetLaneLine: View {
     let name: String
-    let isRunning: Bool
-    let job: FleetJob?
+    let state: LaneState
     let estimate: JobEstimate?
+
+    private var job: FleetJob? { state.job }
 
     var body: some View {
         HStack(spacing: 6) {
             GlyphImage(glyph: .octicon("server-16"))
-                .foregroundStyle(tint)
+                .foregroundStyle(state.tint)
             Text(name)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -68,8 +67,8 @@ struct FleetLaneLine: View {
                         .monospacedDigit()
                 }
             } else {
-                Text(isRunning ? "idle" : "stopped")
-                    .foregroundStyle(isRunning ? Color.secondary : Color.red)
+                Text(state.title)
+                    .foregroundStyle(state == .idle ? Color.secondary : state.tint)
                 Spacer(minLength: 4)
             }
         }
@@ -83,17 +82,12 @@ struct FleetLaneLine: View {
         .tooltip(help)
     }
 
-    private var tint: Color {
-        guard isRunning else { return .red }
-        return job == nil ? .secondary : .green
-    }
-
     private func elapsed(_ job: FleetJob) -> TimeInterval {
         job.since.map { Date.now.timeIntervalSince($0) } ?? 0
     }
 
     private var help: String {
-        guard let job else { return "\(name): \(isRunning ? "up, no job" : "not running")" }
+        guard let job else { return "\(name): \(state.detail)" }
         var lines = ["\(name) runs \(job.summary) for \(Durations.since(job.since))", job.repositoryName]
         if let estimate, estimate.expected > 0 {
             let typical = "Typical run time \(Durations.short(estimate.expected))"

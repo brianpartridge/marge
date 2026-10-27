@@ -247,33 +247,49 @@ pull request. Every line has a tooltip with the full state.
 
 ### 5.13 CI fleet
 
-The owner's self-hosted runners are Tart VMs that Tartelet manages on the same
-Mac. The runners API needs org admin, so Marge reads the work instead:
+The owner's self-hosted runners are Tart VMs that Tartelet manages, on this Mac
+and possibly on other hosts. Marge reads three things (`GitHubActionsFleet`,
+`TartClient`):
 
 - Jobs: for each listed repository, `GET /repos/{r}/actions/runs?status=queued`
   and `status=in_progress`, then `GET /repos/{r}/actions/runs/{id}/jobs`. Jobs
   whose labels include the fleet label (default `tartelet`) are kept, queued or in
-  progress. A running job's `runner_name` is the VM that runs it. Every GET is
+  progress. A running job's `runner_name` is the runner that runs it. Every GET is
   conditional, so unchanged replies cost no REST budget. The REST budget is
   tracked apart from the GraphQL budget, and the poll pauses under 100 requests.
+- Runners: for each repository owner, `GET /orgs/{owner}/actions/runners`, which
+  needs an org admin and the `admin:org` scope on the `gh` token. When GitHub
+  refuses it (403, or 404 for a user account), `GET /repos/{r}/actions/runners`
+  for each of the owner's repositories, which needs repo admin. A refusal is
+  remembered for 15 minutes. Runners are kept to the fleet label. Each one has a
+  name, `online` or `offline`, and a `busy` flag. Tartelet names runners after
+  their VMs, and removes an ephemeral runner once its job ends.
 - VMs: `tart list --format json`, filtered to Tartelet's clones. Tartelet stores
   its template name and VM count in its defaults domain `dk.shape.Tartelet`, and
   names clones `<template>-1` … `<template>-N`. Without those settings every local
   VM with a numeric suffix counts.
 
-`FleetSnapshot` joins the two: busy VMs are those with a running job, the backlog
-is the queued jobs oldest first, and jobs on runners outside the fleet are listed
-apart. The footer shows `2/2 busy · 4 queued`, orange with a backlog and red when
-a VM is stopped. Its tooltip lists each VM with its job and run time, the queued
-jobs with their wait, and the last poll's status. The fleet polls on its own
-cadence: 30 seconds while the list is on screen and you are active, 2 minutes
-otherwise. Settings has a toggle, the label, and the `tart` path.
+`FleetVM.merge` makes the lanes: the local VMs first, each joined with its GitHub
+runner by name, then the runners on other hosts by name. `FleetSnapshot.state`
+gives each lane one `LaneState`: `running` a watched job, `busy` (GitHub's flag,
+with a job outside the watched repositories), `idle`, `starting` (a local VM is
+booted but GitHub lists no runner for it yet, only when GitHub listed at least
+one fleet runner, since an empty list may mean an unreadable scope), `stopped`
+(a local VM is down), or `offline` (a runner on another host). The
+backlog is the queued jobs oldest first, and jobs on runners outside the lanes
+are listed apart. The footer shows `2/3 busy · 4 queued`, orange with a backlog
+and red when a lane is stopped or offline. Its tooltip lists each lane with its
+job and run time or its state, the queued jobs with their wait, and the last
+poll's status, which names the runner list's source or GitHub's refusal. The
+fleet polls on its own cadence: 30 seconds while the list is on screen and you
+are active, 2 minutes otherwise. Settings has a toggle, the label, and the
+`tart` path.
 
 A click on the footer line opens a "CI fleet" block under the pull requests,
 and a second click closes it. The choice persists. The block shows one lane per
-VM with its job, a progress bar against the job's typical run time, and
-"6 min of ~12 min", or "idle" or "stopped". Then "Waiting for a runner" lists
-the queued jobs in order with their wait and "starts in ~4 min". Each line opens
+runner or VM with its job, a progress bar against the job's typical run time, and
+"6 min of ~12 min", or its state word. Then "Waiting for a runner" lists the
+queued jobs in order with their wait and "starts in ~4 min". Each line opens
 its job on GitHub.
 
 Estimates (`FleetForecast`): `JobDurations` keeps the last 10 run times of each
@@ -282,9 +298,10 @@ median of every job as the fallback for a job without history. The history
 comes from the last 10 completed runs of each workflow seen with fleet jobs,
 read every 20 minutes through `GET /repos/{r}/actions/workflows/{id}/runs`. The
 forecast simulates the fleet: a running job frees its lane after its typical
-time minus the elapsed time, at least 30 seconds, an idle running VM is free
-now, and each queued job, oldest first, takes the first free lane. Without any
-history there are no estimates and the lines show the wait alone.
+time minus the elapsed time, at least 30 seconds, an idle lane is free now, a
+starting or busy lane frees in 30 seconds, and each queued job, oldest first,
+takes the first free lane. Without any history there are no estimates and the
+lines show the wait alone.
 
 ### 5.14 Phase and self-review
 

@@ -20,7 +20,7 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 ## Layout
 
 - `Sources/MargeCore` holds the models, status logic, GitHub client, merge queues, the CI fleet readers
-  (`ActionsFleet.swift`, `Tart.swift`), and the Claude session index. It has no UI imports.
+  (`ActionsFleet.swift`, `ActionsFleet+Runners.swift`, `Tart.swift`), and the Claude session index. It has no UI imports.
 - `Sources/Marge` holds the SwiftUI app: menu bar label, pop-down menu, settings.
 - `Tests/MargeCoreTests` holds Swift Testing tests for `MargeCore`.
 - `Resources/Info.plist` is the bundle manifest used by `make app`. `Resources/AppIcon.icns` is the app icon.

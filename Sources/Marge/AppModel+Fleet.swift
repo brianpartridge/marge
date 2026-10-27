@@ -1,7 +1,7 @@
 import Foundation
 import MargeCore
 
-/// The self-hosted CI fleet: Tartelet's VMs and the jobs that run on them or wait for them.
+/// The self-hosted CI fleet: the runners GitHub lists, Tartelet's VMs, and the jobs on them or waiting.
 extension AppModel {
     // MARK: - CI fleet
 
@@ -33,7 +33,7 @@ extension AppModel {
         return stored.isEmpty ? TartClient.defaultPath : stored
     }
 
-    /// Polls the fleet on its own cadence. The jobs come from GitHub, the VMs from `tart list`.
+    /// Polls the fleet on its own cadence. Jobs and runners come from GitHub, the VMs from `tart list`.
     func startFleetPolling() {
         fleetTask?.cancel()
         fleetTask = nil
@@ -84,9 +84,16 @@ extension AppModel {
         let stamp = Date.now.formatted(date: .omitted, time: .shortened)
         do {
             let jobs = try await client.jobs(in: repositories)
+            let runners = await client.runners(in: repositories)
             let vms = await Self.fleetVMs(tart: tart)
-            fleet = FleetSnapshot(vms: vms.vms, jobs: jobs, durations: await client.durations)
-            fleetStatus = "\(fleet?.summary ?? "") at \(stamp)" + (vms.note.map { ". \($0)" } ?? "")
+            fleet = FleetSnapshot(
+                vms: FleetVM.merge(local: vms.vms, runners: runners.runners),
+                jobs: jobs,
+                hasRunnerList: !runners.runners.isEmpty,
+                durations: await client.durations
+            )
+            let notes = [vms.note, runners.note].compactMap { $0 }
+            fleetStatus = (["\(fleet?.summary ?? "") at \(stamp)"] + notes).joined(separator: ". ")
         } catch {
             fleetStatus = "Error at \(stamp): \(error.localizedDescription)"
         }

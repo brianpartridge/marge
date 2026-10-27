@@ -187,6 +187,18 @@ extension ReviewDecision {
     }
 }
 
+extension LaneState {
+    /// Green with work, gray idle, orange while a runner registers, red when down.
+    var tint: Color {
+        switch self {
+        case .running, .busy: .green
+        case .idle: .secondary
+        case .starting: .orange
+        case .stopped, .offline: .red
+        }
+    }
+}
+
 extension PollingBackoff.BudgetLevel {
     /// Gray with a healthy budget, orange when slowed, red when polling waits for the reset.
     var tint: Color {

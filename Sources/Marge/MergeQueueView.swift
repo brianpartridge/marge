@@ -121,7 +121,7 @@ struct FleetSummary: View {
 
     private var tint: Color {
         guard let fleet else { return .secondary }
-        if fleet.vms.contains(where: { !$0.isRunning }) { return .red }
+        if fleet.hasDownLane { return .red }
         return fleet.queued.isEmpty ? .secondary : .orange
     }
 
@@ -132,7 +132,7 @@ struct FleetSummary: View {
             if let job = fleet.job(on: vm) {
                 lines.append("\(vm.name): \(job.summary), \(Durations.since(job.since))")
             } else {
-                lines.append("\(vm.name): \(vm.isRunning ? "idle" : "stopped")")
+                lines.append("\(vm.name): \(fleet.state(of: vm).title)")
             }
         }
         for job in fleet.elsewhere {

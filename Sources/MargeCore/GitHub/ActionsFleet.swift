@@ -1,14 +1,15 @@
 import Foundation
 
-/// Reads the self-hosted fleet's workload from the GitHub Actions REST API.
+/// Reads the self-hosted fleet's workload and runners from the GitHub Actions REST API.
 ///
-/// The runners API needs org admin, so Marge reads the jobs instead: every queued
-/// or running workflow run in the watched repositories, then each run's jobs, kept
-/// to the ones whose labels include the fleet label. A job's `runner_name` says
-/// which VM runs it. Every GET is conditional, so unchanged replies cost nothing.
+/// Jobs: every queued or running workflow run in the watched repositories, then each
+/// run's jobs, kept to the ones whose labels include the fleet label. A job's
+/// `runner_name` says which runner runs it. Runners: the organization's list when the
+/// token may read it, else each repository's list. A refused list is retried after
+/// `accessRetryInterval`. Every GET is conditional, so unchanged replies cost nothing.
 public actor GitHubActionsFleet {
     public let label: String
-    private let api: GitHubAPI
+    let api: GitHubAPI
     /// The REST budget seen on the last poll.
     public private(set) var lastRateLimit: RateLimit?
     /// Run times of recent completed fleet jobs, for the forecast.
@@ -21,63 +22,21 @@ public actor GitHubActionsFleet {
     /// Completed runs read per workflow.
     public static let historyRuns = 10
 
+    /// A refused runner list: GitHub's reason, the HTTP status, and when.
+    struct Refusal {
+        let at: Date
+        let reason: String
+        let status: Int
+    }
+
+    /// Scopes whose runner list GitHub refused.
+    var refusedScopes: [String: Refusal] = [:]
+    /// How long a refused runner list waits before Marge asks again.
+    public static let accessRetryInterval: TimeInterval = 15 * 60
+
     public init(api: GitHubAPI, label: String = "tartelet") {
         self.api = api
         self.label = label
-    }
-
-    public struct RunsReply: Decodable, Sendable {
-        public struct Run: Decodable, Sendable {
-            public struct PullRequestRef: Decodable, Sendable {
-                public let number: Int
-            }
-
-            public let id: Int
-            public let name: String?
-            public let event: String
-            public let headBranch: String?
-            public let pullRequests: [PullRequestRef]?
-            public let workflowId: Int?
-
-            enum CodingKeys: String, CodingKey {
-                case id, name, event
-                case headBranch = "head_branch"
-                case pullRequests = "pull_requests"
-                case workflowId = "workflow_id"
-            }
-        }
-
-        public let workflowRuns: [Run]
-
-        enum CodingKeys: String, CodingKey {
-            case workflowRuns = "workflow_runs"
-        }
-    }
-
-    public struct JobsReply: Decodable, Sendable {
-        public struct Job: Decodable, Sendable {
-            public let id: Int
-            public let name: String
-            public let status: String
-            public let labels: [String]
-            public let conclusion: String?
-            public let runnerName: String?
-            public let createdAt: Date?
-            public let startedAt: Date?
-            public let completedAt: Date?
-            public let htmlUrl: URL
-
-            enum CodingKeys: String, CodingKey {
-                case id, name, status, labels, conclusion
-                case runnerName = "runner_name"
-                case createdAt = "created_at"
-                case startedAt = "started_at"
-                case completedAt = "completed_at"
-                case htmlUrl = "html_url"
-            }
-        }
-
-        public let jobs: [Job]
     }
 
     /// The fleet's queued and running jobs across the repositories, newest run first.

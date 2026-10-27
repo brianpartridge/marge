@@ -83,9 +83,15 @@ public enum FleetForecast {
             result[job.id] = JobEstimate(expected: expected, startsIn: 0, finishesIn: remaining)
             lanes.append(max(remaining, minimumRemaining))
         }
-        // Idle VMs are free now. Without a VM list the running jobs are the whole capacity.
-        let idle = fleet.vms.count { $0.isRunning && fleet.job(on: $0) == nil }
-        lanes.append(contentsOf: Array(repeating: 0, count: idle))
+        // Idle VMs are free now. A VM that starts, or a runner busy outside the watched
+        // repositories, frees up soon. Without a VM list the running jobs are the whole capacity.
+        for vm in fleet.vms {
+            switch fleet.state(of: vm) {
+            case .idle: lanes.append(0)
+            case .starting, .busy: lanes.append(minimumRemaining)
+            default: break
+            }
+        }
         if lanes.isEmpty {
             lanes = [0]
         }

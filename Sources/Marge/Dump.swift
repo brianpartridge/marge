@@ -79,8 +79,16 @@ enum Dump {
         do {
             let client = GitHubActionsFleet(api: api)
             let jobs = try await client.jobs(in: repositories)
+            let runners = await client.runners(in: repositories)
+            print("Runners: \(runners.note ?? "none asked")")
+            for runner in runners.runners {
+                let state = runner.isOnline ? (runner.isBusy ? "busy" : "online") : "offline"
+                print("  \(runner.name): \(state), labels \(runner.labels.joined(separator: ",")), \(runner.scope)")
+            }
             let durations = await client.durations
-            let fleet = FleetSnapshot(vms: vms, jobs: jobs, durations: durations)
+            let fleet = FleetSnapshot(
+                vms: FleetVM.merge(local: vms, runners: runners.runners), jobs: jobs,
+                hasRunnerList: !runners.runners.isEmpty, durations: durations)
             print("Fleet: \(fleet.summary), run-time history for \(durations.samples.count) jobs")
             func describe(_ job: FleetJob) -> String {
                 var text = "\(job.summary) since \(job.since.map(String.init(describing:)) ?? "-")"
@@ -91,7 +99,7 @@ enum Dump {
                 return text
             }
             for vm in fleet.vms {
-                print("  \(vm.name): \(fleet.job(on: vm).map(describe) ?? (vm.isRunning ? "idle" : "stopped"))")
+                print("  \(vm.name): \(fleet.job(on: vm).map(describe) ?? fleet.state(of: vm).title)")
             }
             for job in fleet.elsewhere {
                 print("  \(job.runnerName ?? "other runner"): \(describe(job))")

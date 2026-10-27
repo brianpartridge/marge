@@ -70,9 +70,10 @@ struct FleetJobTests {
 struct FleetSnapshotTests {
     @Test func countsBusyVMsAndTheBacklog() {
         let fleet = FleetSnapshot.sample
-        #expect(fleet.busyCount == 2)
+        #expect(fleet.busyCount == 3)
         #expect(fleet.queued.count == 2)
-        #expect(fleet.summary == "2/2 busy · 2 queued")
+        #expect(fleet.summary == "3/3 busy · 2 queued")
+        #expect(fleet.state(of: fleet.vms[2]) == .busy)
         #expect(fleet.job(on: fleet.vms[0])?.id == 1)
         #expect(fleet.elsewhere.isEmpty)
     }

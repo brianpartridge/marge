@@ -173,12 +173,16 @@ Gates, and Notifications.
   request, Marge refreshes right away instead of waiting for the next poll. CI
   completion shows up here only if Actions notifications are on in your GitHub
   settings.
-- **CI fleet.** The footer shows your self-hosted Tart VMs, managed by Tartelet on
-  this Mac: how many run a job, and how many jobs wait. Click it to open a block
-  under the pull requests with each VM's job and progress, and the jobs in line for
-  a runner with the time until one frees up. The estimates come from the run times
-  of recent successful jobs. Jobs come from the Actions API of your pull request
-  repositories, filtered by the runner label. VMs come from `tart list`.
+- **CI fleet.** The footer shows your self-hosted runners, Tart VMs that Tartelet
+  manages on this Mac or on other hosts: how many run a job, and how many jobs
+  wait. Click it to open a block under the pull requests with each runner's job and
+  progress, and the jobs in line for a runner with the time until one frees up.
+  The estimates come from the run times of recent successful jobs. Jobs come from
+  the Actions API of your pull request repositories, filtered by the runner label.
+  Runners come from GitHub's runner list: the organization's when your token has
+  the `admin:org` scope and you are an org admin (`gh auth refresh -s admin:org`),
+  else each repository's when you are a repo admin. VMs on this Mac come from
+  `tart list`, so a stopped VM shows even without a runner list.
 - **GitHub.** The search query (default `is:pr is:open author:@me archived:false`),
   an optional path to `gh`, and the agent commit email marker (default `+claude`).
   Each field applies one second after you stop typing, or when you press Return.

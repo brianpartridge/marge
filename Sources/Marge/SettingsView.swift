@@ -272,7 +272,9 @@ struct GitHubPane: View {
                 settingField("Path to tart", text: $tartPath)
                 Text(
                     "Jobs with the label come from the Actions API of your pull request repositories. "
-                        + "VMs come from `tart list`, named after Tartelet's template. "
+                        + "Runners come from GitHub when your token may list them: the organization's "
+                        + "(needs an org admin and the admin:org scope) or each repository's (needs repo admin). "
+                        + "VMs on this Mac come from `tart list`, named after Tartelet's template. "
                         + "Click the fleet line in the footer to open or close the job list. \(model.fleetStatus)."
                 )
                 .font(.caption)
