@@ -100,6 +100,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Self.clickStatusItem()
             }
         }
+        AutoClick.schedule()
     }
 
     /// A new launch replaces any older instance of the bundled app, so a rebuild or

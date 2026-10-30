@@ -17,6 +17,8 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - `make octicons` downloads the pinned Octicons again into `Sources/Marge/Octicons`.
 - `swift run Marge --dump` prints one live snapshot. `swift run Marge --snapshot out.png` renders the menu.
 - `MARGE_DEBUG=1 MARGE_DELAY=6 MARGE_AUTO_OPEN=1 .build/debug/Marge` logs the panel frame while data arrives late.
+- `MARGE_SAMPLE=1 MARGE_DEBUG=1 MARGE_DRY_OPEN=1 MARGE_AUTO_DETACH=1 MARGE_AUTO_CLICK_AT=4:120,308 .build/debug/Marge`
+  clicks inside the open list and prints the URL the click would open. `--help` lists the other probes.
 
 ## Layout
 

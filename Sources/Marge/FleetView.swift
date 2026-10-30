@@ -76,7 +76,7 @@ struct FleetLaneLine: View {
         .contentShape(Rectangle())
         .onTapGesture {
             if let job {
-                NSWorkspace.shared.open(job.url)
+                Links.open(job.url)
             }
         }
         .tooltip(help)
@@ -123,7 +123,7 @@ struct FleetQueuedLine: View {
         }
         .font(.caption)
         .contentShape(Rectangle())
-        .onTapGesture { NSWorkspace.shared.open(job.url) }
+        .onTapGesture { Links.open(job.url) }
         .tooltip(help)
     }
 

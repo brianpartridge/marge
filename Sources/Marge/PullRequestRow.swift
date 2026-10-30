@@ -48,7 +48,7 @@ struct PullRequestRow: View {
                 Divider()
                 ForEach(sessions) { session in
                     Button("Open in Claude: \(session.title)") {
-                        NSWorkspace.shared.open(session.link)
+                        Links.open(session.link)
                     }
                 }
             }
@@ -165,7 +165,7 @@ struct PullRequestRow: View {
     }
 
     private func open() {
-        NSWorkspace.shared.open(pr.url)
+        Links.open(pr.url)
     }
 }
 
@@ -221,7 +221,7 @@ struct OutboundLink: View {
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
         .onTapGesture {
-            NSWorkspace.shared.open(url)
+            Links.open(url)
         }
         .tooltip(help)
     }

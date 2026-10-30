@@ -36,7 +36,7 @@ struct MergeQueueRow: View {
                 }
             }
             .contentShape(Rectangle())
-            .onTapGesture { NSWorkspace.shared.open(queue.url) }
+            .onTapGesture { Links.open(queue.url) }
             .tooltip("Open the merge queue on GitHub")
             ForEach(queue.entries) { entry in
                 MergeQueueEntryLine(entry: entry, total: queue.entries.count)
@@ -73,7 +73,7 @@ struct MergeQueueEntryLine: View {
         }
         .font(.caption)
         .contentShape(Rectangle())
-        .onTapGesture { NSWorkspace.shared.open(entry.url) }
+        .onTapGesture { Links.open(entry.url) }
         .tooltip(help)
     }
 

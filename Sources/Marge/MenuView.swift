@@ -170,8 +170,9 @@ struct MenuView: View {
             .onEnded { _ in
                 guard let window, let start = dragStart else { return }
                 dragStart = nil
-                guard !isDetached else { return }
                 let moved = WindowDocking.distance(from: start.origin, to: window.frame.origin)
+                MenuDebug.log("window drag ended: moved \(moved) points")
+                guard !isDetached else { return }
                 if moved > WindowDocking.detachDistance {
                     // The panel appears under the pop-down first, so the swap is invisible.
                     model.detach(at: window.frame)

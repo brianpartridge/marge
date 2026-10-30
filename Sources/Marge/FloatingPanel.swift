@@ -36,6 +36,9 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
 
     var frame: NSRect? { panel?.frame }
 
+    /// The panel window, for tests.
+    var window: NSWindow? { panel }
+
     /// Shows the panel. `frame` places it there instead of at its remembered position.
     func show<Content: View>(_ content: Content, at frame: NSRect? = nil) {
         if let panel {
@@ -49,7 +52,7 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         // The hosting view reports no intrinsic size, so neither it nor Auto Layout
         // ever resizes the window. `MenuView` measures its ideal size and calls
         // `fit(to:)`, which resizes anchored at the top.
-        let hosting = NSHostingView(rootView: content)
+        let hosting = PanelHostingView(rootView: content)
         hosting.sizingOptions = []
         self.hosting = hosting
 
@@ -141,7 +144,10 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.hidesOnDeactivate = false
-        panel.isMovableByWindowBackground = true
+        // `MenuView` moves the panel with its own drag gesture. AppKit's background
+        // drag would take the press first wherever SwiftUI reports no control under
+        // the pointer, and a click on a row could end as a zero-length window move.
+        panel.isMovableByWindowBackground = false
         panel.becomesKeyOnlyIfNeeded = true
         panel.isReleasedWhenClosed = false
         panel.delegate = self
@@ -259,4 +265,15 @@ final class FloatingPanelController: NSObject, NSWindowDelegate {
         panel = nil
         onClose?()
     }
+}
+
+/// The panel's hosting view. The panel never activates Marge and is rarely key, so
+/// every click is a first click. AppKit asks the view under the pointer whether to
+/// deliver it. Where that view is this one, the chrome around the list, the click is
+/// delivered instead of only making the panel key. SwiftUI answers for the rows
+/// itself. The view also never offers a press to AppKit as a window drag.
+final class PanelHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override var mouseDownCanMoveWindow: Bool { false }
 }

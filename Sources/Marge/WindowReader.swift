@@ -107,9 +107,13 @@ enum MenuDebug {
     /// Used by `--snapshot` to render a tooltip without a pointer.
     static let forcedTooltip = ProcessInfo.processInfo.environment["MARGE_TOOLTIP"]
 
+    private static let launch = Date.now
+
+    /// Prints `message` with the seconds since launch, so a scripted run reads as a timeline.
     static func log(_ message: @autoclosure () -> String) {
         if enabled {
-            print("Marge: \(message())")
+            let elapsed = String(format: "%.2f", Date.now.timeIntervalSince(launch))
+            print("Marge +\(elapsed): \(message())")
             fflush(stdout)
         }
     }

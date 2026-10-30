@@ -92,7 +92,7 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
         let raw = response.notification.request.content.userInfo["url"] as? String
         guard let raw, let url = URL(string: raw) else { return }
         await MainActor.run {
-            NSWorkspace.shared.open(url)
+            Links.open(url)
         }
     }
 }

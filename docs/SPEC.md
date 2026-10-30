@@ -456,8 +456,13 @@ the pop-down. The panel:
   under the view, so a translucent material looked darker there than in the clear
   panel window; the chrome is therefore an opaque `windowBackgroundColor`;
 - floats above other windows (`NSPanel`, level `.floating`) and joins every Space;
-- never takes focus from the app in front (`.nonactivatingPanel`);
-- moves by dragging anywhere on it, and has no title bar or buttons;
+- never takes focus from the app in front (`.nonactivatingPanel`). Its hosting view
+  accepts the first click, so a click never only wakes the panel;
+- moves by dragging anywhere on it, and has no title bar or buttons. Only `MenuView`'s
+  drag gesture moves it. AppKit's background drag (`isMovableByWindowBackground`) is
+  off: AppKit took the press wherever SwiftUI reported no control under the pointer,
+  and a click on a row's badges or empty space could end as a zero-length window move
+  instead of opening the pull request;
 - follows its content height, like the pop-down, with the top edge fixed;
 - remembers its position between launches, and reopens on launch if it was open.
   The frame is saved by hand in `UserDefaults` on every move and resize. AppKit's
@@ -486,8 +491,9 @@ Dragging also switches between the two:
 - Dropping the panel with its top edge within 16 points of the menu bar docks it: the
   panel slides over 0.25 seconds to the spot where the pop-down last appeared, then
   closes, and the pop-down opens in its place. A watcher on the panel's mouse events
-  checks the frame on every drop, so background drags dock too. A click without
-  movement never docks.
+  checks the frame on every drop. A click without movement never docks.
+- A whole row opens its pull request: title, badges, empty space, and the phase glyph.
+  The links on the third line open their own targets instead.
 - Marge records the pop-down's frame each time it shows and keeps it in
   `UserDefaults`, so the slide lands in the right place even after a relaunch. With
   no record at all it aims under the status item, left edges aligned, which is how

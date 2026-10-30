@@ -30,6 +30,10 @@ enum Help {
           MARGE_RUNNERS_TOKEN=<token>  Use this token for GitHub's runner list, instead of the keychain's.
           MARGE_AUTO_OPEN=1[,4]        Click the status item after each delay: open, then close.
           MARGE_AUTO_CLICK=1[,4]       Like MARGE_AUTO_OPEN, with mouse events the click monitor sees.
+          MARGE_AUTO_CLICK_AT=2:40,80  Click inside the open list window, x,y points from its top-left.
+          MARGE_AUTO_DRAG_AT=2:40,80->40,140  Press, drag, and release inside the open list window.
+          MARGE_CLICK_SNAPSHOT=PREFIX  Write PREFIX-<n>.png of the list window before each such click.
+          MARGE_DRY_OPEN=1             Print the URL a click would open instead of opening it.
           MARGE_AUTO_DETACH=1          Open the floating panel at launch.
           MARGE_AUTO_DOCK=<seconds>    Dock the floating panel after a delay.
           MARGE_AUTO_SETTINGS=1        Open Settings one second after the menu shows.
