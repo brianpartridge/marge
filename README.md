@@ -101,7 +101,7 @@ make format    # swift-format --in-place
 make release   # optimized build
 make app       # assemble build/Marge.app without launching
 make install   # build a release bundle and copy it to ~/Applications/Marge.app
-make signing-cert  # create a self-signed identity, so keychain prompts happen once
+make signing-cert  # create a self-signed identity, so every build keeps one signature
 make icon      # regenerate Resources/AppIcon.icns from Scripts/make-icon.swift
 make octicons  # download the pinned Octicons again into Sources/Marge/Octicons
 ```
@@ -183,11 +183,10 @@ Gates, and Notifications.
   Runners come from GitHub's runner list. The organization's list needs read
   access to its self-hosted runners: create a fine-grained personal access token
   for the organization with the "Self-hosted runners" permission set to read-only,
-  and paste it into Settings. Marge uses it for the runner list only and keeps it
-  in your login keychain as "Marge GitHub runners token". An ad-hoc signed build
-  makes macOS ask for access once per new build. Run `make signing-cert` once: it
-  creates a self-signed identity "Marge Dev" and every later build keeps the same
-  signature, so the prompt appears once. Choose Always Allow.
+  and paste it into Settings. Marge uses it for the runner list only. It seals the
+  token with a key in the Secure Enclave and keeps only the sealed form, in its
+  Application Support folder. Touch ID, or your login password, unlocks it once per
+  launch. Settings shows that a token is saved and lets you remove it.
   Without it, Marge tries your `gh` token, which needs `admin:org` from an org
   admin, then each repository's list, which needs repo admin. VMs on this Mac
   come from `tart list`, so a stopped VM shows even without a runner list.

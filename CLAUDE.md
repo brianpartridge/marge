@@ -10,7 +10,7 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - `make lint` runs swift-format and swiftlint. Run it before every commit.
 - `make format` rewrites sources with swift-format.
 - `make app` assembles `build/Marge.app` and signs it with the identity in `.codesign-identity`, else ad-hoc.
-- `make signing-cert` creates a self-signed identity "Marge Dev" in the login keychain and records it there.
+- `make signing-cert` creates a self-signed identity "Marge Dev" in the login keychain and records it in `.codesign-identity`.
 - `make run` builds the debug bundle and launches it. `make install` builds a release bundle into `~/Applications`.
 - `Marge --help` lists the command-line flags and the `MARGE_*` test variables.
 - `make icon` regenerates `Resources/AppIcon.icns` from `Scripts/make-icon.swift`.
@@ -23,7 +23,8 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 ## Layout
 
 - `Sources/MargeCore` holds the models, status logic, GitHub client, merge queues, the CI fleet readers
-  (`ActionsFleet.swift`, `ActionsFleet+Runners.swift`, `Tart.swift`), and the Claude session index. It has no UI imports.
+  (`ActionsFleet.swift`, `ActionsFleet+Runners.swift`, `Tart.swift`), the Secure Enclave secret vault
+  (`SecretVault.swift`), and the Claude session index. It has no UI imports.
 - `Sources/Marge` holds the SwiftUI app: menu bar label, pop-down menu, settings.
 - `Tests/MargeCoreTests` holds Swift Testing tests for `MargeCore`. `Tests/MargeTests` holds the
   app-side tests: the model's polling, presentation, and docking rules, and the window fit.

@@ -262,19 +262,28 @@ and possibly on other hosts. Marge reads three things (`GitHubActionsFleet`,
   token is a classic token, which needs `admin:org` from an org admin, so Settings
   takes an optional runners token: a fine-grained token with read access to the
   organization's self-hosted runners, which an org member can hold. Marge uses it
-  for the runner lists only, through a second `GitHubAPI`, and keeps it in the
-  login keychain as the generic password "Marge GitHub runners token"
-  (`KeychainItem` in `MargeCore`, `RunnersTokenStore` in the app;
-  `MARGE_RUNNERS_TOKEN` overrides it, and sample runs never touch the keychain). A
-  token that an earlier build kept in `~/Library/Application Support/Marge/runners-token`
-  moves into the keychain on first use and the file is removed. The keychain item's
-  access list names the signed code that created it. An ad-hoc signature changes
-  with every build, so macOS would ask once per build. `make signing-cert`
-  (`Scripts/make-signing-cert.sh`) creates a self-signed code signing identity
-  "Marge Dev" in the login keychain and records its name in `.codesign-identity`,
-  which `make app` signs with; the designated requirement then stays the same
-  across builds and Always Allow holds. A scripted `--dump` without a terminal
-  disables the prompt and reports the keychain error instead. When GitHub refuses
+  for the runner lists only, through a second `GitHubAPI`, and seals it with a
+  key in the Secure Enclave (`SecretVault` in `MargeCore`, `RunnersTokenStore` in
+  the app; `MARGE_RUNNERS_TOKEN` overrides it, and sample runs never touch the
+  vault). The key needs the user's presence: Touch ID, or the login password as a
+  fallback. Opening the vault shows the system prompt "read the GitHub runners
+  token"; Marge opens it once per launch, on the first fleet poll, and keeps the
+  token in memory. A canceled prompt is not repeated until the next launch or a
+  Settings change. The sealed token lives in
+  `~/Library/Application Support/Marge/runners-token.vault`, readable by the user
+  only, as JSON with the enclave's key blob, an ephemeral public key, and AES-GCM
+  ciphertext (HKDF over the P-256 agreement). The file holds no secret in the
+  clear and needs no keychain, so a new code signature never asks for a password.
+  Settings never shows the token; it shows that one is saved, with a Remove button.
+  A token that an earlier build kept in the login keychain as "Marge GitHub runners
+  token" (`KeychainItem`) moves into the vault on first use and the keychain item
+  is removed. The data protection keychain with its own Touch ID access control
+  was not an option: it needs entitlements that a self-signed or unprovisioned
+  app may not carry, and macOS kills the app. `make signing-cert`
+  (`Scripts/make-signing-cert.sh`) still creates the self-signed identity "Marge
+  Dev", recorded in `.codesign-identity`, so builds keep one signature. A scripted
+  `--dump` without a terminal disallows the prompt and reports the error instead.
+  When GitHub refuses
   the organization list (403, or 404 for a user account),
   `GET /repos/{r}/actions/runners` for each of the owner's repositories, which
   needs repo admin. A refusal is remembered for 15 minutes and named in the status

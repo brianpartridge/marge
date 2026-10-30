@@ -233,8 +233,8 @@ struct GitHubPane: View {
     @AppStorage(SettingsKey.fleetLabel) private var fleetLabel = SettingsKey.defaultFleetLabel
     @AppStorage(SettingsKey.tartPath) private var tartPath = TartClient.defaultPath
     @State var runnersToken = ""
-    /// The token as the keychain holds it, so an unchanged field never writes it again.
-    @State var storedRunnersToken = ""
+    /// True when a runners token is sealed in the vault. The token itself is never shown.
+    @State var hasRunnersToken = false
     /// Waits for typing to stop before the source is rebuilt.
     @State private var pendingApply: Task<Void, Never>?
 
