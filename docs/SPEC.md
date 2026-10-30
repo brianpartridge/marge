@@ -241,9 +241,9 @@ failed query, show nothing.
 The list starts with a "Merge queues" block above the sections, one group per
 queue: the repository and branch, GitHub's estimate for the queue to clear, then
 one line per entry in queue order with its position, a state glyph, number, title,
-author, time in the queue, and the merge estimate. Own entries are bold with an
-accent-colored number. The group title opens the queue page; an entry opens its
-pull request. Every line has a tooltip with the full state.
+author, time in the queue, and the merge estimate. Own entries are bold and say
+"you"; the number keeps the standard text color. The group title opens the queue
+page; an entry opens its pull request. Every line has a tooltip with the full state.
 
 ### 5.13 CI fleet
 

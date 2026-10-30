@@ -61,7 +61,6 @@ struct MergeQueueEntryLine: View {
             GlyphImage(glyph: entry.state.glyph)
                 .foregroundStyle(entry.state.tint)
             Text("#\(entry.number)")
-                .foregroundStyle(entry.isOwn ? Color.accentColor : Color.secondary)
             Text(entry.title)
                 .fontWeight(entry.isOwn ? .semibold : .regular)
                 .lineLimit(1)
