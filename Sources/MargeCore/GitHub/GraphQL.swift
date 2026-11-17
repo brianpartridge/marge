@@ -13,7 +13,7 @@ public enum GraphQL {
             nodes {
               ... on PullRequest {
                 id number title url isDraft updatedAt headRefOid baseRefName headRefName
-                reviewDecision mergeable mergeStateStatus
+                reviewDecision mergeable mergeStateStatus additions deletions
                 author { login }
                 repository { nameWithOwner }
                 autoMergeRequest { enabledAt }
@@ -72,6 +72,8 @@ public enum GraphQL {
         public let reviewDecision: String?
         public let mergeable: String
         public let mergeStateStatus: String
+        public let additions: Int?
+        public let deletions: Int?
         public let author: Actor?
         public let repository: Repository
         public let autoMergeRequest: AutoMerge?
@@ -85,6 +87,12 @@ public enum GraphQL {
                 mergeStateStatus, autoMergeRequest == nil ? "0" : "1", commits.rollupState ?? "-", isDraft ? "d" : "r",
                 mergeQueueEntry.map { "q\($0.position)\($0.state)" } ?? "-",
             ].joined(separator: "|")
+        }
+
+        /// Nil when the reply leaves out either count.
+        public var diffStat: DiffStat? {
+            guard let additions, let deletions else { return nil }
+            return DiffStat(additions: additions, deletions: deletions)
         }
 
         public var prID: PullRequestID? {

@@ -18,6 +18,7 @@ private enum Fixtures {
               "headRefOid": "f326e77c0e283d2c66e7a6760691383fa94484b7",
               "baseRefName": "main", "headRefName": "docs/bp/required-injection-docs",
               "reviewDecision": null, "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN",
+              "additions": 120, "deletions": 34,
               "author": {"login": "brianpartridge"},
               "repository": {"nameWithOwner": "onesilo/onesilo-apple"},
               "autoMergeRequest": null,
@@ -146,6 +147,7 @@ struct AssemblerTests {
         #expect(pr.mergeState == .clean)
         #expect(pr.mergeQueue == MergeQueueEntry(position: 3, state: .awaitingChecks))
         #expect(!pr.isAgentAuthored)
+        #expect(pr.diffStat == DiffStat(additions: 120, deletions: 34))
     }
 
     @Test func fullAssembly() throws {
