@@ -287,6 +287,8 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
     public let hasOfficialStackMarker: Bool
     /// Tickets and issues named in the title, with links.
     public let issues: [IssueReference]
+    /// Lines added and deleted. Nil when the source did not report them.
+    public let diffStat: DiffStat?
     /// Set by `StackDetector`. Nil when the pull request is not in a stack.
     public var stack: StackInfo?
 
@@ -312,6 +314,7 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
         isAgentAuthored: Bool = false,
         hasOfficialStackMarker: Bool = false,
         issues: [IssueReference] = [],
+        diffStat: DiffStat? = nil,
         stack: StackInfo? = nil
     ) {
         self.id = id
@@ -335,6 +338,7 @@ public struct PullRequest: Identifiable, Hashable, Sendable, Codable {
         self.isAgentAuthored = isAgentAuthored
         self.hasOfficialStackMarker = hasOfficialStackMarker
         self.issues = issues
+        self.diffStat = diffStat
         self.stack = stack
     }
 

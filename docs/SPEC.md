@@ -414,7 +414,9 @@ Resizes Marge makes itself, such as fitting to content, never change these value
 - Row anatomy: stack indent and glyph, title, then a status line with
   `owner/repo#number`, merge-status indicator, Copilot glyph, review glyph, CI glyph,
   conflict glyph, unresolved thread count, and the phase glyph at the trailing
-  edge, then a third line of outbound links: the Claude session title when a session
+  edge. Under the phase glyph, the diff stat: lines added in green, lines deleted in
+  red, and five boxes split in the same ratio, as GitHub draws them. A change under
+  five lines fills one box per line. Then a third line of outbound links: the Claude session title when a session
   matches, and the tickets or issues named in the title. Every glyph has a tooltip with the full state. The `owner/repo#number`
   tooltip names the branches and says when the commits are agent-authored.
 - Click opens the pull request in the browser. Click the session line to open the
