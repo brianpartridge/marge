@@ -25,6 +25,9 @@ extension GitHubActionsFleet {
         public var scopes: [String] = []
         /// Owners without any list, with GitHub's reason.
         public var refusals: [String] = []
+        /// False when a list that could hold fleet runners was not read: an owner without any
+        /// list, or one repository list refused while another served. `refusals` can miss the second.
+        public var isComplete = true
 
         public init() {}
 
@@ -136,9 +139,11 @@ extension GitHubActionsFleet {
                     report.runners.append(contentsOf: new)
                 case .refused(let reason, _):
                     reasons.append(reason)
+                    report.isComplete = false
                 }
             }
             if !served {
+                report.isComplete = false
                 let refusal = "No runner list for \(owner): " + reasons.joined(separator: "; ")
                 if organizationStatus == 404 {
                     userAccountRefusals.append(refusal)

@@ -234,6 +234,7 @@ struct MenuView: View {
                     if model.showsFleetInList, let fleet = model.fleet {
                         FleetBlock(
                             fleet: fleet,
+                            downSince: model.fleetTracker.downSince,
                             isCollapsed: model.isCollapsed(ListGroup.fleetID),
                             onToggle: { model.toggleCollapsed(ListGroup.fleetID) }
                         )

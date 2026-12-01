@@ -66,8 +66,10 @@ a pull request as self-reviewed, Marge remembers the head commit in
 
 Marge posts a macOS notification when a pull request becomes ready for you, when a
 whole stack becomes ready, when someone else merges or closes a pull request, and
-when auto-merge stops. A toggle per event lives in Settings, along with a test button. Clicking a
-notification opens the pull request. Notifications need the bundled app from
+when auto-merge stops. It also posts when a CI fleet runner stays down for 5 minutes or
+Tartelet stops running, and again when the fleet is whole. A toggle per event lives in
+Settings, along with a test button. Clicking a notification opens the pull request, or
+the repository's Actions page for a fleet notification. Notifications need the bundled app from
 `make run`; the bare `swift run` binary has no bundle identifier and cannot post them.
 Notification Center remembers an app's icon from its first registration, so an app
 that first asked for permission without an icon keeps showing none. Marge's bundle
@@ -178,6 +180,8 @@ Gates, and Notifications.
   manages on this Mac or on other hosts: how many run a job, and how many jobs
   wait. Click it to open a block under the pull requests with each runner's job and
   progress, and the jobs in line for a runner with the time until one frees up.
+  When a runner stays down for 5 minutes, the menu bar shows a red `1/2` server
+  glyph and the footer shows how long the runner is down.
   The estimates come from the run times of recent successful jobs. Jobs come from
   the Actions API of your pull request repositories, filtered by the runner label.
   Runners come from GitHub's runner list. The organization's list needs read

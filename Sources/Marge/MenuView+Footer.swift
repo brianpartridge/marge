@@ -15,7 +15,10 @@ extension MenuView {
                 Task { await model.refresh() }
             }
             if model.showsFleet {
-                FleetSummary(fleet: model.fleet, status: model.fleetStatus, isOpen: model.showsFleetInList) {
+                FleetSummary(
+                    fleet: model.fleet, health: model.fleetHealth, status: model.fleetStatus,
+                    isOpen: model.showsFleetInList
+                ) {
                     model.toggleFleetList()
                 }
             }

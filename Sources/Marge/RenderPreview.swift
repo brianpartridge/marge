@@ -68,7 +68,7 @@ enum RenderPreview {
         window.close()
 
         let labelPath = (path as NSString).deletingPathExtension + "-menubar.png"
-        renderLabel(MenuBarLabel(rollup: model.rollup), to: labelPath)
+        renderLabel(MenuBarLabel(rollup: model.rollup, fleetHealth: model.fleetHealth), to: labelPath)
         return 0
     }
 

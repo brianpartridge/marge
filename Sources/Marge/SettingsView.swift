@@ -362,6 +362,7 @@ struct NotificationsPane: View {
     @AppStorage(SettingsKey.notifyMergeOutcome) private var notifyMergeOutcome = true
     @AppStorage(SettingsKey.notifyAutoMergeStopped) private var notifyAutoMergeStopped = true
     @AppStorage(SettingsKey.notifyBlocked) private var notifyBlocked = false
+    @AppStorage(SettingsKey.notifyFleetHealth) private var notifyFleetHealth = true
 
     var body: some View {
         Form {
@@ -371,6 +372,7 @@ struct NotificationsPane: View {
                 Toggle("A pull request merged or closed", isOn: $notifyMergeOutcome)
                 Toggle("Auto-merge stopped or was blocked", isOn: $notifyAutoMergeStopped)
                 Toggle("A pull request became blocked", isOn: $notifyBlocked)
+                Toggle("A CI fleet runner is down for 5 minutes, or comes back", isOn: $notifyFleetHealth)
             }
 
             Section {
