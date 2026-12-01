@@ -8,28 +8,28 @@ private let sessionFile = """
     {
       "sessionId": "local_5b686bcf-18ae-4c88-871b-edb6581fcc5a",
       "cliSessionId": "623468cd-203b-4252-a912-c706edc9ac53",
-      "cwd": "/Users/bp/Development/onesilo-apple/.claude/worktrees/ci-runner-fallback-94c029",
+      "cwd": "/Users/bp/Development/widget-app/.claude/worktrees/ci-runner-fallback-94c029",
       "branch": "claude/subclassing-protocol-audit-5fe224",
       "lastActivityAt": 1790285710966,
       "isArchived": false,
       "title": "Subclassing to protocol refactoring audit",
       "prs": [
-        {"prNumber": "376", "repo": "onesilo/onesilo-apple", "host": "github.com", "provider": "github",
-         "url": "https://github.com/onesilo/onesilo-apple/pull/376", "branch": "test/bp/user-flag-loader",
+        {"prNumber": "376", "repo": "example/widget-app", "host": "github.com", "provider": "github",
+         "url": "https://github.com/example/widget-app/pull/376", "branch": "test/bp/user-flag-loader",
          "state": "MERGED", "own": true, "baseRef": "main", "autoFix": true},
-        {"prNumber": 383, "repo": "onesilo/onesilo-apple", "branch": "refactor/bp/session-token-provider",
+        {"prNumber": 383, "repo": "example/widget-app", "branch": "refactor/bp/session-token-provider",
          "state": "OPEN"},
-        {"repo": "onesilo/onesilo-apple", "branch": "no-number"}
+        {"repo": "example/widget-app", "branch": "no-number"}
       ],
       "completedTurns": 216
     }
     """
 
-private func pr(number: Int, repository: String = "onesilo-apple", head: String) -> PullRequest {
+private func pr(number: Int, repository: String = "widget-app", head: String) -> PullRequest {
     PullRequest(
-        id: PullRequestID(owner: "onesilo", repository: repository, number: number),
+        id: PullRequestID(owner: "example", repository: repository, number: number),
         title: "PR \(number)",
-        url: URL(string: "https://github.com/onesilo/\(repository)/pull/\(number)")!,
+        url: URL(string: "https://github.com/example/\(repository)/pull/\(number)")!,
         author: "me",
         headRef: head,
         headSHA: "sha-\(number)"
@@ -89,7 +89,7 @@ struct ClaudeSessionIndexTests {
     }
 
     @Test func sortsOpenSessionsFirstThenRecent() {
-        let repository = "onesilo/onesilo-apple"
+        let repository = "example/widget-app"
         let link = ClaudeSessionPullRequest(repository: repository, number: 7)
         let old = ClaudeSession(
             id: "old", title: "old", lastActivityAt: Date(timeIntervalSince1970: 1), pullRequests: [link])

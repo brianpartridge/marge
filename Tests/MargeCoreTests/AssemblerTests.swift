@@ -13,14 +13,14 @@ private enum Fixtures {
             "nodes": [{
               "id": "PR_kwDO1", "number": 375,
               "title": "Document required dependency injection",
-              "url": "https://github.com/onesilo/onesilo-apple/pull/375",
+              "url": "https://github.com/example/widget-app/pull/375",
               "isDraft": true, "updatedAt": "2026-09-24T19:10:46Z",
               "headRefOid": "f326e77c0e283d2c66e7a6760691383fa94484b7",
               "baseRefName": "main", "headRefName": "docs/bp/required-injection-docs",
               "reviewDecision": null, "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN",
               "additions": 120, "deletions": 34,
               "author": {"login": "brianpartridge"},
-              "repository": {"nameWithOwner": "onesilo/onesilo-apple"},
+              "repository": {"nameWithOwner": "example/widget-app"},
               "autoMergeRequest": null,
               "mergeQueueEntry": {"position": 3, "state": "AWAITING_CHECKS"},
               "commits": {"nodes": [{"commit": {"statusCheckRollup": {"state": "SUCCESS"}}}]}
@@ -100,7 +100,7 @@ private enum Fixtures {
                    "status": "COMPLETED", "conclusion": "FAILURE", "isRequired": false},
                   {"__typename": "StatusContext", "context": "ci/legacy", "state": "SUCCESS", "isRequired": false}
                 ]}}}}]},
-                "authors": {"nodes": [{"commit": {"author": {"email": "bp+claude@onesilo.com"}}}]}
+                "authors": {"nodes": [{"commit": {"author": {"email": "bp+claude@example.com"}}}]}
               }},
               "rateLimit": {"cost": 1, "remaining": 4859, "limit": 5000, "resetAt": "2026-09-24T20:02:09Z"}
             }
@@ -134,7 +134,7 @@ struct AssemblerTests {
 
     @Test func listNodeDecodes() throws {
         let node = try decodeList()
-        #expect(node.prID == PullRequestID(owner: "onesilo", repository: "onesilo-apple", number: 375))
+        #expect(node.prID == PullRequestID(owner: "example", repository: "widget-app", number: 375))
         #expect(node.commits.rollupState == "SUCCESS")
         #expect(node.fingerprint.contains("f326e77c"))
     }
@@ -209,10 +209,10 @@ struct AssemblerTests {
 
     @Test func detailQueryInlinesNumbers() {
         let query = GraphQL.detailQuery(for: [
-            PullRequestID(owner: "onesilo", repository: "onesilo-apple", number: 375),
+            PullRequestID(owner: "example", repository: "widget-app", number: 375),
             PullRequestID(owner: "o", repository: "r", number: 7),
         ])
-        #expect(query.contains("pr0: repository(owner: \"onesilo\", name: \"onesilo-apple\")"))
+        #expect(query.contains("pr0: repository(owner: \"example\", name: \"widget-app\")"))
         #expect(query.contains("pullRequest(number: 375)"))
         #expect(query.contains("isRequired(pullRequestNumber: 7)"))
         #expect(query.contains("fragment Detail on PullRequest"))

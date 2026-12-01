@@ -13,7 +13,7 @@ public struct IssueReference: Hashable, Sendable, Codable, Identifiable {
     public var id: String { key }
 }
 
-/// Finds ticket keys such as `SILO-1707` and issue numbers such as `#123` in a title.
+/// Finds ticket keys such as `ENG-1707` and issue numbers such as `#123` in a title.
 ///
 /// A ticket key links to Linear. The exact link comes from the pull request body
 /// when it names the key, else from the workspace of any Linear link in the body,

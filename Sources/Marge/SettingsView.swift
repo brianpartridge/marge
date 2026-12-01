@@ -260,7 +260,7 @@ struct GitHubPane: View {
             Section("Tickets") {
                 settingField("Linear workspace (blank uses links found in the pull request)", text: $linearWorkspace)
                 Text(
-                    "Ticket keys such as SILO-1707 in a title link to Linear. Issue numbers such as #42 link to GitHub."
+                    "Ticket keys such as ENG-1707 in a title link to Linear. Issue numbers such as #42 link to GitHub."
                 )
                 .font(.caption)
                 .foregroundStyle(.secondary)
