@@ -352,7 +352,16 @@ While the fleet is degraded:
 - A notification posts (section 8).
 
 `MARGE_SAMPLE_FLEET_DOWN=1` with sample data shows a fleet with one VM stopped for
-23 hours.
+23 hours. A failed job list still shows the lanes, without jobs, and the error in the
+status text.
+
+Known gaps:
+
+- An incomplete read keeps the down lanes only, so a lane that was up and is not seen
+  drops out of the count: `1/2` can show as `0/1` until a complete read.
+- While any fault is still inside its 5 minutes, the notification baseline does not
+  change. A lane that recovers and goes down again in that time posts no second
+  notification. The badge and the footer still show it.
 
 ### 5.14 Phase and self-review
 

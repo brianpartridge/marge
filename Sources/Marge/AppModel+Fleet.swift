@@ -119,6 +119,7 @@ extension AppModel {
         } catch {
             // The lanes' health does not need the jobs, so a job list error does not hide a down lane.
             let lanesOnly = FleetSnapshot(vms: lanes, jobs: [], hasRunnerList: !runners.runners.isEmpty)
+            fleet = lanesOnly
             updateFleetHealth(
                 lanesOnly, tarteletRunning: tarteletRunning, inventoryComplete: complete, repository: repository)
             fleetStatus = "Error at \(stamp): \(error.localizedDescription)"
