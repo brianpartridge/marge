@@ -404,13 +404,21 @@ window still fits its content when the list is shorter than that maximum. Both
 values persist in `UserDefaults`. Minimums: 360 points wide, 120 points of list.
 Resizes Marge makes itself, such as fitting to content, never change these values.
 
-- Header: app name and the same section counts as the menu bar item.
+- Header: app name, a Status / Repository segmented control, and the same section counts
+  as the menu bar item. The control sets how the list groups its rows. Marge stores the choice.
 - Empty state: a checkmark, "No open pull requests", and the polling interval.
   While the first fetch runs, a spinner and "Loading pull requests…".
 - A "Merge queues" block first, when a listed repository has a queue (5.12).
 - Rows grouped under section headers in this order: Merging, Ready for you,
   Waiting for others, WIP. Each header shows its count. Empty sections are hidden. Inside a
   section rows sort by phase (most urgent first), then repository, then number.
+- Grouped by repository, each repository is one group, in name order without regard to
+  case. The header shows the repository name and its count. Inside a group rows sort by
+  section, then phase (most urgent first), then number.
+- A click on a header collapses or opens its group. This applies to the status groups, the
+  repository groups, the "Merge queues" block, and the "CI fleet" block. A collapsed group
+  shows only its header and count. Marge stores the collapsed groups. The menu bar counts
+  do not change.
 - Row anatomy: stack indent and glyph, title, then a status line with
   `owner/repo#number`, merge-status indicator, Copilot glyph, review glyph, CI glyph,
   conflict glyph, unresolved thread count, and the phase glyph at the trailing
