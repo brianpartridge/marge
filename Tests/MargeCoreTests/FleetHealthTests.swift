@@ -1,0 +1,111 @@
+import Foundation
+import Testing
+
+@testable import MargeCore
+
+@Suite("Fleet health")
+struct FleetHealthTests {
+    private let start = Date(timeIntervalSince1970: 1_000_000)
+    private let url = URL(string: "https://github.com/o/r/actions")!
+
+    private func snapshot(running: [String: Bool]) -> FleetSnapshot {
+        let vms = running.keys.sorted().map { FleetVM(name: $0, isRunning: running[$0]!) }
+        return FleetSnapshot(vms: vms, jobs: [], fetchedAt: start)
+    }
+
+    private let halfDown = ["vm-1": false, "vm-2": true]
+    private let allUp = ["vm-1": true, "vm-2": true]
+
+    @Test func aShortRecycleGapIsNotAFault() {
+        var tracker = FleetHealthTracker()
+        let first = tracker.update(snapshot: snapshot(running: halfDown), tarteletRunning: true, now: start)
+        #expect(!first.isDegraded)
+        #expect(tracker.downSince["vm-1"] == start)
+        let back = tracker.update(snapshot: snapshot(running: allUp), tarteletRunning: true, now: start + 30)
+        #expect(!back.isDegraded)
+        #expect(tracker.downSince.isEmpty)
+    }
+
+    @Test func aLaneDownPastTheThresholdDegradesTheFleet() {
+        var tracker = FleetHealthTracker()
+        _ = tracker.update(snapshot: snapshot(running: halfDown), tarteletRunning: true, now: start)
+        _ = tracker.update(snapshot: snapshot(running: halfDown), tarteletRunning: true, now: start + 150)
+        let early = tracker.update(snapshot: snapshot(running: halfDown), tarteletRunning: true, now: start + 299)
+        #expect(!early.isDegraded)
+        let late = tracker.update(snapshot: snapshot(running: halfDown), tarteletRunning: true, now: start + 300)
+        #expect(late.isDegraded)
+        #expect(late.badge == "1/2")
+        #expect(late.downLanes == [FleetHealth.DownLane(name: "vm-1", since: start)])
+        #expect(late.problems(now: start + 3600) == ["vm-1 down for 1 h"])
+    }
+
+    @Test func tarteletMissingPastTheThresholdDegradesTheFleet() {
+        var tracker = FleetHealthTracker()
+        _ = tracker.update(snapshot: snapshot(running: allUp), tarteletRunning: false, now: start)
+        _ = tracker.update(snapshot: snapshot(running: allUp), tarteletRunning: false, now: start + 300)
+        let late = tracker.update(snapshot: snapshot(running: allUp), tarteletRunning: false, now: start + 600)
+        #expect(late.isDegraded)
+        #expect(late.badge == "2/2")
+        #expect(late.problems(now: start + 600) == ["Tartelet not running for 10 min"])
+    }
+
+    @Test func tarteletWithoutSettingsSaysNothing() {
+        var tracker = FleetHealthTracker()
+        _ = tracker.update(snapshot: snapshot(running: allUp), tarteletRunning: nil, now: start)
+        let late = tracker.update(snapshot: snapshot(running: allUp), tarteletRunning: nil, now: start + 600)
+        #expect(!late.isDegraded)
+    }
+
+    @Test func aGapBetweenPollsStartsTheClocksAgain() {
+        var tracker = FleetHealthTracker()
+        _ = tracker.update(snapshot: snapshot(running: halfDown), tarteletRunning: false, now: start)
+        let afterSleep = tracker.update(
+            snapshot: snapshot(running: halfDown), tarteletRunning: false, now: start + 8 * 3600)
+        #expect(!afterSleep.isDegraded)
+        #expect(tracker.downSince["vm-1"] == start + 8 * 3600)
+        #expect(tracker.tarteletMissingSince == start + 8 * 3600)
+    }
+
+    @Test func resetForgetsTheDownTimes() {
+        var tracker = FleetHealthTracker()
+        _ = tracker.update(snapshot: snapshot(running: halfDown), tarteletRunning: false, now: start)
+        tracker.reset()
+        #expect(tracker.downSince.isEmpty)
+        #expect(tracker.tarteletMissingSince == nil)
+    }
+
+    @Test func notifiesWhenTheFleetDegrades() throws {
+        let degraded = FleetHealth(laneCount: 2, downLanes: [.init(name: "vm-1", since: start)])
+        let event = try #require(degraded.notification(after: .healthy, url: url, now: start + 300))
+        #expect(event.kind == .fleetHealth)
+        #expect(event.title == "CI fleet at 1 of 2 runners")
+        #expect(event.body == "vm-1 down for 5 min")
+        #expect(event.identifier == "fleetHealth")
+    }
+
+    @Test func aLongerFaultPostsNothing() {
+        let degraded = FleetHealth(laneCount: 2, downLanes: [.init(name: "vm-1", since: start)])
+        #expect(degraded.notification(after: degraded, url: url, now: start + 3600) == nil)
+    }
+
+    @Test func anotherFaultPostsAgain() throws {
+        let one = FleetHealth(laneCount: 2, downLanes: [.init(name: "vm-1", since: start)])
+        let two = FleetHealth(
+            laneCount: 2, downLanes: [.init(name: "vm-1", since: start), .init(name: "vm-2", since: start + 60)])
+        let event = try #require(two.notification(after: one, url: url, now: start + 600))
+        #expect(event.title == "CI fleet at 0 of 2 runners")
+    }
+
+    @Test func notifiesWhenTheFleetRecovers() throws {
+        let degraded = FleetHealth(laneCount: 2, downLanes: [.init(name: "vm-1", since: start)])
+        let healthy = FleetHealth(laneCount: 2)
+        let event = try #require(healthy.notification(after: degraded, url: url, now: start + 900))
+        #expect(event.title == "CI fleet back to 2 of 2 runners")
+        #expect(healthy.notification(after: healthy, url: url, now: start) == nil)
+    }
+
+    @Test func theSettingTurnsFleetNotificationsOff() {
+        #expect(NotificationSettings().allows(.fleetHealth))
+        #expect(!NotificationSettings(fleetHealth: false).allows(.fleetHealth))
+    }
+}

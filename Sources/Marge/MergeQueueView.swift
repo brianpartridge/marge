@@ -101,6 +101,7 @@ struct MergeQueueEntryLine: View {
 /// tooltip. A click opens or closes the fleet block under the list.
 struct FleetSummary: View {
     let fleet: FleetSnapshot?
+    let health: FleetHealth
     let status: String
     let isOpen: Bool
     let toggle: () -> Void
@@ -108,7 +109,7 @@ struct FleetSummary: View {
     var body: some View {
         HStack(spacing: 4) {
             GlyphImage(glyph: .octicon("server-16"))
-            Text(fleet?.summary ?? "VMs")
+            Text(summary)
             Image(systemName: isOpen ? "chevron.down" : "chevron.up")
                 .font(.system(size: 8, weight: .semibold))
         }
@@ -118,15 +119,24 @@ struct FleetSummary: View {
         .tooltip(help)
     }
 
+    /// `1/2 busy · 4 queued`, then `· 1 down 23 h` once a fault lasts past the threshold.
+    private var summary: String {
+        guard let fleet else { return "VMs" }
+        guard health.isDegraded, let since = health.downSince else { return fleet.summary }
+        let count = health.downLanes.count
+        let what = count > 0 ? "\(count) down" : "Tartelet down"
+        return "\(fleet.summary) · \(what) \(Durations.since(since))"
+    }
+
     private var tint: Color {
         guard let fleet else { return .secondary }
-        if fleet.hasDownLane { return .red }
+        if fleet.hasDownLane || health.isDegraded { return .red }
         return fleet.queued.isEmpty ? .secondary : .orange
     }
 
     private var help: String {
         guard let fleet else { return "CI fleet: \(status)" }
-        var lines = ["CI fleet: \(fleet.summary)"]
+        var lines = ["CI fleet: \(fleet.summary)"] + health.problems(now: .now)
         for vm in fleet.vms {
             if let job = fleet.job(on: vm) {
                 lines.append("\(vm.name): \(job.summary), \(Durations.since(job.since))")
@@ -157,12 +167,7 @@ struct FleetSummary: View {
 enum Durations {
     /// `45 s`, `7 min`, or `1 h 5 min`.
     static func short(_ seconds: TimeInterval) -> String {
-        let total = max(Int(seconds.rounded()), 0)
-        if total < 60 { return "\(total) s" }
-        let minutes = total / 60
-        if minutes < 60 { return "\(minutes) min" }
-        let rest = minutes % 60
-        return rest == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(rest) min"
+        FleetHealth.duration(seconds)
     }
 
     /// The time since a date, or a dash without one.

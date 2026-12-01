@@ -77,6 +77,7 @@ public enum NotificationKind: String, Sendable, Codable, CaseIterable {
     case closed
     case autoMergeStopped
     case blocked
+    case fleetHealth
 }
 
 /// One notification to post.
@@ -104,30 +105,34 @@ public struct NotificationSettings: Hashable, Sendable {
     public var mergeOutcome: Bool
     public var autoMergeStopped: Bool
     public var blocked: Bool
+    public var fleetHealth: Bool
 
     public init(
         readyForYou: Bool = true,
         stackReady: Bool = true,
         mergeOutcome: Bool = true,
         autoMergeStopped: Bool = true,
-        blocked: Bool = false
+        blocked: Bool = false,
+        fleetHealth: Bool = true
     ) {
         self.readyForYou = readyForYou
         self.stackReady = stackReady
         self.mergeOutcome = mergeOutcome
         self.autoMergeStopped = autoMergeStopped
         self.blocked = blocked
+        self.fleetHealth = fleetHealth
     }
 
     public static let `default` = NotificationSettings()
 
-    func allows(_ kind: NotificationKind) -> Bool {
+    public func allows(_ kind: NotificationKind) -> Bool {
         switch kind {
         case .readyForYou: readyForYou
         case .stackReady: stackReady
         case .merged, .closed: mergeOutcome
         case .autoMergeStopped: autoMergeStopped
         case .blocked: blocked
+        case .fleetHealth: fleetHealth
         }
     }
 }

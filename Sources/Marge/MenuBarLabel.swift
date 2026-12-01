@@ -1,11 +1,13 @@
 import MargeCore
 import SwiftUI
 
-/// The menu bar item: the Marge glyph, then a glyph and count for each non-empty section.
+/// The menu bar item: the Marge glyph, then a glyph and count for each non-empty section,
+/// then the CI fleet's runners up of all runners while the fleet is degraded.
 ///
-/// With no open pull requests only the Marge glyph shows.
+/// With no open pull requests and a healthy fleet only the Marge glyph shows.
 struct MenuBarLabel: View {
     let rollup: Rollup
+    var fleetHealth: FleetHealth = .healthy
 
     var body: some View {
         HStack(spacing: 5) {
@@ -20,6 +22,15 @@ struct MenuBarLabel: View {
                             .monospacedDigit()
                     }
                 }
+            }
+            if fleetHealth.isDegraded {
+                HStack(spacing: 2) {
+                    GlyphImage(glyph: .octicon("server-16"), size: 14)
+                    Text(fleetHealth.badge)
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                }
+                .foregroundStyle(.red)
             }
         }
     }

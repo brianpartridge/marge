@@ -329,6 +329,24 @@ starting or busy lane frees in 30 seconds, and each queued job, oldest first,
 takes the first free lane. Without any history there are no estimates and the
 lines show the wait alone.
 
+Health (`FleetHealthTracker`, `FleetHealth`): a lane that stays `stopped` or
+`offline` for 5 minutes counts as down. A shorter gap is normal: Tartelet recycles a
+lane in a few seconds, and a poll can catch it stopped. When Tartelet is set up on
+this Mac, Marge also checks that the app with the bundle identifier
+`dk.shape.Tartelet` runs, with the same 5 minutes. The first time down of each lane
+lives in memory, so a relaunch starts the clocks again. While the fleet is degraded:
+
+- The menu bar label ends with a red server glyph and the lanes up of all lanes,
+  such as `1/2`. A healthy fleet adds nothing to the label.
+- The footer line turns red and ends with `· 1 down 23 h`, or `· Tartelet down 2 h`.
+  Its tooltip lists each fault with its time down.
+- The lane line of a down lane shows its time down, such as `stopped 23 h`, also
+  before the 5 minutes pass.
+- A notification posts (section 8).
+
+`MARGE_SAMPLE_FLEET_DOWN=1` with sample data shows a fleet with one VM stopped for
+23 hours.
+
 ### 5.14 Phase and self-review
 
 `Phase` is Marge's summary of one pull request. In increasing urgency:
@@ -660,8 +678,9 @@ ever posts nothing.
 | Merged / Closed without merging | A pull request left the open list and someone other than the token owner merged or closed it. Marge asks GitHub for the outcome, `mergedBy`, the closing actor from the timeline, and the viewer login, one point per batch of ten. | on |
 | Auto-merge stopped / blocked | Auto-merge was on and is now off, or a merging pull request became blocked. | on |
 | Blocked | A pull request became blocked. | off |
+| CI fleet | The fleet became degraded (section 5.13), another lane went down or Tartelet stopped while degraded, or the fleet recovered. A fault that only lasts longer posts nothing. It opens the Actions page of the first watched repository. | on |
 
-Each notification carries the pull request URL. Clicking it opens the pull request.
+Each pull request notification carries the pull request URL. Clicking it opens the pull request.
 A repeat for the same pull request and kind replaces the earlier banner. Settings has
 a toggle per event and a "Send Test Notification" button, which also triggers the
 permission prompt.

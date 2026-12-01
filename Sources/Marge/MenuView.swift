@@ -226,7 +226,7 @@ struct MenuView: View {
                         Divider().padding(.leading, 12)
                     }
                     if model.showsFleetInList, let fleet = model.fleet {
-                        FleetBlock(fleet: fleet)
+                        FleetBlock(fleet: fleet, downSince: model.fleetTracker.downSince)
                     }
                 }
                 .onGeometryChange(for: CGFloat.self) { proxy in

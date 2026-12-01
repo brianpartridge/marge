@@ -284,6 +284,16 @@ public struct FleetSnapshot: Hashable, Sendable {
 }
 
 extension FleetSnapshot {
+    /// The sample fleet with its first local VM stopped and its jobs in line: a fleet at half size.
+    public static var sampleHalfDown: FleetSnapshot {
+        let sample = FleetSnapshot.sample
+        let vms = sample.vms.map { vm in
+            vm.name == "macos-runner-1" ? FleetVM(name: vm.name, isRunning: false) : vm
+        }
+        let jobs = sample.jobs.filter { $0.runnerName != "macos-runner-1" }
+        return FleetSnapshot(vms: vms, jobs: jobs, hasRunnerList: true, fetchedAt: sample.fetchedAt)
+    }
+
     /// A sample fleet: two local VMs and a runner on another host, all busy, with a short backlog.
     public static let sample: FleetSnapshot = {
         let base = URL(string: "https://github.com/example/widgets/actions/runs/1/job/")!

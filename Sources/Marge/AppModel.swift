@@ -35,6 +35,7 @@ enum SettingsKey {
     static let notifyMergeOutcome = "notify.mergeOutcome"
     static let notifyAutoMergeStopped = "notify.autoMergeStopped"
     static let notifyBlocked = "notify.blocked"
+    static let notifyFleetHealth = "notify.fleetHealth"
 
     static let activePollIntervalSeconds = "activePollIntervalSeconds"
     /// The interval while the list is hidden. The key name predates the active interval.
@@ -78,6 +79,10 @@ final class AppModel {
     var fleet: FleetSnapshot?
     /// What the last fleet poll did. Shown in Settings and in the footer tooltip.
     var fleetStatus = "Not started"
+    /// Since when each lane is down, and whether Tartelet runs. Updated by each fleet poll.
+    var fleetTracker = FleetHealthTracker()
+    /// The fleet's health from the last poll. Healthy until a fault lasts past the threshold.
+    var fleetHealth = FleetHealth.healthy
     /// True while the fleet block is open under the list.
     var fleetListShown = UserDefaults.standard.bool(forKey: SettingsKey.fleetInList)
     @ObservationIgnored var fleetTask: Task<Void, Never>?
@@ -156,7 +161,8 @@ final class AppModel {
         if autoStart {
             if notificationSettings
                 != NotificationSettings(
-                    readyForYou: false, stackReady: false, mergeOutcome: false, autoMergeStopped: false)
+                    readyForYou: false, stackReady: false, mergeOutcome: false, autoMergeStopped: false,
+                    fleetHealth: false)
             {
                 Notifier.shared.requestAuthorization()
             }
@@ -244,7 +250,8 @@ final class AppModel {
             stackReady: flag(SettingsKey.notifyStackReady, default: true),
             mergeOutcome: flag(SettingsKey.notifyMergeOutcome, default: true),
             autoMergeStopped: flag(SettingsKey.notifyAutoMergeStopped, default: true),
-            blocked: flag(SettingsKey.notifyBlocked, default: false)
+            blocked: flag(SettingsKey.notifyBlocked, default: false),
+            fleetHealth: flag(SettingsKey.notifyFleetHealth, default: true)
         )
     }
 

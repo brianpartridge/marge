@@ -6,13 +6,17 @@ import SwiftUI
 /// that wait for a runner, oldest first.
 struct FleetBlock: View {
     let fleet: FleetSnapshot
+    /// Since when each down lane is down, by lane name.
+    var downSince: [String: Date] = [:]
 
     var body: some View {
         SectionHeader(title: "CI fleet", count: fleet.running.count + fleet.queued.count)
         VStack(alignment: .leading, spacing: 4) {
             ForEach(fleet.vms) { vm in
                 let state = fleet.state(of: vm)
-                FleetLaneLine(name: vm.name, state: state, estimate: state.job.flatMap(fleet.estimate(for:)))
+                FleetLaneLine(
+                    name: vm.name, state: state, estimate: state.job.flatMap(fleet.estimate(for:)),
+                    downSince: downSince[vm.name])
             }
             ForEach(fleet.elsewhere) { job in
                 FleetLaneLine(
@@ -39,6 +43,8 @@ struct FleetLaneLine: View {
     let name: String
     let state: LaneState
     let estimate: JobEstimate?
+    /// When a down lane went down. Its line shows `stopped 23 h`.
+    var downSince: Date?
 
     private var job: FleetJob? { state.job }
 
@@ -67,7 +73,7 @@ struct FleetLaneLine: View {
                         .monospacedDigit()
                 }
             } else {
-                Text(state.title)
+                Text(stateText)
                     .foregroundStyle(state == .idle ? Color.secondary : state.tint)
                 Spacer(minLength: 4)
             }
@@ -86,8 +92,17 @@ struct FleetLaneLine: View {
         job.since.map { Date.now.timeIntervalSince($0) } ?? 0
     }
 
+    /// The state word, with the down time for a lane that is down.
+    private var stateText: String {
+        guard state.isDown, let downSince else { return state.title }
+        return "\(state.title) \(Durations.since(downSince))"
+    }
+
     private var help: String {
-        guard let job else { return "\(name): \(state.detail)" }
+        guard let job else {
+            guard state.isDown, let downSince else { return "\(name): \(state.detail)" }
+            return "\(name): \(state.detail) for \(Durations.since(downSince))"
+        }
         var lines = ["\(name) runs \(job.summary) for \(Durations.since(job.since))", job.repositoryName]
         if let estimate, estimate.expected > 0 {
             let typical = "Typical run time \(Durations.short(estimate.expected))"

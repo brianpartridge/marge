@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import MargeCore
 
 /// The self-hosted CI fleet: the runners GitHub lists, Tartelet's VMs, and the jobs on them or waiting.
@@ -37,6 +37,8 @@ extension AppModel {
     func startFleetPolling() {
         fleetTask?.cancel()
         fleetTask = nil
+        fleetTracker.reset()
+        fleetHealth = .healthy
         guard showsFleet else {
             fleet = nil
             fleetStatus = "Off"
@@ -45,6 +47,15 @@ extension AppModel {
         if Self.wantsSample {
             fleet = .sample
             fleetStatus = "Sample data"
+            // Debug aid: `MARGE_SAMPLE_FLEET_DOWN=1` shows a fleet with one VM stopped for 23 hours.
+            if ProcessInfo.processInfo.environment["MARGE_SAMPLE_FLEET_DOWN"] == "1" {
+                let halfDown = FleetSnapshot.sampleHalfDown
+                fleet = halfDown
+                let now = Date.now
+                for offset in stride(from: -23 * 3600.0, through: 0, by: 120) {
+                    fleetHealth = fleetTracker.update(snapshot: halfDown, tarteletRunning: true, now: now + offset)
+                }
+            }
             // Debug aid: `MARGE_AUTO_FLEET_TOGGLE=<seconds>` opens or closes the fleet block after a delay,
             // to watch the pop-down follow a height change.
             if let seconds = ProcessInfo.processInfo.environment["MARGE_AUTO_FLEET_TOGGLE"].flatMap(Double.init) {
@@ -89,17 +100,31 @@ extension AppModel {
             let jobs = try await client.jobs(in: repositories)
             let runners = await client.runners(in: repositories)
             let vms = await Self.fleetVMs(tart: tart)
-            fleet = FleetSnapshot(
+            let snapshot = FleetSnapshot(
                 vms: FleetVM.merge(local: vms.vms, runners: runners.runners),
                 jobs: jobs,
                 hasRunnerList: !runners.runners.isEmpty,
                 durations: await client.durations
             )
+            fleet = snapshot
+            updateFleetHealth(snapshot, tarteletRunning: Self.tarteletRunning, repository: repositories[0])
             let notes = [vms.note, runners.note, RunnersTokenStore.lastProblem].compactMap { $0 }
             fleetStatus = (["\(fleet?.summary ?? "") at \(stamp)"] + notes).joined(separator: ". ")
         } catch {
             fleetStatus = "Error at \(stamp): \(error.localizedDescription)"
         }
+    }
+
+    /// Records the poll in the tracker and posts a notification when the fleet's health changes.
+    private func updateFleetHealth(_ snapshot: FleetSnapshot, tarteletRunning: Bool?, repository: String) {
+        let before = fleetHealth
+        let now = Date.now
+        fleetHealth = fleetTracker.update(snapshot: snapshot, tarteletRunning: tarteletRunning, now: now)
+        guard let url = URL(string: "https://github.com/\(repository)/actions"),
+            let event = fleetHealth.notification(after: before, url: url, now: now),
+            notificationSettings.allows(event.kind)
+        else { return }
+        Notifier.shared.post([event])
     }
 
     /// The fleet's VMs from Tart, off the main thread. The note says why the list is empty.
@@ -112,6 +137,13 @@ extension AppModel {
         } catch {
             return ([], error.localizedDescription)
         }
+    }
+
+    /// True when Tartelet runs on this Mac. It starts and recycles the local VMs.
+    /// Nil when Tartelet is not set up here, so its absence says nothing.
+    private static var tarteletRunning: Bool? {
+        guard TarteletSettings.read() != nil else { return nil }
+        return NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == TartClient.tarteletDomain }
     }
 
     private var fleetPollInterval: TimeInterval {
