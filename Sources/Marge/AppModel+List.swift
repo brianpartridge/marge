@@ -17,19 +17,35 @@ extension AppModel {
         StackDetector.lowestUnreadyAncestor(of: pr, in: pullRequests, phase: phase(for:))
     }
 
-    /// Pull requests grouped by section, most urgent phase first, then by repository and number.
+    /// The headed groups of the list, by status or by repository.
+    var listGroups: [ListGroup] {
+        listGrouping.groups(of: pullRequests, phase: phase(for:))
+    }
+
+    /// Pull requests in list order, the collapsed groups included.
     var sortedPullRequests: [PullRequest] {
-        pullRequests.sorted { lhs, rhs in
-            let lp = phase(for: lhs)
-            let rp = phase(for: rhs)
-            let ls = ListSection.of(lhs, phase: lp)
-            let rs = ListSection.of(rhs, phase: rp)
-            if ls != rs { return ls < rs }
-            if lp != rp { return lp > rp }
-            if lhs.id.repositoryName != rhs.id.repositoryName {
-                return lhs.id.repositoryName < rhs.id.repositoryName
-            }
-            return lhs.id.number < rhs.id.number
+        listGroups.flatMap(\.pullRequests)
+    }
+
+    /// Changes how the list groups its rows, and stores the choice.
+    func setListGrouping(_ grouping: ListGrouping) {
+        guard grouping != listGrouping else { return }
+        listGrouping = grouping
+        UserDefaults.standard.set(grouping.rawValue, forKey: SettingsKey.listGrouping)
+    }
+
+    /// True when the group or block with this identifier shows only its header.
+    func isCollapsed(_ groupID: String) -> Bool {
+        collapsedGroups.contains(groupID)
+    }
+
+    /// Collapses an open group, or opens a collapsed one, and stores the result.
+    func toggleCollapsed(_ groupID: String) {
+        if collapsedGroups.contains(groupID) {
+            collapsedGroups.remove(groupID)
+        } else {
+            collapsedGroups.insert(groupID)
         }
+        UserDefaults.standard.set(collapsedGroups.sorted(), forKey: SettingsKey.collapsedGroups)
     }
 }

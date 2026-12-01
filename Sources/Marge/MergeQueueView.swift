@@ -5,12 +5,21 @@ import SwiftUI
 /// The merge queues of the listed repositories, everyone's entries included.
 struct MergeQueuesBlock: View {
     let queues: [RepositoryMergeQueue]
+    let isCollapsed: Bool
+    let onToggle: () -> Void
 
     var body: some View {
-        SectionHeader(title: "Merge queues", count: queues.reduce(0) { $0 + $1.entries.count })
-        ForEach(queues) { queue in
-            MergeQueueRow(queue: queue)
-            Divider().padding(.leading, 12)
+        SectionHeader(
+            title: "Merge queues",
+            count: queues.reduce(0) { $0 + $1.entries.count },
+            isCollapsed: isCollapsed,
+            onToggle: onToggle
+        )
+        if !isCollapsed {
+            ForEach(queues) { queue in
+                MergeQueueRow(queue: queue)
+                Divider().padding(.leading, 12)
+            }
         }
     }
 }

@@ -23,7 +23,8 @@ extension PullRequest {
             unresolvedThreads: Int = 0,
             official: Bool = false,
             issues: [IssueReference] = [],
-            queue: MergeQueueEntry? = nil
+            queue: MergeQueueEntry? = nil,
+            diff: DiffStat? = nil
         ) -> PullRequest {
             PullRequest(
                 id: PullRequestID(owner: owner, repository: repository, number: number),
@@ -44,7 +45,8 @@ extension PullRequest {
                 unresolvedThreads: unresolvedThreads,
                 isAgentAuthored: agent,
                 hasOfficialStackMarker: official,
-                issues: issues
+                issues: issues,
+                diffStat: diff
             )
         }
 
@@ -56,7 +58,8 @@ extension PullRequest {
                 reviewDecision: .approved,
                 reviewers: [ReviewerStatus(login: "alice", state: .approved)],
                 checks: CheckSummary(state: .passed, total: 4, passed: 4),
-                issues: [IssueReference(key: "WIDG-42", url: URL(string: "https://linear.app/example/issue/WIDG-42")!)]
+                issues: [IssueReference(key: "WIDG-42", url: URL(string: "https://linear.app/example/issue/WIDG-42")!)],
+                diff: DiffStat(additions: 142, deletions: 38)
             ),
             make(
                 102, "Refactor settings storage",
@@ -64,7 +67,8 @@ extension PullRequest {
                 copilot: .green,
                 reviewDecision: .reviewRequired,
                 reviewers: [ReviewerStatus(login: "bob", state: .requested)],
-                checks: CheckSummary(state: .passed, total: 4, passed: 4)
+                checks: CheckSummary(state: .passed, total: 4, passed: 4),
+                diff: DiffStat(additions: 410, deletions: 395)
             ),
             make(
                 103, "Fix crash on launch #88",
@@ -74,13 +78,15 @@ extension PullRequest {
                 reviewers: [ReviewerStatus(login: "alice", state: .changesRequested)],
                 checks: CheckSummary(state: .failed, total: 4, passed: 3, failed: 1),
                 unresolvedThreads: 2,
-                issues: [IssueReference(key: "#88", url: URL(string: "https://github.com/example/widgets/issues/88")!)]
+                issues: [IssueReference(key: "#88", url: URL(string: "https://github.com/example/widgets/issues/88")!)],
+                diff: DiffStat(additions: 3, deletions: 1)
             ),
             make(
                 104, "WIP: new onboarding",
                 isDraft: true,
                 headRef: "feature/onboarding",
-                checks: CheckSummary(state: .queued, total: 4, pending: 4)
+                checks: CheckSummary(state: .queued, total: 4, pending: 4),
+                diff: DiffStat(additions: 1830, deletions: 12)
             ),
             make(
                 105, "Stack 1/3: extract model",
@@ -89,34 +95,39 @@ extension PullRequest {
                 reviewDecision: .approved,
                 checks: CheckSummary(state: .passed, total: 4, passed: 4),
                 autoMerge: true,
-                official: true
+                official: true,
+                diff: DiffStat(additions: 260, deletions: 0)
             ),
             make(
                 106, "Stack 2/3: add view",
                 baseRef: "stack/model",
                 headRef: "stack/view",
                 copilot: .yellow,
-                checks: CheckSummary(state: .passed, total: 4, passed: 4)
+                checks: CheckSummary(state: .passed, total: 4, passed: 4),
+                diff: DiffStat(additions: 95, deletions: 140)
             ),
             make(
                 107, "Stack 3/3: wire it up",
                 baseRef: "stack/view",
                 headRef: "stack/wiring",
                 copilot: .requested,
-                checks: CheckSummary(state: .queued, total: 4, pending: 4)
+                checks: CheckSummary(state: .queued, total: 4, pending: 4),
+                diff: DiffStat(additions: 0, deletions: 0)
             ),
             make(
                 108, "Cache 1/2: add store",
                 headRef: "cache/store",
                 copilot: .green,
-                checks: CheckSummary(state: .passed, total: 4, passed: 4)
+                checks: CheckSummary(state: .passed, total: 4, passed: 4),
+                diff: DiffStat(additions: 64, deletions: 8)
             ),
             make(
                 109, "Cache 2/2: use store",
                 baseRef: "cache/store",
                 headRef: "cache/use",
                 copilot: .green,
-                checks: CheckSummary(state: .passed, total: 4, passed: 4)
+                checks: CheckSummary(state: .passed, total: 4, passed: 4),
+                diff: DiffStat(additions: 12, deletions: 57)
             ),
             make(
                 110, "Bump the logging library",
@@ -124,7 +135,8 @@ extension PullRequest {
                 copilot: .green,
                 reviewDecision: .approved,
                 checks: CheckSummary(state: .inProgress, total: 4, passed: 2, pending: 2),
-                queue: MergeQueueEntry(position: 2, state: .awaitingChecks)
+                queue: MergeQueueEntry(position: 2, state: .awaitingChecks),
+                diff: DiffStat(additions: 2, deletions: 2)
             ),
         ]
     }()

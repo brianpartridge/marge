@@ -145,6 +145,9 @@ struct MenuView: View {
             Text("Marge")
                 .font(.headline)
             Spacer()
+            if !model.pullRequests.isEmpty {
+                GroupingPicker(grouping: model.listGrouping, onChange: model.setListGrouping)
+            }
             RollupSummary(rollup: model.rollup)
         }
         .padding(.horizontal, 12)
@@ -206,27 +209,35 @@ struct MenuView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     if !model.mergeQueues.isEmpty {
-                        MergeQueuesBlock(queues: model.mergeQueues)
-                    }
-                    let sorted = model.sortedPullRequests
-                    ForEach(sorted) { pr in
-                        if let header = sectionHeader(before: pr, in: sorted) {
-                            header
-                        }
-                        PullRequestRow(
-                            pr: pr,
-                            phase: model.phase(for: pr),
-                            sessions: model.sessions(for: pr),
-                            stackReadiness: model.stackReadiness(for: pr),
-                            stackBlocker: model.stackBlocker(for: pr),
-                            isReviewed: model.isReviewed(pr),
-                            onMarkReviewed: { model.markReviewed(pr) },
-                            onClearReviewed: { model.clearReviewed(pr) }
+                        MergeQueuesBlock(
+                            queues: model.mergeQueues,
+                            isCollapsed: model.isCollapsed(ListGroup.mergeQueuesID),
+                            onToggle: { model.toggleCollapsed(ListGroup.mergeQueuesID) }
                         )
-                        Divider().padding(.leading, 12)
+                    }
+                    ForEach(model.listGroups) { group in
+                        let isCollapsed = model.isCollapsed(group.id)
+                        SectionHeader(
+                            title: group.title,
+                            count: group.pullRequests.count,
+                            keepsCase: model.listGrouping == .repository,
+                            isCollapsed: isCollapsed,
+                            onToggle: { model.toggleCollapsed(group.id) }
+                        )
+                        if !isCollapsed {
+                            ForEach(group.pullRequests) { pr in
+                                row(for: pr)
+                                Divider().padding(.leading, 12)
+                            }
+                        }
                     }
                     if model.showsFleetInList, let fleet = model.fleet {
-                        FleetBlock(fleet: fleet, downSince: model.fleetTracker.downSince)
+                        FleetBlock(
+                            fleet: fleet,
+                            downSince: model.fleetTracker.downSince,
+                            isCollapsed: model.isCollapsed(ListGroup.fleetID),
+                            onToggle: { model.toggleCollapsed(ListGroup.fleetID) }
+                        )
                     }
                 }
                 .onGeometryChange(for: CGFloat.self) { proxy in
@@ -269,11 +280,16 @@ struct MenuView: View {
         }
     }
 
-    /// A header when `pr` is the first row of its section.
-    private func sectionHeader(before pr: PullRequest, in sorted: [PullRequest]) -> SectionHeader? {
-        let section = model.section(for: pr)
-        guard sorted.first(where: { model.section(for: $0) == section })?.id == pr.id else { return nil }
-        let count = sorted.count { model.section(for: $0) == section }
-        return SectionHeader(title: section.title, count: count)
+    private func row(for pr: PullRequest) -> PullRequestRow {
+        PullRequestRow(
+            pr: pr,
+            phase: model.phase(for: pr),
+            sessions: model.sessions(for: pr),
+            stackReadiness: model.stackReadiness(for: pr),
+            stackBlocker: model.stackBlocker(for: pr),
+            isReviewed: model.isReviewed(pr),
+            onMarkReviewed: { model.markReviewed(pr) },
+            onClearReviewed: { model.clearReviewed(pr) }
+        )
     }
 }

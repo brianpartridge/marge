@@ -25,6 +25,8 @@ enum SettingsKey {
     static let popDownFrame = "window.popDownFrame"
     static let layoutWidth = "layout.width"
     static let layoutMaxListHeight = "layout.maxListHeight"
+    static let listGrouping = "list.grouping"
+    static let collapsedGroups = "list.collapsedGroups"
 
     static let defaultLayoutWidth: CGFloat = 460
     static let defaultMaxListHeight: CGFloat = 520
@@ -114,6 +116,11 @@ final class AppModel {
         let stored = UserDefaults.standard.double(forKey: SettingsKey.layoutMaxListHeight)
         return stored > 0 ? CGFloat(stored) : SettingsKey.defaultMaxListHeight
     }()
+    /// By status or by repository. Set with the control in the header.
+    var listGrouping =
+        UserDefaults.standard.string(forKey: SettingsKey.listGrouping).flatMap(ListGrouping.init) ?? .status
+    /// The identifiers of the groups and blocks that show only their header.
+    var collapsedGroups = Set(UserDefaults.standard.stringArray(forKey: SettingsKey.collapsedGroups) ?? [])
     @ObservationIgnored private var screenLock: ScreenLockObserver?
     /// Where the pop-down last appeared. The panel slides here when it docks.
     @ObservationIgnored var popDownFrame: NSRect? = {

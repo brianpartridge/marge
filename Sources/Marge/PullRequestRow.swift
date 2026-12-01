@@ -27,10 +27,17 @@ struct PullRequestRow: View {
                 }
             }
             Spacer(minLength: 0)
-            if phase != .draft {
-                GlyphImage(glyph: phase.glyph, size: 14)
-                    .foregroundStyle(phase.tint)
-                    .tooltip("Phase: \(phase.title)")
+            VStack(alignment: .trailing, spacing: 3) {
+                if phase != .draft {
+                    GlyphImage(glyph: phase.glyph, size: 14)
+                        .foregroundStyle(phase.tint)
+                        .tooltip("Phase: \(phase.title)")
+                } else {
+                    Color.clear.frame(width: 14, height: 14)
+                }
+                if let diffStat = pr.diffStat {
+                    DiffStatView(stat: diffStat)
+                }
             }
         }
         .padding(.horizontal, 12)
@@ -224,6 +231,42 @@ struct OutboundLink: View {
             Links.open(url)
         }
         .tooltip(help)
+    }
+}
+
+/// Lines added in green and deleted in red, then a bar of five boxes in the same split.
+struct DiffStatView: View {
+    let stat: DiffStat
+
+    var body: some View {
+        let blocks = stat.blocks()
+        HStack(spacing: 4) {
+            Text("+\(DiffStat.compact(stat.additions))")
+                .foregroundStyle(.green)
+            Text("\u{2212}\(DiffStat.compact(stat.deletions))")
+                .foregroundStyle(.red)
+            HStack(spacing: 1) {
+                box(.green, count: blocks.added)
+                box(.red, count: blocks.deleted)
+                box(.secondary.opacity(0.4), count: blocks.empty)
+            }
+        }
+        .font(.caption.monospacedDigit())
+        .tooltip(help)
+    }
+
+    private func box(_ style: some ShapeStyle, count: Int) -> some View {
+        ForEach(0..<count, id: \.self) { _ in
+            RoundedRectangle(cornerRadius: 1)
+                .fill(style)
+                .frame(width: 6, height: 6)
+        }
+    }
+
+    private var help: String {
+        let added = stat.additions == 1 ? "1 line added" : "\(stat.additions) lines added"
+        let deleted = stat.deletions == 1 ? "1 line deleted" : "\(stat.deletions) lines deleted"
+        return "\(added), \(deleted)"
     }
 }
 

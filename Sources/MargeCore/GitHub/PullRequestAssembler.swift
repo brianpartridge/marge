@@ -64,7 +64,8 @@ public enum PullRequestAssembler {
                 body: detail?.body,
                 repository: id.repositoryName,
                 linearWorkspace: options.linearWorkspace
-            )
+            ),
+            diffStat: list.diffStat
         )
     }
 

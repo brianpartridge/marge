@@ -8,9 +8,25 @@ struct FleetBlock: View {
     let fleet: FleetSnapshot
     /// Since when each down lane is down, by lane name.
     var downSince: [String: Date] = [:]
+    let isCollapsed: Bool
+    let onToggle: () -> Void
 
     var body: some View {
-        SectionHeader(title: "CI fleet", count: fleet.running.count + fleet.queued.count)
+        SectionHeader(
+            title: "CI fleet",
+            count: fleet.running.count + fleet.queued.count,
+            isCollapsed: isCollapsed,
+            onToggle: onToggle
+        )
+        if !isCollapsed {
+            lanes
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+            Divider().padding(.leading, 12)
+        }
+    }
+
+    private var lanes: some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(fleet.vms) { vm in
                 let state = fleet.state(of: vm)
@@ -32,9 +48,6 @@ struct FleetBlock: View {
                 }
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        Divider().padding(.leading, 12)
     }
 }
 

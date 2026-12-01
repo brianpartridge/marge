@@ -108,6 +108,39 @@ struct AppModelTests {
         #expect(!model.showsFleetInList)
     }
 
+    @Test func listGroupingPersistsTheChoice() async {
+        defaults.removeObject(forKey: SettingsKey.listGrouping)
+        defer { defaults.removeObject(forKey: SettingsKey.listGrouping) }
+        let model = makeModel()
+        await model.refresh()
+        #expect(model.listGrouping == .status)
+        #expect(model.listGroups.count > 1)
+
+        model.setListGrouping(.repository)
+        #expect(defaults.string(forKey: SettingsKey.listGrouping) == "repository")
+        #expect(model.listGroups.map(\.title) == ["example/widgets"])
+        #expect(model.sortedPullRequests.count == PullRequest.samples.count)
+        #expect(makeModel().listGrouping == .repository, "a new model reads the stored choice")
+    }
+
+    @Test func collapsedGroupsPersistAndToggle() {
+        defaults.removeObject(forKey: SettingsKey.collapsedGroups)
+        defer { defaults.removeObject(forKey: SettingsKey.collapsedGroups) }
+        let model = makeModel()
+        let id = ListGroup.id(for: .wip)
+        #expect(!model.isCollapsed(id))
+
+        model.toggleCollapsed(id)
+        model.toggleCollapsed(ListGroup.fleetID)
+        #expect(model.isCollapsed(id))
+        #expect(defaults.stringArray(forKey: SettingsKey.collapsedGroups) == [ListGroup.fleetID, id])
+        #expect(makeModel().isCollapsed(id), "a new model reads the stored state")
+
+        model.toggleCollapsed(id)
+        #expect(!model.isCollapsed(id))
+        #expect(model.isCollapsed(ListGroup.fleetID), "other groups keep their state")
+    }
+
     @Test func refreshStoresTheSnapshot() async {
         let model = makeModel()
         await model.refresh()
