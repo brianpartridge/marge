@@ -11,28 +11,29 @@ struct SectionHeader: View {
     let onToggle: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: "chevron.right")
-                .font(.system(size: 8, weight: .bold))
-                .rotationEffect(.degrees(isCollapsed ? 0 : 90))
-                .frame(width: 8)
-            Text(keepsCase ? title : title.uppercased())
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Text(String(count))
-                .foregroundStyle(.tertiary)
+        Button(action: onToggle) {
+            HStack(spacing: 6) {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 8, weight: .bold))
+                    .rotationEffect(.degrees(isCollapsed ? 0 : 90))
+                    .frame(width: 8)
+                Text(keepsCase ? title : title.uppercased())
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text(String(count))
+                    .foregroundStyle(.tertiary)
+            }
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.top, 8)
+            .padding(.bottom, 4)
+            .background(.quaternary.opacity(0.35))
+            .contentShape(Rectangle())
         }
-        .font(.caption2.weight(.semibold))
-        .foregroundStyle(.secondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 12)
-        .padding(.top, 8)
-        .padding(.bottom, 4)
-        .background(.quaternary.opacity(0.35))
-        .contentShape(Rectangle())
-        .onTapGesture(perform: onToggle)
+        .buttonStyle(.plain)
         .tooltip(isCollapsed ? "Show these rows" : "Hide these rows")
-        .accessibilityAddTraits(.isButton)
         .accessibilityValue(isCollapsed ? "collapsed" : "expanded")
     }
 }
