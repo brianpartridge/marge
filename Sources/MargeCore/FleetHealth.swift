@@ -7,6 +7,9 @@ import Foundation
 /// after it stays down for `threshold`. The times live in memory, so a relaunch starts
 /// the clocks again. So does a gap between polls longer than `threshold`, such as a sleep:
 /// Marge did not see the lane in that time, so it cannot say the lane stayed down.
+///
+/// The tracker also keeps the health that the last notification compared against, so a
+/// restarted clock or a failed read never looks like a recovery.
 public struct FleetHealthTracker: Hashable, Sendable {
     /// Five minutes: far longer than a recycle, far shorter than a stuck lane.
     public static let defaultThreshold: TimeInterval = 300
@@ -18,6 +21,8 @@ public struct FleetHealthTracker: Hashable, Sendable {
     public private(set) var tarteletMissingSince: Date?
     /// The time of the last poll.
     public private(set) var lastUpdate: Date?
+    /// The health the last notification decision used. A pending fault leaves it as it is.
+    public private(set) var notifiedHealth = FleetHealth.healthy
 
     public init(threshold: TimeInterval = FleetHealthTracker.defaultThreshold) {
         self.threshold = threshold
@@ -25,15 +30,31 @@ public struct FleetHealthTracker: Hashable, Sendable {
 
     /// Records one poll and returns the health it gives.
     ///
-    /// - Parameter tarteletRunning: nil when Tartelet is not set up on this Mac, so its absence says nothing.
-    public mutating func update(snapshot: FleetSnapshot, tarteletRunning: Bool?, now: Date) -> FleetHealth {
+    /// - Parameters:
+    ///   - tarteletRunning: nil when Tartelet is not set up on this Mac, so its absence says nothing.
+    ///   - inventoryComplete: false when the VM list or a runner list could not be read. A down
+    ///     lane that is missing from such a poll stays down, because the poll did not see it.
+    public mutating func update(
+        snapshot: FleetSnapshot,
+        tarteletRunning: Bool?,
+        inventoryComplete: Bool = true,
+        now: Date
+    ) -> FleetHealth {
         if let lastUpdate, now.timeIntervalSince(lastUpdate) > threshold {
-            reset()
+            resetClocks()
         }
         lastUpdate = now
+        var laneNames = snapshot.vms.map(\.name)
         var next: [String: Date] = [:]
         for vm in snapshot.vms where snapshot.state(of: vm).isDown {
             next[vm.name] = downSince[vm.name] ?? now
+        }
+        if !inventoryComplete {
+            let seen = Set(laneNames)
+            for (name, since) in downSince.sorted(by: { $0.key < $1.key }) where !seen.contains(name) {
+                next[name] = since
+                laneNames.append(name)
+            }
         }
         downSince = next
         if tarteletRunning == false {
@@ -41,11 +62,27 @@ public struct FleetHealthTracker: Hashable, Sendable {
         } else {
             tarteletMissingSince = nil
         }
-        return health(laneNames: snapshot.vms.map(\.name), now: now)
+        return health(laneNames: laneNames, now: now)
     }
 
-    /// Forgets every lane, for a fleet poll that stops or restarts.
+    /// The notification for a poll's health, measured against the last health that counted.
+    ///
+    /// A fault still inside the threshold decides nothing: it posts no recovery and keeps the
+    /// baseline. So a restarted clock after a sleep, with the lane still down, stays quiet.
+    public mutating func notification(for health: FleetHealth, url: URL, now: Date) -> NotificationEvent? {
+        guard health.isDegraded || !health.hasPendingFault else { return nil }
+        let event = health.notification(after: notifiedHealth, url: url, now: now)
+        notifiedHealth = health
+        return event
+    }
+
+    /// Forgets every lane and the notification baseline, for a fleet poll that stops or restarts.
     public mutating func reset() {
+        resetClocks()
+        notifiedHealth = .healthy
+    }
+
+    private mutating func resetClocks() {
         downSince = [:]
         tarteletMissingSince = nil
         lastUpdate = nil
@@ -57,7 +94,12 @@ public struct FleetHealthTracker: Hashable, Sendable {
             return FleetHealth.DownLane(name: name, since: since)
         }
         let missing = tarteletMissingSince.flatMap { now.timeIntervalSince($0) >= threshold ? $0 : nil }
-        return FleetHealth(laneCount: laneNames.count, downLanes: down, tarteletMissingSince: missing)
+        return FleetHealth(
+            laneCount: laneNames.count,
+            downLanes: down,
+            tarteletMissingSince: missing,
+            hasPendingFault: !downSince.isEmpty || tarteletMissingSince != nil
+        )
     }
 }
 
@@ -78,11 +120,19 @@ public struct FleetHealth: Hashable, Sendable {
     public let downLanes: [DownLane]
     /// Set when Tartelet is not running for longer than the threshold.
     public let tarteletMissingSince: Date?
+    /// True when any lane is down or Tartelet is missing, also inside the threshold.
+    public let hasPendingFault: Bool
 
-    public init(laneCount: Int, downLanes: [DownLane] = [], tarteletMissingSince: Date? = nil) {
+    public init(
+        laneCount: Int,
+        downLanes: [DownLane] = [],
+        tarteletMissingSince: Date? = nil,
+        hasPendingFault: Bool? = nil
+    ) {
         self.laneCount = laneCount
         self.downLanes = downLanes
         self.tarteletMissingSince = tarteletMissingSince
+        self.hasPendingFault = hasPendingFault ?? (!downLanes.isEmpty || tarteletMissingSince != nil)
     }
 
     public static let healthy = FleetHealth(laneCount: 0)

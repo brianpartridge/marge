@@ -66,6 +66,52 @@ struct FleetHealthTests {
         #expect(tracker.tarteletMissingSince == start + 8 * 3600)
     }
 
+    /// Polls the tracker every two minutes from `from` to `to`, and returns the events it posts.
+    private func poll(
+        _ tracker: inout FleetHealthTracker, _ running: [String: Bool], from: TimeInterval, to: TimeInterval,
+        complete: Bool = true
+    ) -> [NotificationEvent] {
+        var events: [NotificationEvent] = []
+        for offset in stride(from: from, through: to, by: 120) {
+            let now = start + offset
+            let health = tracker.update(
+                snapshot: snapshot(running: running), tarteletRunning: true, inventoryComplete: complete, now: now)
+            if let event = tracker.notification(for: health, url: url, now: now) {
+                events.append(event)
+            }
+        }
+        return events
+    }
+
+    @Test func aWakeWithTheLaneStillDownPostsNoRecovery() {
+        var tracker = FleetHealthTracker()
+        let degraded = poll(&tracker, halfDown, from: 0, to: 600)
+        #expect(degraded.map(\.title) == ["CI fleet at 1 of 2 runners"])
+        let afterSleep = poll(&tracker, halfDown, from: 8 * 3600, to: 8 * 3600 + 600)
+        #expect(afterSleep.isEmpty)
+        let recovered = poll(&tracker, allUp, from: 8 * 3600 + 720, to: 8 * 3600 + 720)
+        #expect(recovered.map(\.title) == ["CI fleet back to 2 of 2 runners"])
+    }
+
+    @Test func aFailedReadKeepsTheDownLanes() {
+        var tracker = FleetHealthTracker()
+        _ = poll(&tracker, halfDown, from: 0, to: 600)
+        let unseen = ["vm-2": true]
+        let events = poll(&tracker, unseen, from: 720, to: 1200, complete: false)
+        #expect(events.isEmpty)
+        let health = tracker.update(
+            snapshot: snapshot(running: unseen), tarteletRunning: true, inventoryComplete: false, now: start + 1320)
+        #expect(health.badge == "1/2")
+        #expect(health.downLanes.map(\.name) == ["vm-1"])
+    }
+
+    @Test func aCompleteReadForgetsALaneThatIsGone() {
+        var tracker = FleetHealthTracker()
+        _ = poll(&tracker, halfDown, from: 0, to: 600)
+        let events = poll(&tracker, ["vm-2": true], from: 720, to: 720)
+        #expect(events.map(\.title) == ["CI fleet back to 1 of 1 runners"])
+    }
+
     @Test func resetForgetsTheDownTimes() {
         var tracker = FleetHealthTracker()
         _ = tracker.update(snapshot: snapshot(running: halfDown), tarteletRunning: false, now: start)

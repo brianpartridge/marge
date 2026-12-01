@@ -107,7 +107,9 @@ extension AppModel {
                 durations: await client.durations
             )
             fleet = snapshot
-            updateFleetHealth(snapshot, tarteletRunning: Self.tarteletRunning, repository: repositories[0])
+            updateFleetHealth(
+                snapshot, tarteletRunning: Self.tarteletRunning,
+                inventoryComplete: vms.note == nil && runners.refusals.isEmpty, repository: repositories[0])
             let notes = [vms.note, runners.note, RunnersTokenStore.lastProblem].compactMap { $0 }
             fleetStatus = (["\(fleet?.summary ?? "") at \(stamp)"] + notes).joined(separator: ". ")
         } catch {
@@ -116,12 +118,14 @@ extension AppModel {
     }
 
     /// Records the poll in the tracker and posts a notification when the fleet's health changes.
-    private func updateFleetHealth(_ snapshot: FleetSnapshot, tarteletRunning: Bool?, repository: String) {
-        let before = fleetHealth
+    private func updateFleetHealth(
+        _ snapshot: FleetSnapshot, tarteletRunning: Bool?, inventoryComplete: Bool, repository: String
+    ) {
         let now = Date.now
-        fleetHealth = fleetTracker.update(snapshot: snapshot, tarteletRunning: tarteletRunning, now: now)
+        fleetHealth = fleetTracker.update(
+            snapshot: snapshot, tarteletRunning: tarteletRunning, inventoryComplete: inventoryComplete, now: now)
         guard let url = URL(string: "https://github.com/\(repository)/actions"),
-            let event = fleetHealth.notification(after: before, url: url, now: now),
+            let event = fleetTracker.notification(for: fleetHealth, url: url, now: now),
             notificationSettings.allows(event.kind)
         else { return }
         Notifier.shared.post([event])

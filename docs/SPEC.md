@@ -334,7 +334,9 @@ Health (`FleetHealthTracker`, `FleetHealth`): a lane that stays `stopped` or
 lane in a few seconds, and a poll can catch it stopped. When Tartelet is set up on
 this Mac, Marge also checks that the app with the bundle identifier
 `dk.shape.Tartelet` runs, with the same 5 minutes. The first time down of each lane
-lives in memory, so a relaunch starts the clocks again. While the fleet is degraded:
+lives in memory, so a relaunch starts the clocks again, and so does a gap between
+polls longer than 5 minutes, such as a sleep. A poll that could not read the VM list
+or a runner list keeps each down lane it did not see as down. While the fleet is degraded:
 
 - The menu bar label ends with a red server glyph and the lanes up of all lanes,
   such as `1/2`. A healthy fleet adds nothing to the label.
@@ -688,7 +690,7 @@ ever posts nothing.
 | Merged / Closed without merging | A pull request left the open list and someone other than the token owner merged or closed it. Marge asks GitHub for the outcome, `mergedBy`, the closing actor from the timeline, and the viewer login, one point per batch of ten. | on |
 | Auto-merge stopped / blocked | Auto-merge was on and is now off, or a merging pull request became blocked. | on |
 | Blocked | A pull request became blocked. | off |
-| CI fleet | The fleet became degraded (section 5.13), another lane went down or Tartelet stopped while degraded, or the fleet recovered. A fault that only lasts longer posts nothing. It opens the Actions page of the first watched repository. | on |
+| CI fleet | The fleet became degraded (section 5.13), another lane went down or Tartelet stopped while degraded, or the fleet recovered. A fault that only lasts longer posts nothing. A fault still inside its 5 minutes, such as a lane still down after a sleep, posts no recovery. It opens the Actions page of the first watched repository. | on |
 
 Each pull request notification carries the pull request URL. Clicking it opens the pull request.
 A repeat for the same pull request and kind replaces the earlier banner. Settings has
