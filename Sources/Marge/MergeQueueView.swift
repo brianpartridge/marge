@@ -131,10 +131,13 @@ struct FleetSummary: View {
     /// `1/2 busy · 4 queued`, then `· 1 down 23 h` once a fault lasts past the threshold.
     private var summary: String {
         guard let fleet else { return "VMs" }
-        guard health.isDegraded, let since = health.downSince else { return fleet.summary }
-        let count = health.downLanes.count
-        let what = count > 0 ? "\(count) down" : "Tartelet down"
-        return "\(fleet.summary) · \(what) \(Durations.since(since))"
+        if let since = health.lanesDownSince {
+            return "\(fleet.summary) · \(health.downLanes.count) down \(Durations.since(since))"
+        }
+        if let since = health.tarteletMissingSince {
+            return "\(fleet.summary) · Tartelet down \(Durations.since(since))"
+        }
+        return fleet.summary
     }
 
     private var tint: Color {

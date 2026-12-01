@@ -96,23 +96,31 @@ extension AppModel {
             return
         }
         let stamp = Date.now.formatted(date: .omitted, time: .shortened)
+        let runners = await client.runners(in: repositories)
+        let vms = await Self.fleetVMs(tart: tart)
+        let lanes = FleetVM.merge(local: vms.vms, runners: runners.runners)
+        // Without tart on this Mac there is no local list to miss: only a failed `tart list` counts.
+        let complete = runners.isComplete && (vms.note == nil || !tart.isInstalled)
+        let tarteletRunning = Self.tarteletRunning
+        let repository = repositories[0]
         do {
             let jobs = try await client.jobs(in: repositories)
-            let runners = await client.runners(in: repositories)
-            let vms = await Self.fleetVMs(tart: tart)
             let snapshot = FleetSnapshot(
-                vms: FleetVM.merge(local: vms.vms, runners: runners.runners),
+                vms: lanes,
                 jobs: jobs,
                 hasRunnerList: !runners.runners.isEmpty,
                 durations: await client.durations
             )
             fleet = snapshot
             updateFleetHealth(
-                snapshot, tarteletRunning: Self.tarteletRunning,
-                inventoryComplete: vms.note == nil && runners.refusals.isEmpty, repository: repositories[0])
+                snapshot, tarteletRunning: tarteletRunning, inventoryComplete: complete, repository: repository)
             let notes = [vms.note, runners.note, RunnersTokenStore.lastProblem].compactMap { $0 }
             fleetStatus = (["\(fleet?.summary ?? "") at \(stamp)"] + notes).joined(separator: ". ")
         } catch {
+            // The lanes' health does not need the jobs, so a job list error does not hide a down lane.
+            let lanesOnly = FleetSnapshot(vms: lanes, jobs: [], hasRunnerList: !runners.runners.isEmpty)
+            updateFleetHealth(
+                lanesOnly, tarteletRunning: tarteletRunning, inventoryComplete: complete, repository: repository)
             fleetStatus = "Error at \(stamp): \(error.localizedDescription)"
         }
     }

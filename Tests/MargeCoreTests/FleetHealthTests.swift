@@ -112,6 +112,20 @@ struct FleetHealthTests {
         #expect(events.map(\.title) == ["CI fleet back to 1 of 1 runners"])
     }
 
+    @Test func aWakeWithAFailedReadKeepsTheUnseenLanePending() {
+        var tracker = FleetHealthTracker()
+        _ = poll(&tracker, halfDown, from: 0, to: 600)
+        let afterSleep = poll(&tracker, ["vm-2": true], from: 8 * 3600, to: 8 * 3600, complete: false)
+        #expect(afterSleep.isEmpty)
+        #expect(tracker.downSince["vm-1"] == start + 8 * 3600)
+    }
+
+    @Test func laneDownTimeIgnoresTarteletDownTime() {
+        let health = FleetHealth(
+            laneCount: 2, downLanes: [.init(name: "vm-1", since: start + 7200)], tarteletMissingSince: start)
+        #expect(health.lanesDownSince == start + 7200)
+    }
+
     @Test func resetForgetsTheDownTimes() {
         var tracker = FleetHealthTracker()
         _ = tracker.update(snapshot: snapshot(running: halfDown), tarteletRunning: false, now: start)

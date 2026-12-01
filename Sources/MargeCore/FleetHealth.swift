@@ -41,7 +41,7 @@ public struct FleetHealthTracker: Hashable, Sendable {
         now: Date
     ) -> FleetHealth {
         if let lastUpdate, now.timeIntervalSince(lastUpdate) > threshold {
-            resetClocks()
+            restartClocks(at: now)
         }
         lastUpdate = now
         var laneNames = snapshot.vms.map(\.name)
@@ -78,14 +78,17 @@ public struct FleetHealthTracker: Hashable, Sendable {
 
     /// Forgets every lane and the notification baseline, for a fleet poll that stops or restarts.
     public mutating func reset() {
-        resetClocks()
-        notifiedHealth = .healthy
-    }
-
-    private mutating func resetClocks() {
         downSince = [:]
         tarteletMissingSince = nil
         lastUpdate = nil
+        notifiedHealth = .healthy
+    }
+
+    /// Starts every down lane's clock again at `now`, and keeps the lane names, so a lane
+    /// that the next poll does not see stays pending until a complete poll confirms it.
+    private mutating func restartClocks(at now: Date) {
+        downSince = downSince.mapValues { _ in now }
+        tarteletMissingSince = nil
     }
 
     func health(laneNames: [String], now: Date) -> FleetHealth {
@@ -145,10 +148,8 @@ public struct FleetHealth: Hashable, Sendable {
     /// `1/2`, the lanes up of all lanes.
     public var badge: String { "\(upCount)/\(laneCount)" }
 
-    /// The earliest time a current fault started.
-    public var downSince: Date? {
-        (downLanes.map(\.since) + [tarteletMissingSince].compactMap { $0 }).min()
-    }
+    /// The earliest time a down lane went down.
+    public var lanesDownSince: Date? { downLanes.map(\.since).min() }
 
     /// One line per fault, with its duration at `now`.
     public func problems(now: Date) -> [String] {

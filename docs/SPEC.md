@@ -335,12 +335,17 @@ lane in a few seconds, and a poll can catch it stopped. When Tartelet is set up 
 this Mac, Marge also checks that the app with the bundle identifier
 `dk.shape.Tartelet` runs, with the same 5 minutes. The first time down of each lane
 lives in memory, so a relaunch starts the clocks again, and so does a gap between
-polls longer than 5 minutes, such as a sleep. A poll that could not read the VM list
-or a runner list keeps each down lane it did not see as down. While the fleet is degraded:
+polls longer than 5 minutes, such as a sleep; the lane names stay, so a lane the next
+poll does not see stays pending. A poll that could not read `tart list` or a runner
+list, including one refused repository list in the fallback, keeps each down lane it
+did not see as down. A Mac without `tart` has no local list to miss. A failed job list
+does not stop the health check, because the lanes' health does not need the jobs.
+While the fleet is degraded:
 
 - The menu bar label ends with a red server glyph and the lanes up of all lanes,
   such as `1/2`. A healthy fleet adds nothing to the label.
-- The footer line turns red and ends with `· 1 down 23 h`, or `· Tartelet down 2 h`.
+- The footer line turns red and ends with `· 1 down 23 h`, timed from the earliest
+  down lane, or `· Tartelet down 2 h` when no lane is down.
   Its tooltip lists each fault with its time down.
 - The lane line of a down lane shows its time down, such as `stopped 23 h`, also
   before the 5 minutes pass.
