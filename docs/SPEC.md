@@ -189,7 +189,7 @@ muted, and the stack tooltip names it. Sections and counts do not change.
 ### 5.9 Agent-authored pull requests
 
 Decision: a pull request is agent-authored when any commit's author email contains
-the marker `+claude` (for example `bp+claude@onesilo.com`). Source:
+the marker `+claude` (for example `bp+claude@example.com`). Source:
 `commits(first: 100).nodes.commit.author.email`. The marker is editable in
 Settings. The `owner/repo#number` tooltip says when a pull request is agent-authored.
 
@@ -220,7 +220,7 @@ breaking the menu. The files exist only on the Mac where the session ran.
 
 ### 5.11 Tickets and issues in the title
 
-`IssueReferences` finds ticket keys such as `SILO-1707` and issue numbers such as
+`IssueReferences` finds ticket keys such as `ENG-1707` and issue numbers such as
 `#42` in the title. A ticket key links to Linear: the exact link from the body when
 it names the key, else the workspace of any Linear link in the body, else the
 workspace from Settings. A key with no way to build a link is dropped. An issue

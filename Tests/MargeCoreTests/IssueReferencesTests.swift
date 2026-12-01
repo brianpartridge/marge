@@ -7,23 +7,23 @@ import Testing
 struct IssueReferencesTests {
     @Test func usesTheExactLinkFromTheBody() {
         let refs = IssueReferences.find(
-            inTitle: "Fix the loader (SILO-1707)",
-            body: "Closes [SILO-1707](https://linear.app/onesilo/issue/SILO-1707).",
-            repository: "onesilo/onesilo-apple"
+            inTitle: "Fix the loader (ENG-1707)",
+            body: "Closes [ENG-1707](https://linear.app/example/issue/ENG-1707).",
+            repository: "example/widget-app"
         )
-        #expect(refs.map(\.key) == ["SILO-1707"])
-        #expect(refs[0].url.absoluteString == "https://linear.app/onesilo/issue/SILO-1707")
+        #expect(refs.map(\.key) == ["ENG-1707"])
+        #expect(refs[0].url.absoluteString == "https://linear.app/example/issue/ENG-1707")
     }
 
     @Test func borrowsTheWorkspaceFromAnotherBodyLink() {
         let refs = IssueReferences.find(
-            inTitle: "SILO-1 and SILO-2",
-            body: "Part of https://linear.app/onesilo/issue/SILO-900",
+            inTitle: "ENG-1 and ENG-2",
+            body: "Part of https://linear.app/example/issue/ENG-900",
             repository: "o/r"
         )
         #expect(
             refs.map(\.url.absoluteString) == [
-                "https://linear.app/onesilo/issue/SILO-1", "https://linear.app/onesilo/issue/SILO-2",
+                "https://linear.app/example/issue/ENG-1", "https://linear.app/example/issue/ENG-2",
             ])
     }
 
