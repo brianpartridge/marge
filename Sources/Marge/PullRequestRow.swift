@@ -255,6 +255,10 @@ struct ActionLine: View {
 }
 
 /// A copy glyph that puts text on the pasteboard and shows a check for a moment.
+///
+/// A tap gesture, not a `Button`: a `Button`, or a view that takes focus on click,
+/// misses the first click in the panel. Focus for activation only, the Space key, and
+/// the button trait give keyboard and VoiceOver access without that cost.
 struct CopyButton: View {
     let text: String
     let help: String
@@ -266,15 +270,26 @@ struct CopyButton: View {
             .foregroundStyle(copied ? Color.green : Color.secondary)
             .frame(width: 14, height: 14)
             .contentShape(Rectangle())
-            .onTapGesture {
-                Pasteboard.copy(text)
-                copied = true
-                Task {
-                    try? await Task.sleep(for: .seconds(1.5))
-                    copied = false
-                }
+            .onTapGesture(perform: copy)
+            .focusable(interactions: .activate)
+            .onKeyPress(.space) {
+                copy()
+                return .handled
             }
+            .accessibilityElement()
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(copied ? "Copied" : help)
+            .accessibilityAction { copy() }
             .tooltip(copied ? "Copied" : help)
+    }
+
+    private func copy() {
+        Pasteboard.copy(text)
+        copied = true
+        Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            copied = false
+        }
     }
 }
 
