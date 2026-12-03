@@ -453,16 +453,25 @@ Resizes Marge makes itself, such as fitting to content, never change these value
   repository groups, the "Merge queues" block, and the "CI fleet" block. A collapsed group
   shows only its header and count. Marge stores the collapsed groups. The menu bar counts
   do not change.
-- Row anatomy: stack indent and glyph, title, then a status line with
-  `owner/repo#number`, merge-status indicator, Copilot glyph, review glyph, CI glyph,
-  conflict glyph, unresolved thread count, and the phase glyph at the trailing
-  edge. Under the phase glyph, the diff stat: lines added in green, lines deleted in
-  red, and five boxes split in the same ratio, as GitHub draws them. A change under
-  five lines fills one box per line. Then a third line of outbound links: the Claude session title when a session
-  matches, and the tickets or issues named in the title. Every glyph has a tooltip with the full state. The `owner/repo#number`
-  tooltip names the branches and says when the commits are agent-authored.
+- Row anatomy: stack indent and glyph, the title, then one line per item, each
+  with a leading glyph:
+  1. The head branch, with a copy button.
+  2. `owner/repo#number` with an up-right arrow, then the merge-status indicator,
+     Copilot glyph, review glyph, CI glyph, conflict glyph, and unresolved thread
+     count.
+  3. The Claude session title with an up-right arrow, when a session matches.
+  4. One line per ticket or issue named in the title, with a copy button and an
+     up-right arrow.
+  The phase glyph sits at the trailing edge, and under it the diff stat: lines added
+  in green, lines deleted in red, and five boxes split in the same ratio, as GitHub
+  draws them. A change under five lines fills one box per line. Every glyph has a
+  tooltip with the full state. The branch tooltip names both branches and says when
+  the commits are agent-authored.
+- Icon rule: a copy button copies the identifier. An up-right arrow marks a line
+  that opens something. A line with an action highlights while the pointer is over
+  it. A click on it opens its URL, or copies the branch name on the branch line.
 - Click opens the pull request in the browser. Click the session line to open the
-  Claude session. Context menu: Open on GitHub, Copy URL, Open in Claude for each
+  Claude session, or a ticket line to open the ticket. Context menu: Open on GitHub, Copy URL, Open in Claude for each
   matching session, Mark as Self-Reviewed or Clear Self-Review Mark.
 - Footer: the refresh glyph, the CI fleet line (5.13), error indicator, Settings…,
   Quit. The refresh glyph spins during a refresh and its tooltip holds the last

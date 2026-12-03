@@ -18,8 +18,9 @@ Each open pull request gets one row in the pop-down menu with:
 | Reviewer approval | none, review required, changes requested, approved |
 | CI | none, queued, in progress, failed, passed |
 | Stack | none, official (`gh stack` or Graphite footer), unofficial (inferred from base branches). Green when every member is ready and not a draft. Rows above an unready member are grayed out. |
-| Claude session | a third line with the session title and an arrow that opens it in the Claude app |
-| Tickets | keys such as `ENG-1707` and issue numbers such as `#42` from the title, linked on the same line |
+| Branch | the head branch under the title, with a copy button |
+| Claude session | a line with the session title and an arrow that opens it in the Claude app |
+| Tickets | keys such as `ENG-1707` and issue numbers such as `#42` from the title, one line each, with a copy button and an arrow |
 | Merge status | one of: numbered list in the merge queue, bolt for auto-merge, grey pencil for a draft, green document-and-magnifier when ready for review |
 | Phase | working, waiting for review, blocked, needs your review, ready to merge, merging |
 
