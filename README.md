@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/icon.png" alt="The Marge app icon: a blue scalloped band, a row of red beads on yellow, and green" width="128">
+</p>
+
 # Marge
 
 **Your pull requests, minded from the menu bar. Marge tells you when one actually needs you.**
@@ -66,10 +70,8 @@ your review.
 
 ## Why "Marge"?
 
-Marge ~ merge. The name is a nod to Marge Simpson: patient, watchful, and the one who
-quietly keeps track of everybody so things get done. The app icon is an original
-drawing in her colors, a tall blue hairdo, red beads, and a green dress, and not
-artwork from the show.
+Marge ~ merge. The name is a nod to Marge Simpson, the sane one, who quietly keeps
+track of the craziness around her.
 
 **Status: alpha.** The product spec is in [docs/SPEC.md](docs/SPEC.md). The app
 reads live data from GitHub through the `gh` CLI token.
