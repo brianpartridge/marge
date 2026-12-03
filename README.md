@@ -1,12 +1,88 @@
 # Marge
 
-Marge is a macOS menu bar app that watches your GitHub pull requests and tells you
-when one needs you. It is built for a workflow where an agent opens a pull request,
-watches CI, and answers review feedback, and you only look at the code once every
-other gate has passed.
+**Your pull requests, minded from the menu bar. Marge tells you when one actually needs you.**
+
+<p align="center">
+  <img src="docs/images/menubar.png" alt="Marge in the menu bar: a count for each section" height="27">
+</p>
+
+<p align="center">
+  <img src="docs/images/menu.png" alt="The Marge list with merge queues, pull requests grouped by status, and the CI fleet" width="560">
+</p>
+
+<p align="center"><sub>Rendered from the built-in sample data with <code>swift run Marge --snapshot</code>.</sub></p>
+
+## Why Marge exists
+
+Coding agents now open pull requests, watch CI, and answer review comments on their
+own. That changes the job of the person who owns them. You are no longer the one who
+pushes every commit. You are the final gate, and your time is best spent on pull
+requests that have already cleared every other gate.
+
+GitHub does not make that easy. The state of one pull request is spread across the
+checks tab, the Copilot review, review threads, the merge queue, and the stack it sits
+in. With five agents and fifteen open pull requests, checking each one by hand is a
+part-time job, and a notification for every push is noise.
+
+Marge watches all of it and reduces it to one question: **does this need me now?**
+It stays quiet while the agent and CI iterate. It speaks up when a pull request is
+green, Copilot is satisfied, every thread is resolved, and the only thing left is
+your review.
+
+## What you get
+
+- **One glance, every pull request.** Every open pull request you authored, in every
+  repository, grouped by what it waits on: *Merging*, *Ready for you*, *Waiting for
+  others*, and *WIP*. The menu bar shows a count for each.
+- **A real "needs your review" signal.** Configurable gates decide when an
+  agent-authored pull request is ready for your eyes. Mark it reviewed and Marge
+  remembers the commit. A new push brings it back.
+- **Stacks that make sense.** Marge detects stacked pull requests, from `gh stack`,
+  Graphite, or plain base branches. It shows the stack as one unit and grays out
+  rows that wait on an unready parent.
+- **Merge queues, including everyone else's.** See your position, who is ahead of
+  you, and GitHub's estimate of when the queue clears.
+- **Your CI fleet.** For self-hosted Tart runners managed by Tartelet, see which
+  runner runs which job, how far along it is, and what waits in line. A runner that
+  stays down turns the menu bar red:
+  <img src="docs/images/menubar-fleet-down.png" alt="Menu bar with a red 2/3 runner count" height="20">
+- **Jump straight to the work.** Each row links to the pull request, its tickets, and
+  the Claude Code session that wrote it. Copy the branch name with one click.
+- **Notifications that matter.** A pull request or a whole stack is ready, someone
+  merged or closed one, auto-merge stopped, or a runner went down. Nothing else.
+- **Kind to your rate limit.** A one-point list query per poll, details only for what
+  changed, and an early refresh from GitHub's notification feed. A 60 second
+  interval costs about one point per minute.
+
+## Who it is for
+
+- You run coding agents, such as Claude Code, that open and maintain pull requests,
+  and you want to review only when the agent is done.
+- You keep many pull requests or stacks open at once and lose track of which one is
+  blocked, which is green, and which is in the merge queue.
+- Your team uses a merge queue or self-hosted macOS runners and you want to see the
+  line without opening a browser.
+
+## Why "Marge"?
+
+Marge ~ merge. The name is a nod to Marge Simpson: patient, watchful, and the one who
+quietly keeps track of everybody so things get done. The app icon is an original
+drawing in her colors, a tall blue hairdo, red beads, and a green dress, and not
+artwork from the show.
 
 **Status: alpha.** The product spec is in [docs/SPEC.md](docs/SPEC.md). The app
 reads live data from GitHub through the `gh` CLI token.
+
+## Quick start
+
+```bash
+brew install gh && gh auth login
+git clone https://github.com/brianpartridge/marge.git && cd marge
+make run
+```
+
+Look for the Marge glyph in the menu bar. To try it without a GitHub account, run
+`MARGE_SAMPLE=1 swift run Marge` for the sample data shown above.
 
 ## What it shows
 
@@ -24,7 +100,7 @@ Each open pull request gets one row in the pop-down menu with:
 | Merge status | one of: numbered list in the merge queue, bolt for auto-merge, grey pencil for a draft, green document-and-magnifier when ready for review |
 | Phase | working, waiting for review, blocked, needs your review, ready to merge, merging |
 
-The list has three sections:
+The list has these sections:
 
 - **Merge queues.** Above the sections, every merge queue of your repositories with
   everyone's entries: position, state, who, time in the queue, and GitHub's merge
@@ -150,6 +226,18 @@ sample notification from the bundled app. `MARGE_PANEL_SNAPSHOT=FILE` and
 `MARGE_SETTINGS_SNAPSHOT=FILE` capture the live windows. For `--snapshot`,
 `MARGE_DETACHED=1`, `MARGE_EMPTY=1`, `MARGE_SETTINGS=1`, and `MARGE_TOOLTIP=<prefix>`
 pick what to render.
+
+The screenshots in this README come from the sample data. To render them again:
+
+```bash
+MARGE_SAMPLE=1 swift run Marge --snapshot docs/images/menu.png \
+  -layout.maxListHeight 2400 -layout.width 560 -fleet.showInList YES
+MARGE_SAMPLE=1 MARGE_SAMPLE_FLEET_DOWN=1 swift run Marge --snapshot /tmp/down.png
+```
+
+The first command also writes `docs/images/menu-menubar.png`. Rename it to
+`menubar.png`. Copy `/tmp/down-menubar.png` to `docs/images/menubar-fleet-down.png`.
+The `-key value` arguments set the list size and the fleet block for that run only.
 
 ## Configuration
 
