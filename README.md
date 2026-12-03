@@ -50,9 +50,10 @@ your review.
   the Claude Code session that wrote it. Copy the branch name with one click.
 - **Notifications that matter.** A pull request or a whole stack is ready, someone
   merged or closed one, auto-merge stopped, or a runner went down. Nothing else.
-- **Kind to your rate limit.** A one-point list query per poll, details only for what
-  changed, and an early refresh from GitHub's notification feed. A 60 second
-  interval costs about one point per minute.
+- **Kind to your rate limit.** Each poll costs a one-point list query and a one-point
+  merge queue query. Details load only for pull requests that changed, or whose
+  details are more than 5 minutes old. GitHub's notification feed brings an early
+  refresh at no cost. A 60 second interval costs about two points per minute.
 
 ## Who it is for
 
@@ -253,9 +254,10 @@ Gates, and Notifications.
   default 60 seconds. Showing the pop-down or the floating panel refreshes at
   once. After 5 minutes without keyboard or mouse input the hidden interval
   applies, and the first input after that brings a refresh within 5 seconds.
-  Marge uses a one-point list query every interval and fetches details only
-  for pull requests that changed, so a 60 second interval costs about one
-  rate-limit point per minute.
+  Marge uses a one-point list query and a one-point merge queue query every
+  interval. It fetches details only for pull requests that changed, or whose
+  details are more than 5 minutes old. A 60 second interval costs about two
+  rate-limit points per minute, plus the detail queries.
   The refresh glyph's tooltip shows the last refresh time and the remaining
   budget. Under 500 points Marge slows to five minutes and the glyph turns orange.
   Under 100 it waits for the reset and the glyph turns red. Polling pauses while
