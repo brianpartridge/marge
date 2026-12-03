@@ -200,7 +200,8 @@ struct PullRequestRow: View {
 /// arrow when the line opens a URL, and an optional suffix.
 ///
 /// The line highlights while the pointer is over it. A click on the line opens the
-/// URL, else copies the text. The copy button always copies.
+/// URL, else copies the text. The copy button always copies. Both copies show the
+/// button's check for a moment.
 struct ActionLine: View {
     let glyph: Glyph
     let label: String
@@ -211,6 +212,8 @@ struct ActionLine: View {
     var suffix: String?
 
     @State private var hovering = false
+    @State private var copied = false
+    @State private var resetCopied: Task<Void, Never>?
 
     var body: some View {
         HStack(spacing: 4) {
@@ -223,7 +226,7 @@ struct ActionLine: View {
                 .underline(hovering && url != nil)
                 .tooltip(help)
             if let copyText {
-                CopyButton(text: copyText, help: copyHelp)
+                CopyButton(copied: copied, help: copyHelp) { copy(copyText) }
             }
             if url != nil {
                 GlyphImage(glyph: .octicon("arrow-up-right-16"), size: 10)
@@ -249,47 +252,49 @@ struct ActionLine: View {
         if let url {
             Links.open(url)
         } else if let copyText {
-            Pasteboard.copy(copyText)
+            copy(copyText)
+        }
+    }
+
+    private func copy(_ text: String) {
+        Pasteboard.copy(text)
+        copied = true
+        resetCopied?.cancel()
+        resetCopied = Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled {
+                copied = false
+            }
         }
     }
 }
 
-/// A copy glyph that puts text on the pasteboard and shows a check for a moment.
+/// A copy glyph that runs `onCopy`, and shows a check while `copied` is true.
 ///
 /// A tap gesture, not a `Button`: a `Button`, or a view that takes focus on click,
 /// misses the first click in the panel. Focus for activation only, the Space key, and
 /// the button trait give keyboard and VoiceOver access without that cost.
 struct CopyButton: View {
-    let text: String
+    let copied: Bool
     let help: String
-
-    @State private var copied = false
+    let onCopy: () -> Void
 
     var body: some View {
         GlyphImage(glyph: .octicon(copied ? "check-16" : "copy-16"), size: 10)
             .foregroundStyle(copied ? Color.green : Color.secondary)
             .frame(width: 14, height: 14)
             .contentShape(Rectangle())
-            .onTapGesture(perform: copy)
+            .onTapGesture(perform: onCopy)
             .focusable(interactions: .activate)
             .onKeyPress(.space) {
-                copy()
+                onCopy()
                 return .handled
             }
             .accessibilityElement()
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel(copied ? "Copied" : help)
-            .accessibilityAction { copy() }
+            .accessibilityAction { onCopy() }
             .tooltip(copied ? "Copied" : help)
-    }
-
-    private func copy() {
-        Pasteboard.copy(text)
-        copied = true
-        Task {
-            try? await Task.sleep(for: .seconds(1.5))
-            copied = false
-        }
     }
 }
 
