@@ -21,10 +21,22 @@ struct PullRequestRow: View {
             stackIndent
             VStack(alignment: .leading, spacing: 3) {
                 titleLine
-                statusLine
-                if sessions.first != nil || !pr.issues.isEmpty {
-                    LinksLine(session: sessions.first, otherSessions: max(sessions.count - 1, 0), issues: pr.issues)
+                Group {
+                    ActionLine(
+                        glyph: .octicon("git-branch-16"), label: pr.headRef, help: branchHelp,
+                        copyText: pr.headRef, copyHelp: "Copy branch name")
+                    pullRequestLine
+                    if let session = sessions.first {
+                        sessionLine(session)
+                    }
+                    ForEach(pr.issues) { issue in
+                        ActionLine(
+                            glyph: .octicon("issue-opened-16"), label: issue.key,
+                            help: "Open \(issue.url.host() ?? "issue")", url: issue.url,
+                            copyText: issue.key, copyHelp: "Copy \(issue.key)")
+                    }
                 }
+                .font(.caption)
             }
             Spacer(minLength: 0)
             VStack(alignment: .trailing, spacing: 3) {
@@ -48,8 +60,7 @@ struct PullRequestRow: View {
         .contextMenu {
             Button("Open on GitHub", action: open)
             Button("Copy URL") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(pr.url.absoluteString, forType: .string)
+                Pasteboard.copy(pr.url.absoluteString)
             }
             if !sessions.isEmpty {
                 Divider()
@@ -102,11 +113,12 @@ struct PullRequestRow: View {
         }
     }
 
-    private var statusLine: some View {
+    /// The pull request line: its `owner/repo#number`, then the status glyphs.
+    private var pullRequestLine: some View {
         HStack(spacing: 10) {
-            Text(pr.id.description)
-                .foregroundStyle(.secondary)
-                .tooltip(branchHelp)
+            ActionLine(
+                glyph: .octicon("git-pull-request-16"), label: pr.id.description, help: "Open on GitHub",
+                url: pr.url)
             StatusBadge(glyph: pr.mergeIndicator.glyph, tint: pr.mergeIndicator.tint, help: pr.mergeIndicator.help)
             StatusBadge(glyph: pr.copilot.state.glyph, tint: pr.copilot.state.tint, help: copilotHelp)
             StatusBadge(glyph: pr.reviewDecision.glyph, tint: pr.reviewDecision.tint, help: reviewHelp)
@@ -119,7 +131,15 @@ struct PullRequestRow: View {
                 StatusBadge(glyph: .octicon("comment-16"), tint: .orange, help: help)
             }
         }
-        .font(.caption)
+    }
+
+    /// The Claude session that worked on the pull request. The others are in the context menu.
+    private func sessionLine(_ session: ClaudeSession) -> some View {
+        let others = sessions.count - 1
+        return ActionLine(
+            glyph: .octicon("sparkle-fill-16"), label: session.title,
+            help: others > 0 ? "Open in Claude. \(others) more in the context menu." : "Open in Claude",
+            url: session.link, suffix: others > 0 ? "+\(others)" : nil)
     }
 
     private var branchHelp: String {
@@ -176,61 +196,114 @@ struct PullRequestRow: View {
     }
 }
 
-/// The third line of a row: links out of Marge. The Claude session that worked on
-/// the pull request, and the tickets or issues named in its title.
-struct LinksLine: View {
-    let session: ClaudeSession?
-    /// How many more sessions match. They are in the context menu.
-    let otherSessions: Int
-    let issues: [IssueReference]
-
-    var body: some View {
-        HStack(spacing: 12) {
-            if let session {
-                OutboundLink(
-                    title: session.title,
-                    url: session.link,
-                    suffix: otherSessions > 0 ? "+\(otherSessions)" : nil,
-                    help: otherSessions > 0
-                        ? "Open in Claude. \(otherSessions) more in the context menu." : "Open in Claude"
-                )
-            }
-            ForEach(issues) { issue in
-                OutboundLink(title: issue.key, url: issue.url, suffix: nil, help: "Open \(issue.url.host() ?? "issue")")
-            }
-        }
-        .font(.caption)
-    }
-}
-
-/// A grey link with an arrow that opens a URL. Underlines and darkens on hover.
-struct OutboundLink: View {
-    let title: String
-    let url: URL
-    let suffix: String?
+/// One line under the title: a leading glyph, a label, then a copy button, an
+/// arrow when the line opens a URL, and an optional suffix.
+///
+/// The line highlights while the pointer is over it. A click on the line opens the
+/// URL, else copies the text. The copy button always copies. Both copies show the
+/// button's check for a moment.
+struct ActionLine: View {
+    let glyph: Glyph
+    let label: String
     let help: String
+    var url: URL?
+    var copyText: String?
+    var copyHelp = "Copy"
+    var suffix: String?
 
     @State private var hovering = false
+    @State private var copied = false
+    @State private var resetCopied: Task<Void, Never>?
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(title)
+            GlyphImage(glyph: glyph, size: 11)
+                .frame(width: 12)
+                .foregroundStyle(.tertiary)
+            Text(label)
                 .lineLimit(1)
-                .truncationMode(.tail)
-                .underline(hovering)
-            GlyphImage(glyph: .octicon("arrow-up-right-16"), size: 10)
+                .truncationMode(.middle)
+                .underline(hovering && url != nil)
+                .tooltip(help)
+            if let copyText {
+                CopyButton(copied: copied, help: copyHelp) { copy(copyText) }
+            }
+            if url != nil {
+                GlyphImage(glyph: .octicon("arrow-up-right-16"), size: 10)
+            }
             if let suffix {
                 Text(suffix)
                     .foregroundStyle(.tertiary)
             }
         }
         .foregroundStyle(hovering ? Color.primary : Color.secondary)
+        .padding(.horizontal, 3)
+        .background(
+            RoundedRectangle(cornerRadius: 4)
+                .fill(Color.primary.opacity(hovering ? 0.08 : 0))
+        )
+        .padding(.horizontal, -3)
         .contentShape(Rectangle())
         .onHover { hovering = $0 }
-        .onTapGesture {
+        .onTapGesture(perform: activate)
+    }
+
+    private func activate() {
+        if let url {
             Links.open(url)
+        } else if let copyText {
+            copy(copyText)
         }
-        .tooltip(help)
+    }
+
+    private func copy(_ text: String) {
+        Pasteboard.copy(text)
+        copied = true
+        resetCopied?.cancel()
+        resetCopied = Task {
+            try? await Task.sleep(for: .seconds(1.5))
+            if !Task.isCancelled {
+                copied = false
+            }
+        }
+    }
+}
+
+/// A copy glyph that runs `onCopy`, and shows a check while `copied` is true.
+///
+/// A tap gesture, not a `Button`: a `Button`, or a view that takes focus on click,
+/// misses the first click in the panel. Focus for activation only, the Space key, and
+/// the button trait give keyboard and VoiceOver access without that cost.
+struct CopyButton: View {
+    let copied: Bool
+    let help: String
+    let onCopy: () -> Void
+
+    var body: some View {
+        GlyphImage(glyph: .octicon(copied ? "check-16" : "copy-16"), size: 10)
+            .foregroundStyle(copied ? Color.green : Color.secondary)
+            .frame(width: 14, height: 14)
+            .contentShape(Rectangle())
+            .onTapGesture(perform: onCopy)
+            .focusable(interactions: .activate)
+            .onKeyPress(.space) {
+                onCopy()
+                return .handled
+            }
+            .accessibilityElement()
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel(copied ? "Copied" : help)
+            .accessibilityAction { onCopy() }
+            .tooltip(copied ? "Copied" : help)
+    }
+}
+
+/// Writes plain text to the general pasteboard.
+@MainActor
+enum Pasteboard {
+    static func copy(_ text: String) {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
     }
 }
 

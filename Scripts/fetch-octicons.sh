@@ -9,7 +9,8 @@ dest="Sources/Marge/Octicons"
 icons="git-merge-queue-16 git-merge-16 git-pull-request-draft-16 git-pull-request-16
 copilot-16 copilot-warning-16 copilot-error-16
 check-circle-fill-16 x-circle-fill-16 dot-fill-16 clock-16 circle-16 check-circle-24
-git-branch-16 comment-16 eye-16 alert-fill-16 people-16 tools-16 arrow-up-right-16 sync-16 server-16"
+git-branch-16 comment-16 eye-16 alert-fill-16 people-16 tools-16 arrow-up-right-16 sync-16 server-16
+copy-16 check-16 issue-opened-16 sparkle-fill-16"
 rm -rf "$dest"
 mkdir -p "$dest"
 for name in $icons; do
