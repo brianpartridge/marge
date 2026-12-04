@@ -26,6 +26,11 @@ extension AppModel {
         return GitHubAPI(tokenProvider: GitHubCLITokenProvider(explicitPath: ghPath))
     }
 
+    /// The accounts that own a pull request repository, sorted.
+    var actionsOwners: [String] {
+        Set(pullRequests.compactMap { $0.id.repositoryName.split(separator: "/").first.map(String.init) }).sorted()
+    }
+
     /// Polls every quota provider that is on, on one slow cadence.
     func startQuotaPolling() {
         quotaTask?.cancel()
@@ -62,8 +67,8 @@ extension AppModel {
         let stamp = Date.now.formatted(date: .omitted, time: .shortened)
         var notes: [String] = []
         if showsActionsQuota {
-            let owners = Set(pullRequests.map { $0.id.repositoryName.split(separator: "/").first.map(String.init) })
-                .compactMap { $0 }.sorted()
+            let owners = actionsOwners
+            polledActionsOwners = owners
             if owners.isEmpty, lastRefresh == nil {
                 notes.append("GitHub Actions: waiting for the first pull request list")
                 ready = false
@@ -94,10 +99,14 @@ extension AppModel {
     }
 
     /// Sleeps one quota interval in naps, so a pause or a settings change applies soon.
+    /// A change in the accounts ends the wait, so a new account is read and a gone one is dropped.
     private func waitForNextQuotaPoll(from start: Date, interval: TimeInterval) async {
         while !Task.isCancelled {
             let remaining = start.addingTimeInterval(interval).timeIntervalSinceNow
             if remaining <= 0 {
+                return
+            }
+            if showsActionsQuota, lastRefresh != nil, actionsOwners != polledActionsOwners {
                 return
             }
             try? await Task.sleep(for: .seconds(min(remaining, Self.pollNap)))

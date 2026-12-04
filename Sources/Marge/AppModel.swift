@@ -95,6 +95,8 @@ final class AppModel {
     /// What the last quota poll did. Shown in Settings.
     var quotaStatus = "Not started"
     @ObservationIgnored var quotaTask: Task<Void, Never>?
+    /// The accounts the last Actions quota poll read. A change starts the next poll early.
+    @ObservationIgnored var polledActionsOwners: [String] = []
     private(set) var sessionIndex: ClaudeSessionIndex
     var reviewedHeads: [String: String] = [:]
     private(set) var lastRefresh: Date?
