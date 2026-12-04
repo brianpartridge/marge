@@ -446,7 +446,8 @@ on pace to run out and one refused. `--dump` prints each reading with its level.
 
 GitHub Actions (`GitHubActionsQuota`): the accounts are the owners of the pull
 requests' repositories. The enhanced billing platform reports this month's usage
-through `GET /users/{user}/settings/billing/usage/summary?product=actions` for the
+through `GET /users/{user}/settings/billing/usage/summary?product=actions&year=Y&month=M`,
+with the UTC year and month, for the
 token's own account and `GET /organizations/{org}/settings/billing/usage/summary`
 for the others. Marge sums the `minutes` SKUs: `grossQuantity` is used and
 `netQuantity` is billed. The month is the calendar month in UTC. The user report

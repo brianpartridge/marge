@@ -77,7 +77,7 @@ public struct GitHubActionsQuota: Sendable {
                 : "organizations/\(owner)/settings/billing/usage/summary"
             do {
                 let reply = try await api.rest(
-                    path: path, query: [URLQueryItem(name: "product", value: "actions")], as: SummaryReply.self)
+                    path: path, query: Self.summaryQuery(now: now), as: SummaryReply.self)
                 let plan = isUser ? identity?.plan?.name : await organizationPlan(owner, api: api)
                 return QuotaReading(
                     usage: Self.usage(from: reply, account: owner, included: included, plan: plan, now: now))
@@ -129,6 +129,19 @@ public struct GitHubActionsQuota: Sendable {
             ?? setting.fallback
             ?? IncludedMinutes.githubFreeDefault
         return minutes > 0 ? minutes : nil
+    }
+
+    /// The Actions product for the UTC month of `now`. GitHub's documentation says the report
+    /// covers the year without a month, so the month is always explicit.
+    public static func summaryQuery(now: Date) -> [URLQueryItem] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let parts = calendar.dateComponents([.year, .month], from: now)
+        return [
+            URLQueryItem(name: "product", value: "actions"),
+            URLQueryItem(name: "year", value: String(parts.year ?? 0)),
+            URLQueryItem(name: "month", value: String(parts.month ?? 0)),
+        ]
     }
 
     /// GitHub bills by the calendar month in UTC.
