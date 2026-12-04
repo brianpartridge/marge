@@ -125,6 +125,23 @@ struct QuotaTests {
         #expect(blank == 2000)
     }
 
+    @Test func extremeValuesShowADashInsteadOfACrash() {
+        let huge = usage(used: 1e300, included: 1e-300)
+        #expect(huge.amount.contains("–"))
+        #expect(huge.badge == "–%")
+        #expect(QuotaUsage.minutes(.nan) == "–")
+        #expect(QuotaUsage.minutes(.infinity) == "–")
+    }
+
+    @Test func includedMinutesIgnoreValuesOutOfRange() {
+        let parsed = IncludedMinutes.parse("1e100, acme=1e-300, big=1e100, neg=-5, ok=2500.4")
+        #expect(parsed.fallback == nil)
+        #expect(parsed.override(for: "acme") == 0)
+        #expect(parsed.override(for: "big") == nil)
+        #expect(parsed.override(for: "neg") == nil)
+        #expect(parsed.override(for: "ok") == 2500)
+    }
+
     @Test func theResetDayIsTheUTCDay() {
         #expect(usage(used: 1).detail(now: month.start + day).hasSuffix("resets Jan 1"))
     }

@@ -112,12 +112,15 @@ public struct QuotaUsage: Sendable, Equatable {
         return date.formatted(style)
     }
 
+    /// A whole number of minutes. A value past `Int`'s range, or not finite, shows as a dash.
     static func minutes(_ value: Double) -> String {
-        Int(value.rounded()).formatted(.number.grouping(.automatic))
+        guard let whole = Int(exactly: value.rounded()) else { return "–" }
+        return whole.formatted(.number.grouping(.automatic))
     }
 
     static func percent(_ fraction: Double) -> String {
-        "\(Int((fraction * 100).rounded(.down)))%"
+        guard let whole = Int(exactly: (fraction * 100).rounded(.down)) else { return "–%" }
+        return "\(whole)%"
     }
 }
 
@@ -242,8 +245,15 @@ public struct IncludedMinutes: Sendable, Equatable {
         byAccount[account.lowercased()]
     }
 
+    /// The largest allowance the field accepts: more than any GitHub plan includes.
+    public static let maximum = 10_000_000.0
+
+    /// A whole number from 0 to `maximum`. Anything else is ignored.
     private static func number(_ text: String) -> Double? {
-        Double(text.replacingOccurrences(of: "_", with: ""))
+        guard let value = Double(text.replacingOccurrences(of: "_", with: "")),
+            value.isFinite, value >= 0, value <= maximum
+        else { return nil }
+        return value.rounded()
     }
 }
 
