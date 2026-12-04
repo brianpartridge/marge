@@ -23,12 +23,9 @@ extension GitHubPane {
                 .onChange(of: xcodeCloudQuotaEnabled) {
                     model.startQuotaPolling()
                 }
-            settingField("Path to asc", text: $ascPath) {
-                model.startQuotaPolling()
-            }
-            settingField("Apple Account (blank uses the last asc session)", text: $ascAppleID) {
-                model.startQuotaPolling()
-            }
+            // The default action rebuilds the source and restarts the quota poll. See the Actions field.
+            settingField("Path to asc", text: $ascPath)
+            settingField("Apple Account (blank uses the last asc session)", text: $ascAppleID)
             Text(Self.xcodeCloudQuotaCaption)
                 .font(.caption)
                 .foregroundStyle(.secondary)
