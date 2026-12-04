@@ -99,6 +99,7 @@ extension AppModel {
             let asc = Self.ascClient
             // `asc` waits on App Store Connect, so it runs off the main thread.
             let reading = await Task.detached(priority: .utility) { asc.reading() }.value
+            guard !Task.isCancelled else { return true }
             quotas.replace(.xcodeCloud, with: [reading])
             notes.append("Xcode Cloud: \(reading.usage == nil ? "failed" : "read") at \(stamp)")
         }
