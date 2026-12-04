@@ -234,6 +234,9 @@ struct GitHubPane: View {
     @AppStorage(SettingsKey.tartPath) private var tartPath = TartClient.defaultPath
     @AppStorage(SettingsKey.actionsQuotaEnabled) var actionsQuotaEnabled = true
     @AppStorage(SettingsKey.actionsIncludedMinutes) var actionsIncludedMinutes = ""
+    @AppStorage(SettingsKey.xcodeCloudQuotaEnabled) var xcodeCloudQuotaEnabled = false
+    @AppStorage(SettingsKey.ascPath) var ascPath = AscClient.defaultPath
+    @AppStorage(SettingsKey.ascAppleID) var ascAppleID = ""
     @State var runnersToken = ""
     /// True when a runners token is sealed in the vault. The token itself is never shown.
     @State var hasRunnersToken = false
@@ -282,6 +285,7 @@ struct GitHubPane: View {
             }
 
             actionsQuotaSection
+            xcodeCloudQuotaSection
 
             Section("Authentication") {
                 settingField("Path to gh (blank searches the usual places)", text: $ghPath)

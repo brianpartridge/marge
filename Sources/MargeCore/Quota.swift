@@ -248,7 +248,7 @@ public struct IncludedMinutes: Sendable, Equatable {
 }
 
 extension QuotaBoard {
-    /// Sample quotas: one account on pace to run out, one refused.
+    /// Sample quotas: one account on pace to run out, one refused, and an Xcode Cloud plan.
     public static var sample: QuotaBoard {
         let now = Date.now
         let month = GitHubActionsQuota.month(containing: now)
@@ -260,6 +260,10 @@ extension QuotaBoard {
             QuotaReading(
                 usage: QuotaUsage(
                     provider: .githubActions, account: "acme", used: used, included: 2000,
+                    periodStart: month.start, resetsAt: month.end)),
+            QuotaReading(
+                usage: QuotaUsage(
+                    provider: .xcodeCloud, account: "Xcode Cloud 25 Hours", used: 240, included: 1500,
                     periodStart: month.start, resetsAt: month.end)),
             QuotaReading(
                 provider: .githubActions, account: "octocat",
