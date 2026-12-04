@@ -106,7 +106,9 @@ extension AppModel {
             if remaining <= 0 {
                 return
             }
-            if showsActionsQuota, lastRefresh != nil, actionsOwners != polledActionsOwners {
+            // Not while paused: the poll skips its turn then, so the owners never catch up and
+            // the loop would spin without a sleep.
+            if !isPaused, showsActionsQuota, lastRefresh != nil, actionsOwners != polledActionsOwners {
                 return
             }
             try? await Task.sleep(for: .seconds(min(remaining, Self.pollNap)))
