@@ -179,6 +179,13 @@ struct QuotaTests {
         #expect(org.contains("billing manager"))
     }
 
+    @Test func theSummaryAsksForTheUTCMonth() {
+        // 2026-12-31 23:30 UTC is still December in UTC.
+        let query = GitHubActionsQuota.summaryQuery(now: Date(timeIntervalSince1970: 1_798_759_800))
+        #expect(query.map(\.name) == ["product", "year", "month"])
+        #expect(query.map(\.value) == ["actions", "2026", "12"])
+    }
+
     @Test func theBillingMonthIsUTC() {
         let interval = GitHubActionsQuota.month(containing: Date(timeIntervalSince1970: 1_796_860_800))
         #expect(interval.start == Date(timeIntervalSince1970: 1_796_083_200))  // 2026-12-01 00:00 UTC
