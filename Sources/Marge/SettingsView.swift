@@ -232,6 +232,8 @@ struct GitHubPane: View {
     @AppStorage(SettingsKey.fleetEnabled) private var fleetEnabled = true
     @AppStorage(SettingsKey.fleetLabel) private var fleetLabel = SettingsKey.defaultFleetLabel
     @AppStorage(SettingsKey.tartPath) private var tartPath = TartClient.defaultPath
+    @AppStorage(SettingsKey.actionsQuotaEnabled) var actionsQuotaEnabled = true
+    @AppStorage(SettingsKey.actionsIncludedMinutes) var actionsIncludedMinutes = ""
     @State var runnersToken = ""
     /// True when a runners token is sealed in the vault. The token itself is never shown.
     @State var hasRunnersToken = false
@@ -278,6 +280,8 @@ struct GitHubPane: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+
+            actionsQuotaSection
 
             Section("Authentication") {
                 settingField("Path to gh (blank searches the usual places)", text: $ghPath)

@@ -43,7 +43,9 @@ struct MargeApp: App {
         MenuBarExtra(isInserted: menuBarInserted) {
             MenuView(model: model)
         } label: {
-            MenuBarLabel(rollup: model.rollup, fleetHealth: model.showsFleet ? model.fleetHealth : .healthy)
+            MenuBarLabel(
+                rollup: model.rollup, fleetHealth: model.showsFleet ? model.fleetHealth : .healthy,
+                quota: model.showsQuotas ? model.quotas.worst(now: .now) : nil)
         }
         .menuBarExtraStyle(.window)
 

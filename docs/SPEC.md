@@ -412,6 +412,63 @@ stores `owner/repo#number -> head SHA` in
 new head SHA, so the mark no longer applies. Marks for closed pull requests are
 pruned on refresh.
 
+### 5.15 CI quotas
+
+A CI quota is a metered allowance: the minutes one account used of the minutes its
+plan includes in one billing period. Every provider maps its data to one shape in
+`MargeCore` (`Quota.swift`), so the rules and the UI are the same for all of them:
+
+- `QuotaUsage`: the provider, the account that pays, the minutes used, the minutes
+  included (nil when unknown), the minutes billed past the allowance, the period
+  start, and the reset time.
+- `QuotaReading`: one account's usage, or the problem that stopped the read, with a
+  hint to fix it.
+- `QuotaBoard`: every provider's readings. Each provider polls on its own and
+  replaces only its own readings, so one failed provider keeps the others.
+
+`QuotaUsage.level` is the headroom rule:
+
+| Level | Rule |
+| --- | --- |
+| critical | Minutes are billed past the allowance, or 90% or more of it is used. |
+| watch | 75% or more is used, or the pace so far uses it all before the reset. The pace counts only after the first 3 days of the period. |
+| ok | Anything else, including an unknown allowance with nothing billed. |
+
+The footer shows a gauge and the usage nearest its end, by level and then by
+fraction, such as `Actions 62%`: secondary at ok, orange at watch, red at critical.
+With no usage and a failed read it shows an alert glyph. The tooltip lists every
+account, such as `GitHub Actions · acme: 1,240 of 2,000 min (62%), on pace for
+2,300, resets Jan 1`, then the last poll's status. At critical the menu bar label
+also ends with a red gauge and the percentage. Quotas poll every 15 minutes, and
+every 30 seconds until the first pull request list names the accounts. A change
+in the accounts starts the next poll within 5 seconds. The poll
+skips its turn while the Mac is locked or asleep. `MARGE_SAMPLE=1` shows one account
+on pace to run out and one refused. `--dump` prints each reading with its level.
+
+GitHub Actions (`GitHubActionsQuota`): the accounts are the owners of the pull
+requests' repositories. The enhanced billing platform reports this month's usage
+through `GET /users/{user}/settings/billing/usage/summary?product=actions&year=Y&month=M`,
+with the UTC year and month, for the
+token's own account and `GET /organizations/{org}/settings/billing/usage/summary`
+for the others. Marge sums the `minutes` SKUs: `grossQuantity` is used and
+`netQuantity` is billed. The month is the calendar month in UTC. The user report
+needs the classic `user` scope, which the `gh` token lacks by default: run `gh auth
+refresh -s user`, or give the runners token the Plan permission. The runners token
+is tried first, only once the fleet poll has opened it, so the quota poll never
+prompts. An organization's report needs an owner or a billing manager. No billing
+endpoint gives the included minutes, so Marge takes the first of: the Settings
+override for the account (`acme=50000`), the plan's minutes from `GET /orgs/{org}`
+or `GET /user` (Free 2,000, Pro and Team 3,000, Enterprise 50,000), the minutes
+GitHub covered once it bills more (the whole allowance is spent then), the Settings
+default, and 2,000. `0` means no allowance. Settings has a toggle and the field.
+
+Known gaps:
+
+- GitHub counts the minutes of public repositories, which are free, in the gross
+  quantity, so an account with busy public repositories shows more use than its
+  allowance pays for.
+- macOS minutes count as reported, without a multiplier against the allowance.
+
 ## 6. User interface
 
 ### 6.1 Menu bar icon
@@ -595,7 +652,8 @@ no heading, because the selected sidebar row names the pane.
 - **GitHub**: the search query, the agent commit email marker, the Linear workspace
   (each applies one second after typing stops, or on Return, by rebuilding the source),
   for ticket links, the CI fleet (toggle, runner label, `tart` path, and the
-  read-only runners token, which restarts the fleet poll instead), the path to `gh`.
+  read-only runners token, which restarts the fleet poll instead), the Actions quota
+  (toggle and included minutes, which restart the quota poll), the path to `gh`.
 - **Review Gates**: who needs the owner's review, and the gates before a pull request
   is ready for them.
 - **Notifications**: one toggle per event and a test button.

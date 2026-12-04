@@ -15,6 +15,8 @@ enum SettingsKey {
     static let fleetLabel = "fleet.label"
     static let fleetInList = "fleet.showInList"
     static let tartPath = "fleet.tartPath"
+    static let actionsQuotaEnabled = "quota.actions.enabled"
+    static let actionsIncludedMinutes = "quota.actions.includedMinutes"
     static let defaultFleetLabel = "tartelet"
     static let requireCopilot = "policy.requireCopilot"
     static let requireResolvedThreads = "policy.requireResolvedThreads"
@@ -88,6 +90,13 @@ final class AppModel {
     /// True while the fleet block is open under the list.
     var fleetListShown = UserDefaults.standard.bool(forKey: SettingsKey.fleetInList)
     @ObservationIgnored var fleetTask: Task<Void, Never>?
+    /// The CI quotas, from their own slow poll. Each provider replaces only its own readings.
+    var quotas = QuotaBoard()
+    /// What the last quota poll did. Shown in Settings.
+    var quotaStatus = "Not started"
+    @ObservationIgnored var quotaTask: Task<Void, Never>?
+    /// The accounts the last Actions quota poll read. A change starts the next poll early.
+    @ObservationIgnored var polledActionsOwners: [String] = []
     private(set) var sessionIndex: ClaudeSessionIndex
     var reviewedHeads: [String: String] = [:]
     private(set) var lastRefresh: Date?
@@ -179,6 +188,7 @@ final class AppModel {
             startPolling()
             startFeedPolling()
             startFleetPolling()
+            startQuotaPolling()
             let reopen =
                 UserDefaults.standard.bool(forKey: SettingsKey.detached)
                 || ProcessInfo.processInfo.environment["MARGE_AUTO_DETACH"] == "1"
@@ -245,6 +255,7 @@ final class AppModel {
         startPolling()
         startFeedPolling()
         startFleetPolling()
+        startQuotaPolling()
     }
 
     var notificationSettings: NotificationSettings {
