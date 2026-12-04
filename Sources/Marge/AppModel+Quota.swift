@@ -58,15 +58,21 @@ extension AppModel {
         if showsActionsQuota {
             let owners = Set(pullRequests.map { $0.id.repositoryName.split(separator: "/").first.map(String.init) })
                 .compactMap { $0 }.sorted()
-            if owners.isEmpty {
+            if owners.isEmpty, lastRefresh == nil {
                 notes.append("GitHub Actions: waiting for the first pull request list")
                 ready = false
+            } else if owners.isEmpty {
+                // A refresh with no open pull requests names no accounts, so old readings go.
+                quotas.remove(.githubActions)
+                notes.append("GitHub Actions: no pull request repositories at \(stamp)")
             } else if let api = Self.lastAPI {
                 // The runners token first: it may carry the Plan permission that the `gh` token lacks.
                 let runnersAPI = RunnersTokenStore.openedToken.map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
                 let reader = GitHubActionsQuota(
                     apis: [runnersAPI, api].compactMap { $0 }, included: actionsIncludedMinutes)
                 let readings = await reader.readings(owners: owners)
+                // A settings change cancels this poll. Its readings may be for an old setting.
+                guard !Task.isCancelled else { return true }
                 quotas.replace(.githubActions, with: readings)
                 let read = readings.filter { $0.usage != nil }.count
                 notes.append("GitHub Actions: \(read) of \(readings.count) accounts read at \(stamp)")

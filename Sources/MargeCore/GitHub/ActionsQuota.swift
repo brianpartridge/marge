@@ -51,55 +51,48 @@ public struct GitHubActionsQuota: Sendable {
         }
     }
 
-    /// One reading per account: the user's own account through the user endpoint, other owners
-    /// through the organization endpoint.
+    /// One reading per account. Each token's own account goes through the user endpoint,
+    /// and other owners through the organization endpoint. Each token names its own account,
+    /// so a runners token of one user and a `gh` token of another each read their own report.
     public func readings(owners: [String], now: Date = .now) async -> [QuotaReading] {
-        var viewer: Account?
+        var identities: [Account?] = []
         for api in apis {
-            if let account = try? await api.rest(path: "user", as: Account.self) {
-                viewer = account
-                break
-            }
+            identities.append(try? await api.rest(path: "user", as: Account.self))
         }
         var readings: [QuotaReading] = []
         for owner in owners {
-            let isUser = owner.caseInsensitiveCompare(viewer?.login ?? "") == .orderedSame
-            readings.append(await reading(owner: owner, isUser: isUser, viewerPlan: viewer?.plan?.name, now: now))
+            readings.append(await reading(owner: owner, identities: identities, now: now))
         }
         return readings
     }
 
-    private func plan(of owner: String, isUser: Bool, viewerPlan: String?) async -> String? {
-        if isUser {
-            return viewerPlan
-        }
-        for api in apis {
-            if let plan = try? await api.rest(path: "orgs/\(owner)", as: Account.self).plan {
-                return plan.name
-            }
-        }
-        return nil
-    }
-
-    private func reading(owner: String, isUser: Bool, viewerPlan: String?, now: Date) async -> QuotaReading {
-        let path =
-            isUser
-            ? "users/\(owner)/settings/billing/usage/summary"
-            : "organizations/\(owner)/settings/billing/usage/summary"
+    private func reading(owner: String, identities: [Account?], now: Date) async -> QuotaReading {
         var lastError: Error?
-        for api in apis {
+        var refusedAsUser = false
+        for (api, identity) in zip(apis, identities) {
+            let isUser = owner.caseInsensitiveCompare(identity?.login ?? "") == .orderedSame
+            let path =
+                isUser
+                ? "users/\(owner)/settings/billing/usage/summary"
+                : "organizations/\(owner)/settings/billing/usage/summary"
             do {
                 let reply = try await api.rest(
                     path: path, query: [URLQueryItem(name: "product", value: "actions")], as: SummaryReply.self)
-                let plan = await plan(of: owner, isUser: isUser, viewerPlan: viewerPlan)
+                let plan = isUser ? identity?.plan?.name : await organizationPlan(owner, api: api)
                 return QuotaReading(
                     usage: Self.usage(from: reply, account: owner, included: included, plan: plan, now: now))
             } catch {
                 lastError = error
+                refusedAsUser = refusedAsUser || isUser
             }
         }
         return QuotaReading(
-            provider: .githubActions, account: owner, problem: Self.problem(for: lastError, isUser: isUser))
+            provider: .githubActions, account: owner, problem: Self.problem(for: lastError, isUser: refusedAsUser))
+    }
+
+    /// Only an organization's owners see its plan.
+    private func organizationPlan(_ owner: String, api: GitHubAPI) async -> String? {
+        try? await api.rest(path: "orgs/\(owner)", as: Account.self).plan?.name
     }
 
     /// Sums the Actions minutes of the month. GitHub reports minutes per runner SKU.
