@@ -45,6 +45,15 @@ enum RunnersTokenStore {
         cached != nil || vault.isSealed
     }
 
+    /// The token from the environment or memory. Never opens the vault, so never prompts.
+    /// The quota poll uses it once the fleet poll has opened the vault.
+    static var openedToken: String? {
+        if let override = ProcessInfo.processInfo.environment["MARGE_RUNNERS_TOKEN"] {
+            return override.isEmpty ? nil : override
+        }
+        return cached
+    }
+
     /// The token from the environment, memory, or the vault, or nil when there is none.
     ///
     /// Sample runs never touch the vault, so renders and probes do not prompt. The

@@ -1,0 +1,159 @@
+import Foundation
+
+/// Reads the GitHub Actions minutes of each account that owns a watched repository.
+///
+/// The enhanced billing platform reports usage through
+/// `GET /users/{user}/settings/billing/usage/summary` and
+/// `GET /organizations/{org}/settings/billing/usage/summary`, for the current month.
+/// No billing endpoint gives the plan's included minutes. See `allowance` for where they come from.
+/// The user endpoint needs the classic `user` scope, or a fine-grained token with the
+/// Plan permission. The organization endpoint needs an owner or a billing manager.
+public struct GitHubActionsQuota: Sendable {
+    /// Tried in order for each account. The first that GitHub answers wins.
+    public let apis: [GitHubAPI]
+    public let included: IncludedMinutes
+
+    public init(apis: [GitHubAPI], included: IncludedMinutes) {
+        self.apis = apis
+        self.included = included
+    }
+
+    public struct SummaryReply: Decodable, Sendable {
+        public struct Item: Decodable, Sendable {
+            public let product: String
+            public let sku: String
+            public let unitType: String
+            public let grossQuantity: Double
+            public let discountQuantity: Double
+            public let netQuantity: Double
+        }
+
+        public let usageItems: [Item]
+    }
+
+    private struct Account: Decodable {
+        struct Plan: Decodable {
+            let name: String
+        }
+
+        let login: String
+        /// Only the account itself, or an organization's owners, see the plan.
+        let plan: Plan?
+    }
+
+    /// The included minutes of each GitHub plan, a month.
+    public static func planMinutes(_ plan: String?) -> Double? {
+        switch plan?.lowercased() {
+        case "free": 2000
+        case "pro", "team", "developer": 3000
+        case "enterprise", "business_plus": 50000
+        default: nil
+        }
+    }
+
+    /// One reading per account: the user's own account through the user endpoint, other owners
+    /// through the organization endpoint.
+    public func readings(owners: [String], now: Date = .now) async -> [QuotaReading] {
+        var viewer: Account?
+        for api in apis {
+            if let account = try? await api.rest(path: "user", as: Account.self) {
+                viewer = account
+                break
+            }
+        }
+        var readings: [QuotaReading] = []
+        for owner in owners {
+            let isUser = owner.caseInsensitiveCompare(viewer?.login ?? "") == .orderedSame
+            readings.append(await reading(owner: owner, isUser: isUser, viewerPlan: viewer?.plan?.name, now: now))
+        }
+        return readings
+    }
+
+    private func plan(of owner: String, isUser: Bool, viewerPlan: String?) async -> String? {
+        if isUser {
+            return viewerPlan
+        }
+        for api in apis {
+            if let plan = try? await api.rest(path: "orgs/\(owner)", as: Account.self).plan {
+                return plan.name
+            }
+        }
+        return nil
+    }
+
+    private func reading(owner: String, isUser: Bool, viewerPlan: String?, now: Date) async -> QuotaReading {
+        let path =
+            isUser
+            ? "users/\(owner)/settings/billing/usage/summary"
+            : "organizations/\(owner)/settings/billing/usage/summary"
+        var lastError: Error?
+        for api in apis {
+            do {
+                let reply = try await api.rest(
+                    path: path, query: [URLQueryItem(name: "product", value: "actions")], as: SummaryReply.self)
+                let plan = await plan(of: owner, isUser: isUser, viewerPlan: viewerPlan)
+                return QuotaReading(
+                    usage: Self.usage(from: reply, account: owner, included: included, plan: plan, now: now))
+            } catch {
+                lastError = error
+            }
+        }
+        return QuotaReading(
+            provider: .githubActions, account: owner, problem: Self.problem(for: lastError, isUser: isUser))
+    }
+
+    /// Sums the Actions minutes of the month. GitHub reports minutes per runner SKU.
+    public static func usage(
+        from reply: SummaryReply, account: String, included: IncludedMinutes, plan: String?, now: Date
+    ) -> QuotaUsage {
+        let minutes = reply.usageItems.filter {
+            $0.product.lowercased() == "actions" && $0.unitType.lowercased().hasPrefix("minute")
+        }
+        let period = Self.month(containing: now)
+        let billed = minutes.reduce(0) { $0 + $1.netQuantity }
+        let covered = minutes.reduce(0) { $0 + $1.discountQuantity }
+        return QuotaUsage(
+            provider: .githubActions,
+            account: account,
+            used: minutes.reduce(0) { $0 + $1.grossQuantity },
+            included: allowance(account: account, setting: included, plan: plan, billed: billed, covered: covered),
+            billed: billed,
+            periodStart: period.start,
+            resetsAt: period.end
+        )
+    }
+
+    /// The included minutes, first found: the setting's override for the account, the plan's
+    /// minutes, the minutes GitHub covered once it bills more (the whole allowance is spent then),
+    /// the setting's default, and GitHub Free's 2,000. Zero means no allowance.
+    public static func allowance(
+        account: String, setting: IncludedMinutes, plan: String?, billed: Double, covered: Double
+    ) -> Double? {
+        let minutes =
+            setting.override(for: account)
+            ?? planMinutes(plan)
+            ?? (billed > 0 && covered > 0 ? covered : nil)
+            ?? setting.fallback
+            ?? IncludedMinutes.githubFreeDefault
+        return minutes > 0 ? minutes : nil
+    }
+
+    /// GitHub bills by the calendar month in UTC.
+    public static func month(containing date: Date) -> DateInterval {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar.dateInterval(of: .month, for: date)!
+    }
+
+    /// GitHub's refusal, with what to change.
+    public static func problem(for error: Error?, isUser: Bool) -> String {
+        if case .http(let status, _)? = error as? GitHubError, status == 403 || status == 404 || status == 401 {
+            return isUser
+                ? "GitHub refused the billing report (HTTP \(status)). Run `gh auth refresh -s user`, "
+                    + "or save a runners token with the Plan permission"
+                : "GitHub refused the billing report (HTTP \(status)). It needs an organization owner "
+                    + "or billing manager"
+        }
+        return error?.localizedDescription ?? "No GitHub token"
+    }
+}

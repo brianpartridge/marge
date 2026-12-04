@@ -2,7 +2,7 @@ import AppKit
 import MargeCore
 import SwiftUI
 
-/// The footer: refresh, budget, fleet, and the window buttons.
+/// The footer: refresh, budget, fleet, quotas, and the window buttons.
 extension MenuView {
     var footer: some View {
         HStack(spacing: 10) {
@@ -21,6 +21,9 @@ extension MenuView {
                 ) {
                     model.toggleFleetList()
                 }
+            }
+            if model.showsQuotas, !model.quotas.isEmpty {
+                QuotaSummary(quotas: model.quotas, status: model.quotaStatus)
             }
             if let error = model.lastError, !model.pullRequests.isEmpty {
                 GlyphImage(glyph: .octicon("alert-fill-16"))
