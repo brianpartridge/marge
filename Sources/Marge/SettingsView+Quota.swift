@@ -17,6 +17,28 @@ extension GitHubPane {
         }
     }
 
+    var xcodeCloudQuotaSection: some View {
+        Section("Xcode Cloud quota") {
+            Toggle("Show the Xcode Cloud compute minutes in the footer", isOn: $xcodeCloudQuotaEnabled)
+                .onChange(of: xcodeCloudQuotaEnabled) {
+                    model.startQuotaPolling()
+                }
+            // The default action rebuilds the source and restarts the quota poll. See the Actions field.
+            settingField("Path to asc", text: $ascPath)
+            settingField("Apple Account (blank uses the last asc session)", text: $ascAppleID)
+            Text(Self.xcodeCloudQuotaCaption)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    static let xcodeCloudQuotaCaption = [
+        "Marge runs `asc web xcode-cloud usage summary` every 15 minutes for the plan's used and total",
+        "compute minutes and the reset day. `asc` needs an Apple web session: run",
+        "`asc web auth login --apple-id EMAIL` in a terminal once. Marge never signs in itself, so an",
+        "expired session shows as a problem in the footer until you sign in again.",
+    ].joined(separator: " ")
+
     static let actionsQuotaCaption = [
         "Marge reads this month's Actions minutes of each account that owns a pull request repository,",
         "from GitHub's billing report, every 15 minutes. Your own account needs the `user` scope:",

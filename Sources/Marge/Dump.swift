@@ -82,7 +82,12 @@ enum Dump {
             UserDefaults.standard.string(forKey: SettingsKey.actionsIncludedMinutes) ?? "")
         let runnersAPI = RunnersTokenStore.openedToken.map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
         let reader = GitHubActionsQuota(apis: [runnersAPI, api].compactMap { $0 }, included: included)
-        for reading in await reader.readings(owners: owners, now: now) {
+        var readings = await reader.readings(owners: owners, now: now)
+        if UserDefaults.standard.bool(forKey: SettingsKey.xcodeCloudQuotaEnabled) {
+            let asc = AppModel.ascClient
+            readings.append(await Task.detached { asc.reading(now: now) }.value)
+        }
+        for reading in readings {
             let level = reading.usage.map { " [\($0.level(now: now))]" } ?? ""
             print("Quota: \(reading.line(now: now))\(level)")
         }

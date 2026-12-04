@@ -17,8 +17,20 @@ extension AppModel {
         IncludedMinutes.parse(UserDefaults.standard.string(forKey: SettingsKey.actionsIncludedMinutes) ?? "")
     }
 
+    /// Off by default: it needs `asc` and an Apple web session.
+    var showsXcodeCloudQuota: Bool {
+        UserDefaults.standard.bool(forKey: SettingsKey.xcodeCloudQuotaEnabled)
+    }
+
+    static var ascClient: AscClient {
+        let defaults = UserDefaults.standard
+        return AscClient(
+            path: defaults.string(forKey: SettingsKey.ascPath) ?? "",
+            appleID: defaults.string(forKey: SettingsKey.ascAppleID) ?? "")
+    }
+
     /// True when any quota provider is on. The footer shows the quota line.
-    var showsQuotas: Bool { showsActionsQuota }
+    var showsQuotas: Bool { showsActionsQuota || showsXcodeCloudQuota }
 
     /// A client that reads the `gh` token when it first asks, from the path in Settings.
     static func makeCLIAPI() -> GitHubAPI {
@@ -37,6 +49,9 @@ extension AppModel {
         quotaTask = nil
         if !showsActionsQuota {
             quotas.remove(.githubActions)
+        }
+        if !showsXcodeCloudQuota {
+            quotas.remove(.xcodeCloud)
         }
         guard showsQuotas else {
             quotaStatus = "Off"
@@ -93,6 +108,14 @@ extension AppModel {
             } else {
                 notes.append("GitHub Actions: no GitHub source")
             }
+        }
+        if showsXcodeCloudQuota {
+            let asc = Self.ascClient
+            // `asc` waits on App Store Connect, so it runs off the main thread.
+            let reading = await Task.detached(priority: .utility) { asc.reading() }.value
+            guard !Task.isCancelled else { return true }
+            quotas.replace(.xcodeCloud, with: [reading])
+            notes.append("Xcode Cloud: \(reading.usage == nil ? "failed" : "read") at \(stamp)")
         }
         quotaStatus = notes.joined(separator: ". ")
         return ready
