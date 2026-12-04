@@ -440,7 +440,8 @@ With no usage and a failed read it shows an alert glyph. The tooltip lists every
 account, such as `GitHub Actions · acme: 1,240 of 2,000 min (62%), on pace for
 2,300, resets Jan 1`, then the last poll's status. At critical the menu bar label
 also ends with a red gauge and the percentage. Quotas poll every 15 minutes, and
-every 30 seconds until the first pull request list names the accounts. The poll
+every 30 seconds until the first pull request list names the accounts. A change
+in the accounts starts the next poll within 5 seconds. The poll
 skips its turn while the Mac is locked or asleep. `MARGE_SAMPLE=1` shows one account
 on pace to run out, one refused, and an Xcode Cloud plan. `--dump` prints each
 reading with its level.
