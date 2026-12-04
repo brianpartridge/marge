@@ -8,9 +8,9 @@ extension GitHubPane {
                 .onChange(of: actionsQuotaEnabled) {
                     model.startQuotaPolling()
                 }
-            settingField("Included minutes, such as 3000, acme=50000", text: $actionsIncludedMinutes) {
-                model.startQuotaPolling()
-            }
+            // The default action rebuilds the source, which restarts the quota poll. A callback of
+            // its own would cancel a pending rebuild for another field, because the fields share one debounce.
+            settingField("Included minutes, such as 3000, acme=50000", text: $actionsIncludedMinutes)
             Text("\(Self.actionsQuotaCaption) \(model.quotaStatus).")
                 .font(.caption)
                 .foregroundStyle(.secondary)
