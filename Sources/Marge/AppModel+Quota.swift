@@ -20,6 +20,12 @@ extension AppModel {
     /// True when any quota provider is on. The footer shows the quota line.
     var showsQuotas: Bool { showsActionsQuota }
 
+    /// A client that reads the `gh` token when it first asks, from the path in Settings.
+    static func makeCLIAPI() -> GitHubAPI {
+        let ghPath = UserDefaults.standard.string(forKey: SettingsKey.ghPath).flatMap { $0.isEmpty ? nil : $0 }
+        return GitHubAPI(tokenProvider: GitHubCLITokenProvider(explicitPath: ghPath))
+    }
+
     /// Polls every quota provider that is on, on one slow cadence.
     func startQuotaPolling() {
         quotaTask?.cancel()
@@ -65,7 +71,10 @@ extension AppModel {
                 // A refresh with no open pull requests names no accounts, so old readings go.
                 quotas.remove(.githubActions)
                 notes.append("GitHub Actions: no pull request repositories at \(stamp)")
-            } else if let api = Self.lastAPI {
+            } else if Self.lastAPI != nil {
+                // A fresh `gh` token each poll: after `gh auth refresh -s user` the next poll uses the
+                // new scope. The source's client keeps its token until a 401, and billing refuses with 404.
+                let api = Self.makeCLIAPI()
                 // The runners token first: it may carry the Plan permission that the `gh` token lacks.
                 let runnersAPI = RunnersTokenStore.openedToken.map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
                 let reader = GitHubActionsQuota(
