@@ -205,6 +205,32 @@ struct FleetHostTests {
         #expect(recovered.events.map(\.title) == ["CI fleet back to 2 of 2 runners"])
     }
 
+    @Test func anUnreadRunnerListDoesNotEraseTheRunnerOfASeenClone() {
+        var tracker = FleetHealthTracker()
+        let serving = FleetHost(tartelet: settings(startsOnLaunch: true), tarteletIsRunning: false)
+        let spare = FleetHost(tartelet: settings(startsOnLaunch: false), tarteletIsRunning: false)
+        let unread = FleetInventory(local: true, runners: false)
+
+        // Poll 1: GitHub lists the runner of the first clone, and it is offline.
+        let runners = miniRunners + [runner(3, clones[0], online: false)]
+        let degraded = poll(&tracker, serving, listed: stoppedClones, runners: runners)
+        #expect(degraded.health.downLanes.map(\.name) == clones)
+
+        // Poll 2: Tart still lists the stopped clones, but the runner list is unread.
+        let seen = poll(&tracker, serving, listed: stoppedClones, runners: [], inventory: unread, from: 720, to: 720)
+        #expect(seen.health.downLanes.map(\.name) == clones)
+
+        // Poll 3: the host becomes a spare before a runner list is read.
+        let pending = poll(&tracker, spare, listed: stoppedClones, runners: [], inventory: unread, from: 840, to: 840)
+        #expect(pending.health.downLanes.map(\.name) == [clones[0]], "GitHub had this runner in poll 1")
+        #expect(pending.events.isEmpty, "no recovery while the runner list is unread")
+
+        // Poll 4: a complete list without the runner retires the lane.
+        let recovered = poll(&tracker, spare, listed: stoppedClones, runners: miniRunners, from: 960, to: 960)
+        #expect(tracker.downSince.isEmpty)
+        #expect(recovered.events.map(\.title) == ["CI fleet back to 2 of 2 runners"])
+    }
+
     @Test func aSpareThatTakesOverShowsItsLanes() {
         var tracker = FleetHealthTracker()
         let spare = FleetHost(tartelet: settings(startsOnLaunch: false), tarteletIsRunning: false)

@@ -74,14 +74,18 @@ public struct FleetHealthTracker: Hashable, Sendable {
         var nextSources: [String: LaneSources] = [:]
         for vm in snapshot.vms where snapshot.state(of: vm).isDown {
             next[vm.name] = downSince[vm.name] ?? now
-            nextSources[vm.name] = LaneSources(isLocal: vm.isLocal, isListed: vm.isOnline != nil)
+            // A list that had the lane and is unread in this poll can still have it, so that
+            // source stays. A lane seen only in the local list keeps its runner source.
+            let unread = downSources[vm.name]?.unread(in: inventory) ?? .none
+            nextSources[vm.name] = LaneSources(
+                isLocal: vm.isLocal || unread.isLocal, isListed: vm.isOnline != nil || unread.isListed)
         }
         if !inventory.isComplete {
             let seen = Set(laneNames)
             for (name, since) in downSince.sorted(by: { $0.key < $1.key }) where !seen.contains(name) {
                 // Only the lists that could not be read can still have the lane.
                 let unread = (downSources[name] ?? .both).unread(in: inventory)
-                guard unread.isLocal || unread.isListed else { continue }
+                guard unread != .none else { continue }
                 next[name] = since
                 nextSources[name] = unread
                 laneNames.append(name)
@@ -145,6 +149,7 @@ private struct LaneSources: Hashable, Sendable {
     var isListed: Bool
 
     static let both = LaneSources(isLocal: true, isListed: true)
+    static let none = LaneSources(isLocal: false, isListed: false)
 
     /// The sources that a poll with this inventory could not read.
     func unread(in inventory: FleetInventory) -> LaneSources {
