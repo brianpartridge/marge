@@ -45,14 +45,16 @@ struct FleetHostTests {
     /// Polls the tracker every two minutes from `from` to `to`. Returns the last health and the events.
     private func poll(
         _ tracker: inout FleetHealthTracker, _ host: FleetHost, listed: [TartClient.ListedVM],
-        runners: [FleetRunner], from: TimeInterval = 0, to: TimeInterval = 600
+        runners: [FleetRunner], inventory: FleetInventory = .complete, from: TimeInterval = 0,
+        to: TimeInterval = 600
     ) -> (health: FleetHealth, events: [NotificationEvent]) {
         let snapshot = snapshot(host, listed: listed, runners: runners)
         var health = FleetHealth.healthy
         var events: [NotificationEvent] = []
         for offset in stride(from: from, through: to, by: 120) {
             let now = start + offset
-            health = tracker.update(snapshot: snapshot, tarteletRunning: host.tarteletRunning, now: now)
+            health = tracker.update(
+                snapshot: snapshot, tarteletRunning: host.tarteletRunning, inventory: inventory, now: now)
             if let event = tracker.notification(for: health, url: url, now: now) {
                 events.append(event)
             }
@@ -159,6 +161,46 @@ struct FleetHostTests {
         let recovered = poll(&tracker, spare, listed: stoppedClones, runners: miniRunners, from: 720, to: 720)
         #expect(recovered.health.badge == "2/2")
         #expect(!recovered.health.hasPendingFault)
+        #expect(tracker.downSince.isEmpty)
+        #expect(recovered.events.map(\.title) == ["CI fleet back to 2 of 2 runners"])
+    }
+
+    @Test func aHostThatBecomesASpareDropsItsLanesWhileTheRunnerListIsUnread() {
+        var tracker = FleetHealthTracker()
+        let serving = FleetHost(tartelet: settings(startsOnLaunch: true), tarteletIsRunning: false)
+        // A runner of the other host is offline too, so GitHub's list also holds a fault.
+        let runners = [runner(1, "mini-tahoe-1"), runner(2, "mini-tahoe-2", online: false)]
+        let degraded = poll(&tracker, serving, listed: stoppedClones, runners: runners)
+        #expect(degraded.health.downLanes.map(\.name) == clones + ["mini-tahoe-2"])
+        #expect(degraded.health.tarteletMissingSince == start)
+
+        // The host becomes a spare while GitHub's runner list cannot be read.
+        let spare = FleetHost(tartelet: settings(startsOnLaunch: false), tarteletIsRunning: false)
+        let unread = FleetInventory(local: true, runners: false)
+        let result = poll(
+            &tracker, spare, listed: stoppedClones, runners: [], inventory: unread, from: 720, to: 1320)
+        #expect(result.health.downLanes.map(\.name) == ["mini-tahoe-2"], "the unread runner stays down")
+        #expect(tracker.downSince.keys.sorted() == ["mini-tahoe-2"], "the spare's own lanes are gone")
+        #expect(result.health.tarteletMissingSince == nil)
+        #expect(result.health.badge == "0/1")
+        #expect(result.events.isEmpty)
+    }
+
+    @Test func aCloneThatGitHubListedStaysUntilACompleteRunnerList() {
+        var tracker = FleetHealthTracker()
+        let serving = FleetHost(tartelet: settings(startsOnLaunch: true), tarteletIsRunning: false)
+        // GitHub lists the runner of the first clone, and it is offline.
+        let runners = miniRunners + [runner(3, clones[0], online: false)]
+        let degraded = poll(&tracker, serving, listed: stoppedClones, runners: runners)
+        #expect(degraded.health.downLanes.map(\.name) == clones)
+
+        let spare = FleetHost(tartelet: settings(startsOnLaunch: false), tarteletIsRunning: false)
+        let unread = FleetInventory(local: true, runners: false)
+        let pending = poll(&tracker, spare, listed: stoppedClones, runners: [], inventory: unread, from: 720, to: 720)
+        #expect(pending.health.downLanes.map(\.name) == [clones[0]], "GitHub had this runner, and its list is unread")
+
+        // A complete list without the runner retires the lane.
+        let recovered = poll(&tracker, spare, listed: stoppedClones, runners: miniRunners, from: 840, to: 840)
         #expect(tracker.downSince.isEmpty)
         #expect(recovered.events.map(\.title) == ["CI fleet back to 2 of 2 runners"])
     }

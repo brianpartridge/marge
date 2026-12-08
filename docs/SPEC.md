@@ -360,7 +360,11 @@ lives in memory, so a relaunch starts the clocks again, and so does a gap betwee
 polls longer than 5 minutes, such as a sleep; the lane names stay, so a lane the next
 poll does not see stays pending. A poll that could not read `tart list` or a runner
 list, including one refused repository list in the fallback, keeps each down lane it
-did not see as down. A Mac without `tart` has no local list to miss. A failed job list
+did not see as down, but only when the list that had the lane is one it could not
+read (`FleetInventory`). A lane from a list that was read and no longer has it is
+gone. So a host that becomes a spare drops its own lanes also while a runner list
+is unread, and a runner that GitHub listed stays until a complete runner list. A
+Mac without `tart` and a spare host have no local list to miss. A failed job list
 does not stop the health check, because the lanes' health does not need the jobs.
 While the fleet is degraded:
 

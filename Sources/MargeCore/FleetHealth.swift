@@ -1,5 +1,25 @@
 import Foundation
 
+/// Which of the fleet's lists a poll could read: this Mac's VM list and GitHub's runner lists.
+public struct FleetInventory: Hashable, Sendable {
+    /// False when `tart list` failed. A spare host and a Mac without tart have no local list to miss.
+    public var isLocalComplete: Bool
+    /// False when a runner list that could hold fleet runners was not read.
+    public var isRunnersComplete: Bool
+
+    public init(local: Bool, runners: Bool) {
+        self.isLocalComplete = local
+        self.isRunnersComplete = runners
+    }
+
+    /// Both lists were read.
+    public static let complete = FleetInventory(local: true, runners: true)
+    /// Neither list was read.
+    public static let unread = FleetInventory(local: false, runners: false)
+
+    public var isComplete: Bool { isLocalComplete && isRunnersComplete }
+}
+
 /// Remembers since when each fleet lane is down, so a short gap does not count as a fault.
 ///
 /// Tartelet recycles a lane in a few seconds: it stops the VM, deletes it, and starts a
@@ -17,6 +37,8 @@ public struct FleetHealthTracker: Hashable, Sendable {
     public let threshold: TimeInterval
     /// When each down lane was first seen down, by lane name.
     public private(set) var downSince: [String: Date] = [:]
+    /// Which lists had each down lane when a poll last saw it, by lane name.
+    private var downSources: [String: LaneSources] = [:]
     /// When Tartelet was first seen not running. Nil while it runs, is not set up, or is out of service.
     public private(set) var tarteletMissingSince: Date?
     /// The time of the last poll.
@@ -33,12 +55,14 @@ public struct FleetHealthTracker: Hashable, Sendable {
     /// - Parameters:
     ///   - tarteletRunning: nil when Tartelet is not set up on this Mac, or this Mac is a spare
     ///     host (`FleetHost`), so its absence says nothing.
-    ///   - inventoryComplete: false when the VM list or a runner list could not be read. A down
-    ///     lane that is missing from such a poll stays down, because the poll did not see it.
+    ///   - inventory: which lists the poll could read. A down lane that is missing from the poll
+    ///     stays down only when a list that had it could not be read: the poll did not see it.
+    ///     A lane from a list that was read and no longer has it is gone, such as the VMs of a
+    ///     host that became a spare.
     public mutating func update(
         snapshot: FleetSnapshot,
         tarteletRunning: Bool?,
-        inventoryComplete: Bool = true,
+        inventory: FleetInventory = .complete,
         now: Date
     ) -> FleetHealth {
         if let lastUpdate, now.timeIntervalSince(lastUpdate) > threshold {
@@ -47,17 +71,24 @@ public struct FleetHealthTracker: Hashable, Sendable {
         lastUpdate = now
         var laneNames = snapshot.vms.map(\.name)
         var next: [String: Date] = [:]
+        var nextSources: [String: LaneSources] = [:]
         for vm in snapshot.vms where snapshot.state(of: vm).isDown {
             next[vm.name] = downSince[vm.name] ?? now
+            nextSources[vm.name] = LaneSources(isLocal: vm.isLocal, isListed: vm.isOnline != nil)
         }
-        if !inventoryComplete {
+        if !inventory.isComplete {
             let seen = Set(laneNames)
             for (name, since) in downSince.sorted(by: { $0.key < $1.key }) where !seen.contains(name) {
+                // Only the lists that could not be read can still have the lane.
+                let unread = (downSources[name] ?? .both).unread(in: inventory)
+                guard unread.isLocal || unread.isListed else { continue }
                 next[name] = since
+                nextSources[name] = unread
                 laneNames.append(name)
             }
         }
         downSince = next
+        downSources = nextSources
         if tarteletRunning == false {
             tarteletMissingSince = tarteletMissingSince ?? now
         } else {
@@ -80,6 +111,7 @@ public struct FleetHealthTracker: Hashable, Sendable {
     /// Forgets every lane and the notification baseline, for a fleet poll that stops or restarts.
     public mutating func reset() {
         downSince = [:]
+        downSources = [:]
         tarteletMissingSince = nil
         lastUpdate = nil
         notifiedHealth = .healthy
@@ -104,6 +136,21 @@ public struct FleetHealthTracker: Hashable, Sendable {
             tarteletMissingSince: missing,
             hasPendingFault: !downSince.isEmpty || tarteletMissingSince != nil
         )
+    }
+}
+
+/// The lists that had a down lane: this Mac's VM list, GitHub's runner lists, or both.
+private struct LaneSources: Hashable, Sendable {
+    var isLocal: Bool
+    var isListed: Bool
+
+    static let both = LaneSources(isLocal: true, isListed: true)
+
+    /// The sources that a poll with this inventory could not read.
+    func unread(in inventory: FleetInventory) -> LaneSources {
+        LaneSources(
+            isLocal: isLocal && !inventory.isLocalComplete,
+            isListed: isListed && !inventory.isRunnersComplete)
     }
 }
 

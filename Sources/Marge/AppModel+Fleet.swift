@@ -108,7 +108,7 @@ extension AppModel {
         let runners = await client.runners(in: repositories)
         let vms = await Self.fleetVMs(tart: tart, host: host)
         let lanes = FleetVM.merge(local: vms.vms, runners: runners.runners)
-        let complete = runners.isComplete && vms.isComplete
+        let inventory = FleetInventory(local: vms.isComplete, runners: runners.isComplete)
         let tarteletRunning = host.tarteletRunning
         let repository = repositories[0]
         do {
@@ -121,7 +121,7 @@ extension AppModel {
             )
             fleet = snapshot
             updateFleetHealth(
-                snapshot, tarteletRunning: tarteletRunning, inventoryComplete: complete, repository: repository)
+                snapshot, tarteletRunning: tarteletRunning, inventory: inventory, repository: repository)
             let notes = [vms.note, runners.note, RunnersTokenStore.lastProblem].compactMap { $0 }
             fleetStatus = (["\(fleet?.summary ?? "") at \(stamp)"] + notes).joined(separator: ". ")
         } catch {
@@ -129,7 +129,7 @@ extension AppModel {
             let lanesOnly = FleetSnapshot(vms: lanes, jobs: [], hasRunnerList: !runners.runners.isEmpty)
             fleet = lanesOnly
             updateFleetHealth(
-                lanesOnly, tarteletRunning: tarteletRunning, inventoryComplete: complete, repository: repository)
+                lanesOnly, tarteletRunning: tarteletRunning, inventory: inventory, repository: repository)
             fleetStatus = "Error at \(stamp): \(error.localizedDescription)"
         }
         let lanesText = "host=\(host.title ?? "none") lanes=\(lanes.map(\.name))"
@@ -139,11 +139,11 @@ extension AppModel {
 
     /// Records the poll in the tracker and posts a notification when the fleet's health changes.
     private func updateFleetHealth(
-        _ snapshot: FleetSnapshot, tarteletRunning: Bool?, inventoryComplete: Bool, repository: String
+        _ snapshot: FleetSnapshot, tarteletRunning: Bool?, inventory: FleetInventory, repository: String
     ) {
         let now = Date.now
         fleetHealth = fleetTracker.update(
-            snapshot: snapshot, tarteletRunning: tarteletRunning, inventoryComplete: inventoryComplete, now: now)
+            snapshot: snapshot, tarteletRunning: tarteletRunning, inventory: inventory, now: now)
         guard let url = URL(string: "https://github.com/\(repository)/actions"),
             let event = fleetTracker.notification(for: fleetHealth, url: url, now: now),
             notificationSettings.allows(event.kind)
