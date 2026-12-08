@@ -28,9 +28,15 @@ extension GitHubPane {
                 .onChange(of: xcodeCloudQuotaEnabled) {
                     model.startQuotaPolling()
                 }
-            // The default action rebuilds the source and restarts the quota poll. See the Actions field.
-            settingField("Path to asc", text: $ascPath)
-            settingField("Apple Account (blank uses the last asc session)", text: $ascAppleID)
+            // The quota debounce restarts only the quota poll. See the Actions field.
+            settingField("Path to asc", text: $ascPath, debounce: $pendingQuotaApply) {
+                model.startQuotaPolling()
+            }
+            settingField(
+                "Apple Account (blank uses the last asc session)", text: $ascAppleID, debounce: $pendingQuotaApply
+            ) {
+                model.startQuotaPolling()
+            }
             Text(Self.xcodeCloudQuotaCaption)
                 .font(.caption)
                 .foregroundStyle(.secondary)
