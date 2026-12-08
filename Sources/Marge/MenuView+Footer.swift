@@ -16,8 +16,8 @@ extension MenuView {
             }
             if model.showsFleet {
                 FleetSummary(
-                    fleet: model.fleet, health: model.fleetHealth, status: model.fleetStatus,
-                    isOpen: model.showsFleetInList
+                    fleet: model.fleet, health: model.fleetHealth, host: model.fleetHost,
+                    status: model.fleetStatus, isOpen: model.showsFleetInList
                 ) {
                     model.toggleFleetList()
                 }
