@@ -258,7 +258,7 @@ public struct IncludedMinutes: Sendable, Equatable {
 }
 
 extension QuotaBoard {
-    /// Sample quotas: one account on pace to run out, one refused.
+    /// Sample quotas: one account on pace to run out, one refused, and an Xcode Cloud plan.
     ///
     /// The period is 10 days old and has 20 days left on every date, so the sample shows the
     /// same level and the same footer on any day: 40% used, on pace for 120%, at the watch level.
@@ -271,6 +271,10 @@ extension QuotaBoard {
             QuotaReading(
                 usage: QuotaUsage(
                     provider: .githubActions, account: "acme", used: used, included: 2000,
+                    periodStart: periodStart, resetsAt: resetsAt)),
+            QuotaReading(
+                usage: QuotaUsage(
+                    provider: .xcodeCloud, account: "Xcode Cloud 25 Hours", used: 240, included: 1500,
                     periodStart: periodStart, resetsAt: resetsAt)),
             QuotaReading(
                 provider: .githubActions, account: "octocat",

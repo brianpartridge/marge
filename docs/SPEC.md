@@ -474,7 +474,8 @@ also ends with a red gauge and the percentage. Quotas poll every 15 minutes, and
 every 30 seconds until the first pull request list names the accounts. A change
 in the accounts starts the next poll within 5 seconds. The poll
 skips its turn while the Mac is locked or asleep. `MARGE_SAMPLE=1` shows one account
-on pace to run out and one refused. `--dump` prints each reading with its level.
+on pace to run out, one refused, and an Xcode Cloud plan. `--dump` prints each
+reading with its level.
 
 GitHub Actions (`GitHubActionsQuota`): the accounts are the owners of the pull
 requests' repositories. The enhanced billing platform reports this month's usage
@@ -492,6 +493,17 @@ override for the account (`acme=50000`), the plan's minutes from `GET /orgs/{org
 or `GET /user` (Free 2,000, Pro and Team 3,000, Enterprise 50,000), the minutes
 GitHub covered once it bills more (the whole allowance is spent then), the Settings
 default, and 2,000. `0` means no allowance. Settings has a toggle and the field.
+
+Xcode Cloud (`AscClient`): Marge runs `asc web xcode-cloud usage summary --output
+json` from the `asc` CLI (default `/opt/homebrew/bin/asc`), off the main thread, with
+no terminal and a 60 second limit. The reply's `plan` gives `used`, `total` (or
+`available` plus `used`), and `reset_date_time` (or `reset_date` as a UTC day). The
+period is the month before the reset, and the account is the plan's name. `asc`
+reads App Store Connect through an Apple web session, which `asc web auth login
+--apple-id EMAIL` creates in a terminal with the password and a two-factor code.
+Marge never signs in. A missing or expired session shows as a problem with that
+command. Settings has a toggle, off by default, the `asc` path, and the Apple
+Account that picks the cached session, blank for the last one.
 
 Known gaps:
 
@@ -684,7 +696,8 @@ no heading, because the selected sidebar row names the pane.
   (each applies one second after typing stops, or on Return, by rebuilding the source),
   for ticket links, the CI fleet (toggle, runner label, `tart` path, and the
   read-only runners token, which restarts the fleet poll instead), the Actions quota
-  (toggle and included minutes, which restart the quota poll), the path to `gh`.
+  (toggle and included minutes) and the Xcode Cloud quota (toggle, `asc` path, and
+  Apple Account), which restart the quota poll, the path to `gh`.
 - **Review Gates**: who needs the owner's review, and the gates before a pull request
   is ready for them.
 - **Notifications**: one toggle per event and a test button.
