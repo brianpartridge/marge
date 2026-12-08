@@ -75,7 +75,8 @@ struct FleetHealthTests {
         for offset in stride(from: from, through: to, by: 120) {
             let now = start + offset
             let health = tracker.update(
-                snapshot: snapshot(running: running), tarteletRunning: true, inventoryComplete: complete, now: now)
+                snapshot: snapshot(running: running), tarteletRunning: true,
+                inventory: complete ? .complete : .unread, now: now)
             if let event = tracker.notification(for: health, url: url, now: now) {
                 events.append(event)
             }
@@ -100,9 +101,32 @@ struct FleetHealthTests {
         let events = poll(&tracker, unseen, from: 720, to: 1200, complete: false)
         #expect(events.isEmpty)
         let health = tracker.update(
-            snapshot: snapshot(running: unseen), tarteletRunning: true, inventoryComplete: false, now: start + 1320)
+            snapshot: snapshot(running: unseen), tarteletRunning: true, inventory: .unread, now: start + 1320)
         #expect(health.badge == "1/2")
         #expect(health.downLanes.map(\.name) == ["vm-1"])
+    }
+
+    /// A stopped VM of this Mac and an offline runner on another host, then a poll that sees neither.
+    private func unseenDownLanes(with inventory: FleetInventory) -> [String] {
+        var tracker = FleetHealthTracker()
+        let vms = [
+            FleetVM(name: "vm-1", isRunning: false),
+            FleetVM(name: "other-1", isRunning: false, isLocal: false, isOnline: false),
+        ]
+        let down = FleetSnapshot(vms: vms, jobs: [], hasRunnerList: true, fetchedAt: start)
+        for offset in stride(from: 0.0, through: 600, by: 120) {
+            _ = tracker.update(snapshot: down, tarteletRunning: true, now: start + offset)
+        }
+        let empty = FleetSnapshot(vms: [], jobs: [], fetchedAt: start)
+        let health = tracker.update(snapshot: empty, tarteletRunning: true, inventory: inventory, now: start + 720)
+        return health.downLanes.map(\.name)
+    }
+
+    @Test func anUnseenLaneStaysDownOnlyWhenItsOwnListIsUnread() {
+        #expect(unseenDownLanes(with: .complete).isEmpty)
+        #expect(unseenDownLanes(with: .unread) == ["other-1", "vm-1"])
+        #expect(unseenDownLanes(with: FleetInventory(local: false, runners: true)) == ["vm-1"])
+        #expect(unseenDownLanes(with: FleetInventory(local: true, runners: false)) == ["other-1"])
     }
 
     @Test func aCompleteReadForgetsALaneThatIsGone() {

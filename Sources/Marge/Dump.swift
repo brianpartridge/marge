@@ -74,9 +74,9 @@ enum Dump {
         }
         guard let api = AppModel.lastAPI else { return }
         let tart = TartClient()
-        let tartelet = TarteletSettings.read()
-        let vms = (try? tart.listVirtualMachines()).map { TartClient.fleet(from: $0, tartelet: tartelet) } ?? []
-        print("Tartelet: \(tartelet.map { "\($0.count) x \($0.templateName)" } ?? "not configured")")
+        let host = AppModel.readFleetHost()
+        let vms = host.isSpare ? [] : (try? tart.listVirtualMachines()).map { host.localLanes(from: $0) } ?? []
+        print("Tartelet: \(hostSummary(host))")
         do {
             let runnersAPI = await RunnersTokenStore.load().map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
             let client = GitHubActionsFleet(api: api, runnersAPI: runnersAPI)
@@ -85,7 +85,7 @@ enum Dump {
             describeRunners(runners)
             let durations = await client.durations
             let fleet = FleetSnapshot(
-                vms: FleetVM.merge(local: vms, runners: runners.runners), jobs: jobs,
+                vms: host.lanes(local: vms, runners: runners.runners), jobs: jobs,
                 hasRunnerList: !runners.runners.isEmpty, durations: durations)
             print("Fleet: \(fleet.summary), run-time history for \(durations.samples.count) jobs")
             func describe(_ job: FleetJob) -> String {
@@ -111,6 +111,19 @@ enum Dump {
         } catch {
             print("Fleet poll failed: \(error.localizedDescription)")
         }
+    }
+
+    /// `2 x macos-runner, running, starts VMs on launch`, and the spare note for a spare host.
+    private static func hostSummary(_ host: FleetHost) -> String {
+        guard let tartelet = host.tartelet else { return "not configured" }
+        var parts = ["\(tartelet.count) x \(tartelet.templateName)"]
+        parts.append(host.tarteletIsRunning ? "running" : "not running")
+        parts.append(tartelet.startsOnLaunch ? "starts VMs on launch" : "does not start VMs on launch")
+        var text = parts.joined(separator: ", ")
+        if host.isSpare {
+            text += ". \(FleetHost.spareNote)"
+        }
+        return text
     }
 
     /// The runner list, its source or refusal, and any keychain problem with the token.
