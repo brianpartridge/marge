@@ -229,8 +229,9 @@ drive the menu, the panel, and Settings after launch. `MARGE_PRESENCE=<mode>`
 overrides the presence setting for one run. `MARGE_TEST_NOTIFICATION=1` posts a
 sample notification from the bundled app. `MARGE_PANEL_SNAPSHOT=FILE` and
 `MARGE_SETTINGS_SNAPSHOT=FILE` capture the live windows. For `--snapshot`,
-`MARGE_DETACHED=1`, `MARGE_EMPTY=1`, `MARGE_SETTINGS=1`, and `MARGE_TOOLTIP=<prefix>`
-pick what to render.
+`MARGE_DETACHED=1`, `MARGE_EMPTY=1`, `MARGE_SETTINGS=1`,
+`MARGE_SETTINGS_HEIGHT=<points>`, and `MARGE_TOOLTIP=<prefix>` pick what to
+render.
 
 The screenshots in this README come from the sample data. To render them again:
 
@@ -289,6 +290,10 @@ Gates, and Notifications.
   Without it, Marge tries your `gh` token, which needs `admin:org` from an org
   admin, then each repository's list, which needs repo admin. VMs on this Mac
   come from `tart list`, so a stopped VM shows even without a runner list.
+  A Mac where Tartelet is quit and does not start its VMs on launch is a spare
+  host: Marge leaves its VMs out, with the offline runners that GitHub still
+  lists for them, and does not report Tartelet as down. Marge finds this by
+  itself, and Settings shows the result as "This Mac".
 - **Actions quota.** The footer shows the GitHub Actions minutes of each account
   that owns a pull request repository, such as `Actions 62%`. It turns orange at
   75% or when the pace runs out before the reset, and red at 90% or when GitHub

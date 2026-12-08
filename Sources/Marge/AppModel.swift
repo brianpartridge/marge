@@ -83,6 +83,9 @@ final class AppModel {
     var fleet: FleetSnapshot?
     /// What the last fleet poll did. Shown in Settings and in the footer tooltip.
     var fleetStatus = "Not started"
+    /// This Mac as a fleet host, from the last fleet poll: a host that serves, or a spare.
+    /// Nil until the first poll, or when the fleet is off.
+    var fleetHost: FleetHost?
     /// Since when each lane is down, and whether Tartelet runs. Updated by each fleet poll.
     var fleetTracker = FleetHealthTracker()
     /// The fleet's health from the last poll. Healthy until a fault lasts past the threshold.

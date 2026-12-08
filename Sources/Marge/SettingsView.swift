@@ -8,6 +8,8 @@ import SwiftUI
 /// the window buttons. There is no heading, no toolbar, and no sidebar toggle.
 struct SettingsView: View {
     let model: AppModel
+    /// The window's height. `--snapshot` renders taller, to show a pane that scrolls.
+    var height = SettingsView.size.height
 
     @AppStorage("settings.pane") private var paneRaw = SettingsPane.general.rawValue
 
@@ -28,7 +30,7 @@ struct SettingsView: View {
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: Self.size.width, height: height)
     }
 
     private var sidebar: some View {
@@ -238,7 +240,7 @@ struct GitHubPane: View {
     /// True when a runners token is sealed in the vault. The token itself is never shown.
     @State var hasRunnersToken = false
     /// Waits for typing to stop before the source is rebuilt.
-    @State private var pendingApply: Task<Void, Never>?
+    @State var pendingApply: Task<Void, Never>?
 
     var body: some View {
         Form {
@@ -276,7 +278,15 @@ struct GitHubPane: View {
                 settingField("Runner label", text: $fleetLabel)
                 settingField("Path to tart", text: $tartPath)
                 runnersTokenField
-                Text("\(Self.fleetCaption) \(model.fleetStatus).")
+                if let host = model.fleetHost, let title = host.title, let detail = host.detail {
+                    LabeledContent {
+                        Text(title)
+                    } label: {
+                        Text("This Mac")
+                        Text(detail)
+                    }
+                }
+                Text("Last poll: \(model.fleetStatus).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -288,41 +298,6 @@ struct GitHubPane: View {
                 Text("Marge reads the token from `gh auth token`. Run `gh auth login` first.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    /// A text field whose value is applied one second after the last keystroke, or on Return.
-    /// The default action rebuilds the GitHub source.
-    ///
-    /// `AppStorage` saves every keystroke, so a field that only applied on Return left
-    /// the running source on the old value when the window closed without Return.
-    func settingField(
-        _ title: String, text: Binding<String>, secure: Bool = false, apply: (() -> Void)? = nil
-    ) -> some View {
-        let run = {
-            pendingApply?.cancel()
-            pendingApply = nil
-            if let apply {
-                apply()
-            } else {
-                model.reconfigureSource()
-            }
-        }
-        return Group {
-            if secure {
-                SecureField(title, text: text)
-            } else {
-                TextField(title, text: text)
-            }
-        }
-        .onSubmit(run)
-        .onChange(of: text.wrappedValue) {
-            pendingApply?.cancel()
-            pendingApply = Task {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { return }
-                run()
             }
         }
     }

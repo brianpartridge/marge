@@ -41,6 +41,7 @@ enum Help {
           MARGE_IDLE_AFTER=<seconds>   Count you as idle after this long, instead of 5 minutes.
           MARGE_AUTO_FLEET_TOGGLE=<s>  With sample data, open or close the fleet block after a delay.
           MARGE_SAMPLE_FLEET_DOWN=1    With sample data, show a fleet with one VM stopped for 23 hours.
+          MARGE_SAMPLE_FLEET_SPARE=1   With sample data, show this Mac as a spare fleet host.
           MARGE_TEST_NOTIFICATION=1    Post a sample notification at launch (bundled app only).
           MARGE_PANEL_SNAPSHOT=FILE    Write the floating panel's content to a PNG after it settles.
           MARGE_SETTINGS_SNAPSHOT=FILE Write the Settings window's content to a PNG after it opens.
@@ -49,6 +50,7 @@ enum Help {
           MARGE_DETACHED=1             Render the floating panel variant.
           MARGE_EMPTY=1                Render the state with no pull requests.
           MARGE_SETTINGS=1             Render Settings instead of the menu.
+          MARGE_SETTINGS_HEIGHT=<pt>   Render Settings this tall, to show a pane that scrolls.
           MARGE_TOOLTIP=<prefix>       Force the first tooltip whose text starts with the prefix.
         """
     }
