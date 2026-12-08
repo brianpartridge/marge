@@ -107,9 +107,9 @@ extension AppModel {
         let stamp = Date.now.formatted(date: .omitted, time: .shortened)
         let runners = await client.runners(in: repositories)
         let vms = await Self.fleetVMs(tart: tart, host: host)
-        let lanes = FleetVM.merge(local: vms.vms, runners: runners.runners)
+        // A spare host leaves out the offline runners that GitHub still lists for its clones.
+        let lanes = host.lanes(local: vms.vms, runners: runners.runners)
         let inventory = FleetInventory(local: vms.isComplete, runners: runners.isComplete)
-        let tarteletRunning = host.tarteletRunning
         let repository = repositories[0]
         do {
             let jobs = try await client.jobs(in: repositories)
@@ -120,16 +120,14 @@ extension AppModel {
                 durations: await client.durations
             )
             fleet = snapshot
-            updateFleetHealth(
-                snapshot, tarteletRunning: tarteletRunning, inventory: inventory, repository: repository)
+            updateFleetHealth(snapshot, host: host, inventory: inventory, repository: repository)
             let notes = [vms.note, runners.note, RunnersTokenStore.lastProblem].compactMap { $0 }
             fleetStatus = (["\(fleet?.summary ?? "") at \(stamp)"] + notes).joined(separator: ". ")
         } catch {
             // The lanes' health does not need the jobs, so a job list error does not hide a down lane.
             let lanesOnly = FleetSnapshot(vms: lanes, jobs: [], hasRunnerList: !runners.runners.isEmpty)
             fleet = lanesOnly
-            updateFleetHealth(
-                lanesOnly, tarteletRunning: tarteletRunning, inventory: inventory, repository: repository)
+            updateFleetHealth(lanesOnly, host: host, inventory: inventory, repository: repository)
             fleetStatus = "Error at \(stamp): \(error.localizedDescription)"
         }
         let lanesText = "host=\(host.title ?? "none") lanes=\(lanes.map(\.name))"
@@ -139,11 +137,12 @@ extension AppModel {
 
     /// Records the poll in the tracker and posts a notification when the fleet's health changes.
     private func updateFleetHealth(
-        _ snapshot: FleetSnapshot, tarteletRunning: Bool?, inventory: FleetInventory, repository: String
+        _ snapshot: FleetSnapshot, host: FleetHost, inventory: FleetInventory, repository: String
     ) {
         let now = Date.now
         fleetHealth = fleetTracker.update(
-            snapshot: snapshot, tarteletRunning: tarteletRunning, inventory: inventory, now: now)
+            snapshot: snapshot, tarteletRunning: host.tarteletRunning, inventory: inventory,
+            outOfService: host.spareCloneNames, now: now)
         guard let url = URL(string: "https://github.com/\(repository)/actions"),
             let event = fleetTracker.notification(for: fleetHealth, url: url, now: now),
             notificationSettings.allows(event.kind)

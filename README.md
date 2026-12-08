@@ -289,8 +289,9 @@ Gates, and Notifications.
   admin, then each repository's list, which needs repo admin. VMs on this Mac
   come from `tart list`, so a stopped VM shows even without a runner list.
   A Mac where Tartelet is quit and does not start its VMs on launch is a spare
-  host: Marge leaves its VMs out and does not report Tartelet as down. Marge
-  finds this by itself, and Settings shows the result as "This Mac".
+  host: Marge leaves its VMs out, with the offline runners that GitHub still
+  lists for them, and does not report Tartelet as down. Marge finds this by
+  itself, and Settings shows the result as "This Mac".
 - **GitHub.** The search query (default `is:pr is:open author:@me archived:false`),
   an optional path to `gh`, and the agent commit email marker (default `+claude`).
   Each field applies one second after you stop typing, or when you press Return.

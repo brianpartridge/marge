@@ -126,7 +126,8 @@ public struct TarteletSettings: Hashable, Sendable {
 ///
 /// A host that serves the fleet starts its VMs when Tartelet launches. A spare host keeps
 /// Tartelet's settings so that it can take over, but Tartelet is quit and its launch
-/// setting is off. A spare has no lanes that can take a job, so it gives none.
+/// setting is off. A spare has no lanes that can take a job, so it gives none: not its
+/// VMs, and not the offline runners that GitHub still lists for them.
 public struct FleetHost: Hashable, Sendable {
     /// The line for a spare host in the fleet's tooltip and in the dump.
     public static let spareNote = "This Mac is a spare host, so its VMs are left out"
@@ -161,6 +162,29 @@ public struct FleetHost: Hashable, Sendable {
     /// still lists its stopped clones.
     public func localLanes(from vms: [TartClient.ListedVM]) -> [FleetVM] {
         isSpare ? [] : TartClient.fleet(from: vms, tartelet: tartelet)
+    }
+
+    /// The names of this Mac's clones while it is a spare. Empty for every other host.
+    public var spareCloneNames: Set<String> {
+        guard isSpare, let tartelet else { return [] }
+        return Set(tartelet.vmNames)
+    }
+
+    /// The runners that count for the fleet, from the runners that GitHub lists.
+    ///
+    /// GitHub keeps the runner of a stopped clone in its list, offline, until it removes the
+    /// registration. On a spare host that runner cannot take a job, so it is left out. An
+    /// online runner with the name of a clone serves, so it stays.
+    public func fleetRunners(from listed: [FleetRunner]) -> [FleetRunner] {
+        let clones = spareCloneNames
+        guard !clones.isEmpty else { return listed }
+        return listed.filter { $0.isOnline || !clones.contains($0.name) }
+    }
+
+    /// The fleet's lanes: this Mac's lanes, each joined with its runner, then the other runners
+    /// that count for the fleet.
+    public func lanes(local: [FleetVM], runners: [FleetRunner]) -> [FleetVM] {
+        FleetVM.merge(local: local, runners: fleetRunners(from: runners))
     }
 
     /// The tooltip's line about this Mac. Only a spare host has one.

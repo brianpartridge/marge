@@ -59,10 +59,14 @@ public struct FleetHealthTracker: Hashable, Sendable {
     ///     stays down only when a list that had it could not be read: the poll did not see it.
     ///     A lane from a list that was read and no longer has it is gone, such as the VMs of a
     ///     host that became a spare.
+    ///   - outOfService: the names of a spare host's clones (`FleetHost.spareCloneNames`). A
+    ///     missing lane with such a name never stays down, also when a list is unread: an
+    ///     offline runner with that name is left out, and an online one is not down.
     public mutating func update(
         snapshot: FleetSnapshot,
         tarteletRunning: Bool?,
         inventory: FleetInventory = .complete,
+        outOfService: Set<String> = [],
         now: Date
     ) -> FleetHealth {
         if let lastUpdate, now.timeIntervalSince(lastUpdate) > threshold {
@@ -81,8 +85,9 @@ public struct FleetHealthTracker: Hashable, Sendable {
                 isLocal: vm.isLocal || unread.isLocal, isListed: vm.isOnline != nil || unread.isListed)
         }
         if !inventory.isComplete {
-            let seen = Set(laneNames)
-            for (name, since) in downSince.sorted(by: { $0.key < $1.key }) where !seen.contains(name) {
+            // The poll saw the first set. An unread list cannot make a lane of the second set.
+            let settled = Set(laneNames).union(outOfService)
+            for (name, since) in downSince.sorted(by: { $0.key < $1.key }) where !settled.contains(name) {
                 // Only the lists that could not be read can still have the lane.
                 let unread = (downSources[name] ?? .both).unread(in: inventory)
                 guard unread != .none else { continue }
@@ -219,7 +224,9 @@ public struct FleetHealth: Hashable, Sendable {
     /// The notification for a change from `before` to this health, if any.
     ///
     /// It posts when the fleet becomes degraded, when another fault joins, and when the
-    /// fleet recovers. A fault that only lasts longer posts nothing.
+    /// fleet recovers. A fault that only lasts longer posts nothing. Faults that go because
+    /// no lane is left post nothing either: a spare host with an unread runner list has no
+    /// runner that is "up again".
     public func notification(after before: FleetHealth, url: URL, now: Date) -> NotificationEvent? {
         let identifier = NotificationKind.fleetHealth.rawValue
         if isDegraded {
@@ -234,7 +241,7 @@ public struct FleetHealth: Hashable, Sendable {
                 identifier: identifier
             )
         }
-        guard before.isDegraded else { return nil }
+        guard before.isDegraded, laneCount > 0 else { return nil }
         return NotificationEvent(
             kind: .fleetHealth,
             title: "CI fleet back to \(upCount) of \(laneCount) runners",

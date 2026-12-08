@@ -85,7 +85,7 @@ enum Dump {
             describeRunners(runners)
             let durations = await client.durations
             let fleet = FleetSnapshot(
-                vms: FleetVM.merge(local: vms, runners: runners.runners), jobs: jobs,
+                vms: host.lanes(local: vms, runners: runners.runners), jobs: jobs,
                 hasRunnerList: !runners.runners.isEmpty, durations: durations)
             print("Fleet: \(fleet.summary), run-time history for \(durations.samples.count) jobs")
             func describe(_ job: FleetJob) -> String {

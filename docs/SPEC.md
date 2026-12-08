@@ -302,7 +302,9 @@ true: Tartelet's settings exist, Tartelet does not run, and
 `startVirtualMachinesOnLaunch` in `dk.shape.Tartelet` is off or not set. A host
 that serves has the setting on. A spare gives no local lanes and Marge does not
 run `tart list` for it: no stopped lanes, no local lanes in the lane count, and
-no Tartelet check. There is no switch: Marge reads the role at each poll. Settings
+no Tartelet check. GitHub keeps the runner of a stopped clone in its list, offline,
+until it removes the registration. A spare also leaves out each offline runner with
+the name of one of its clones (`FleetHost.fleetRunners`). There is no switch: Marge reads the role at each poll. Settings
 shows it in a "This Mac" row, `Spare host` or `Fleet host`, with one sentence on
 the reason, and the footer tooltip has a line for a spare host. The rule changes
 nothing else:
@@ -311,10 +313,12 @@ nothing else:
   over can run Tartelet with the setting off.
 - Tartelet does not run and the setting is on: this Mac serves and its Tartelet
   quit. The lanes show `stopped` and the Tartelet check counts.
-- A runner that GitHub lists always shows, also with the name of a local clone.
+- A runner that GitHub lists as online always shows, also with the name of a
+  local clone. So does each runner with another name, online or offline.
 
-So a Tartelet that quits on a host with the setting off reads as a spare, not as
-a fault.
+The rule has two limits. A Tartelet that quits on a host with the setting off
+reads as a spare, not as a fault. And if another host registers runners with the
+names of this Mac's clones, a spare does not show them while they are offline.
 
 `FleetVM.merge` makes the lanes: the local VMs first, each joined with its GitHub
 runner by name, then the runners on other hosts by name. `FleetSnapshot.state`
@@ -362,9 +366,10 @@ poll does not see stays pending. A poll that could not read `tart list` or a run
 list, including one refused repository list in the fallback, keeps each down lane it
 did not see as down, but only when the list that had the lane is one it could not
 read (`FleetInventory`). A lane from a list that was read and no longer has it is
-gone. So a host that becomes a spare drops its own lanes also while a runner list
-is unread, and a runner that GitHub listed stays until a complete runner list. A
-Mac without `tart` and a spare host have no local list to miss. A failed job list
+gone. A runner that GitHub listed stays until a complete runner list. A host that
+becomes a spare drops the lanes of its clones at once, also while a runner list is
+unread: that list cannot make a lane of them. When no lane is left, Marge posts no
+recovery. A Mac without `tart` and a spare host have no local list to miss. A failed job list
 does not stop the health check, because the lanes' health does not need the jobs.
 While the fleet is degraded:
 
