@@ -294,6 +294,16 @@ extension FleetSnapshot {
         return FleetSnapshot(vms: vms, jobs: jobs, hasRunnerList: true, fetchedAt: sample.fetchedAt)
     }
 
+    /// The sample fleet as a spare host shows it: this Mac's VMs are left out, and the
+    /// runner on the other host and the backlog stay.
+    public static var sampleSpare: FleetSnapshot {
+        let sample = FleetSnapshot.sample
+        let vms = sample.vms.filter { !$0.isLocal }
+        let names = Set(vms.map(\.name))
+        let jobs = sample.jobs.filter { $0.runnerName.map(names.contains) ?? true }
+        return FleetSnapshot(vms: vms, jobs: jobs, hasRunnerList: true, fetchedAt: sample.fetchedAt)
+    }
+
     /// A sample fleet: two local VMs and a runner on another host, all busy, with a short backlog.
     public static let sample: FleetSnapshot = {
         let base = URL(string: "https://github.com/example/widgets/actions/runs/1/job/")!

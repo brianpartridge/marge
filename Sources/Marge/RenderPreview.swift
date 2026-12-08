@@ -32,7 +32,7 @@ enum RenderPreview {
         let settings = ProcessInfo.processInfo.environment["MARGE_SETTINGS"] == "1"
         let root: AnyView =
             settings
-            ? AnyView(SettingsView(model: model).background(Color.white))
+            ? AnyView(SettingsView(model: model, height: Self.settingsHeight).background(Color.white))
             : AnyView(MenuView(model: model, isDetached: detached).background(Color.white))
         let hosting = NSHostingView(rootView: root)
         hosting.sizingOptions = [.intrinsicContentSize]
@@ -70,6 +70,12 @@ enum RenderPreview {
         let labelPath = (path as NSString).deletingPathExtension + "-menubar.png"
         renderLabel(MenuBarLabel(rollup: model.rollup, fleetHealth: model.fleetHealth), to: labelPath)
         return 0
+    }
+
+    /// `MARGE_SETTINGS_HEIGHT=<points>` renders Settings taller, to show a pane that scrolls.
+    private static var settingsHeight: CGFloat {
+        ProcessInfo.processInfo.environment["MARGE_SETTINGS_HEIGHT"].flatMap(Double.init).map { CGFloat($0) }
+            ?? SettingsView.size.height
     }
 
     /// Renders the menu bar label at its fitting size, on a menu-bar-like background.

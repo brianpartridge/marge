@@ -182,6 +182,40 @@ struct FleetHostTests {
         #expect(result.events.isEmpty)
     }
 
+    @Test func aHostNamesItsRoleAndTheReason() {
+        let spare = FleetHost(tartelet: settings(startsOnLaunch: false), tarteletIsRunning: false)
+        #expect(spare.title == "Spare host")
+        #expect(
+            spare.detail
+                == "Automatic: Tartelet is quit and does not start VMs on launch. Marge leaves this Mac's VMs out.")
+        #expect(spare.note == FleetHost.spareNote)
+
+        let serving = FleetHost(tartelet: settings(startsOnLaunch: false), tarteletIsRunning: true)
+        #expect(serving.title == "Fleet host")
+        #expect(serving.detail == "Automatic: Tartelet runs. Marge shows this Mac's 2 VMs.")
+        #expect(serving.note == nil)
+
+        let quit = FleetHost(tartelet: settings(startsOnLaunch: true), tarteletIsRunning: false)
+        #expect(quit.title == "Fleet host")
+        #expect(quit.detail?.contains("Marge reports this Mac's VMs as stopped") == true)
+        #expect(quit.detail?.hasSuffix("Turn that setting off in Tartelet to make this Mac a spare.") == true)
+        #expect(quit.note == nil)
+
+        let none = FleetHost(tartelet: nil, tarteletIsRunning: false)
+        #expect(none.title == nil)
+        #expect(none.detail == nil)
+        #expect(none.note == nil)
+    }
+
+    @Test func theSampleSpareKeepsOnlyTheRunnerOnTheOtherHost() {
+        #expect(FleetHost.sampleSpare.isSpare)
+        let fleet = FleetSnapshot.sampleSpare
+        #expect(fleet.vms.map(\.name) == ["mini-runner-1"])
+        #expect(!fleet.hasDownLane)
+        #expect(fleet.running.isEmpty)
+        #expect(fleet.queued.count == 2)
+    }
+
     @Test func settingsKeepTheLaunchSetting() {
         let raw = "virtualMachine=macos-runner-tahoe"
         #expect(TarteletSettings.parse(virtualMachine: raw, count: 2)?.startsOnLaunch == false)

@@ -302,8 +302,10 @@ true: Tartelet's settings exist, Tartelet does not run, and
 `startVirtualMachinesOnLaunch` in `dk.shape.Tartelet` is off or not set. A host
 that serves has the setting on. A spare gives no local lanes and Marge does not
 run `tart list` for it: no stopped lanes, no local lanes in the lane count, and
-no Tartelet check. The status text says "This Mac is a spare host". The rule
-changes nothing else:
+no Tartelet check. There is no switch: Marge reads the role at each poll. Settings
+shows it in a "This Mac" row, `Spare host` or `Fleet host`, with one sentence on
+the reason, and the footer tooltip has a line for a spare host. The rule changes
+nothing else:
 
 - Tartelet runs: this Mac serves, whatever the setting is. A spare that takes
   over can run Tartelet with the setting off.
@@ -325,11 +327,11 @@ backlog is the queued jobs oldest first, and jobs on runners outside the lanes
 are listed apart. The footer shows `2/3 busy · 4 queued`, orange with a backlog
 and red when a lane is stopped or offline. Its tooltip lists each lane with its
 job and run time or its state, the queued jobs with their wait, and the last
-poll's status, which names the runner list's source or GitHub's refusal, and a
-spare host. The
+poll's status, which names the runner list's source or GitHub's refusal. The
 fleet polls on its own cadence: 30 seconds while the list is on screen and you
-are active, 2 minutes otherwise. Settings has a toggle, the label, and the
-`tart` path.
+are active, 2 minutes otherwise. Settings has a toggle, the label, the `tart`
+path, the runners token, the "This Mac" row, and the last poll's status. It keeps
+its text short: the details of the sources are in the README.
 
 A click on the footer line opens a "CI fleet" block under the pull requests,
 and a second click closes it. The choice persists. The block shows one lane per
@@ -372,7 +374,7 @@ While the fleet is degraded:
 - A notification posts (section 8).
 
 `MARGE_SAMPLE_FLEET_DOWN=1` with sample data shows a fleet with one VM stopped for
-23 hours. A failed job list still shows the lanes, without jobs, and the error in the
+23 hours. `MARGE_SAMPLE_FLEET_SPARE=1` shows this Mac as a spare host. A failed job list still shows the lanes, without jobs, and the error in the
 status text.
 
 Known gaps:

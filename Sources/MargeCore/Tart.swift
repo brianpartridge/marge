@@ -66,6 +66,12 @@ public struct TartClient: Sendable {
     }
 }
 
+extension FleetHost {
+    /// A sample spare host: Tartelet is set up for two VMs, is quit, and does not start them on launch.
+    public static let sampleSpare = FleetHost(
+        tartelet: TarteletSettings(templateName: "macos-runner", count: 2), tarteletIsRunning: false)
+}
+
 public enum TartError: Error, LocalizedError {
     case failed(status: Int32)
 
@@ -122,8 +128,8 @@ public struct TarteletSettings: Hashable, Sendable {
 /// Tartelet's settings so that it can take over, but Tartelet is quit and its launch
 /// setting is off. A spare has no lanes that can take a job, so it gives none.
 public struct FleetHost: Hashable, Sendable {
-    /// The status text's line for a spare host.
-    public static let spareNote = "This Mac is a spare host: Tartelet is out of service, so its VMs are left out"
+    /// The line for a spare host in the fleet's tooltip and in the dump.
+    public static let spareNote = "This Mac is a spare host, so its VMs are left out"
 
     /// Nil when Tartelet is not set up on this Mac.
     public let tartelet: TarteletSettings?
@@ -155,5 +161,29 @@ public struct FleetHost: Hashable, Sendable {
     /// still lists its stopped clones.
     public func localLanes(from vms: [TartClient.ListedVM]) -> [FleetVM] {
         isSpare ? [] : TartClient.fleet(from: vms, tartelet: tartelet)
+    }
+
+    /// The tooltip's line about this Mac. Only a spare host has one.
+    public var note: String? { isSpare ? Self.spareNote : nil }
+
+    /// This Mac's role in two words, for Settings. Nil when Tartelet is not set up here.
+    public var title: String? {
+        guard tartelet != nil else { return nil }
+        return isSpare ? "Spare host" : "Fleet host"
+    }
+
+    /// Why this Mac has that role, and what Marge does with its VMs. Marge finds the role
+    /// by itself, so the text also says what makes a host a spare.
+    public var detail: String? {
+        guard let tartelet else { return nil }
+        if isSpare {
+            return "Automatic: Tartelet is quit and does not start VMs on launch. Marge leaves this Mac's VMs out."
+        }
+        if tarteletIsRunning {
+            let vms = tartelet.count == 1 ? "1 VM" : "\(tartelet.count) VMs"
+            return "Automatic: Tartelet runs. Marge shows this Mac's \(vms)."
+        }
+        return "Tartelet is quit, but it starts VMs on launch, so Marge reports this Mac's VMs as stopped. "
+            + "Turn that setting off in Tartelet to make this Mac a spare."
     }
 }

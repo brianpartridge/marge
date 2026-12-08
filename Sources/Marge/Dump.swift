@@ -74,7 +74,7 @@ enum Dump {
         }
         guard let api = AppModel.lastAPI else { return }
         let tart = TartClient()
-        let host = AppModel.fleetHost
+        let host = AppModel.readFleetHost()
         let vms = host.isSpare ? [] : (try? tart.listVirtualMachines()).map { host.localLanes(from: $0) } ?? []
         print("Tartelet: \(hostSummary(host))")
         do {

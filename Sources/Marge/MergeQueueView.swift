@@ -111,6 +111,8 @@ struct MergeQueueEntryLine: View {
 struct FleetSummary: View {
     let fleet: FleetSnapshot?
     let health: FleetHealth
+    /// This Mac as a fleet host. A spare host gets a line in the tooltip.
+    var host: FleetHost?
     let status: String
     let isOpen: Bool
     let toggle: () -> Void
@@ -168,6 +170,9 @@ struct FleetSummary: View {
                 }
                 lines.append(line)
             }
+        }
+        if let note = host?.note {
+            lines.append(note)
         }
         lines.append(status)
         lines.append(isOpen ? "Click to close the job list" : "Click to list the jobs under the pull requests")

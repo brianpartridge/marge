@@ -8,6 +8,8 @@ import SwiftUI
 /// the window buttons. There is no heading, no toolbar, and no sidebar toggle.
 struct SettingsView: View {
     let model: AppModel
+    /// The window's height. `--snapshot` renders taller, to show a pane that scrolls.
+    var height = SettingsView.size.height
 
     @AppStorage("settings.pane") private var paneRaw = SettingsPane.general.rawValue
 
@@ -28,7 +30,7 @@ struct SettingsView: View {
             detail
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(width: Self.size.width, height: height)
     }
 
     private var sidebar: some View {
@@ -274,7 +276,15 @@ struct GitHubPane: View {
                 settingField("Runner label", text: $fleetLabel)
                 settingField("Path to tart", text: $tartPath)
                 runnersTokenField
-                Text("\(Self.fleetCaption) \(model.fleetStatus).")
+                if let host = model.fleetHost, let title = host.title, let detail = host.detail {
+                    LabeledContent {
+                        Text(title)
+                    } label: {
+                        Text("This Mac")
+                        Text(detail)
+                    }
+                }
+                Text("Last poll: \(model.fleetStatus).")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
