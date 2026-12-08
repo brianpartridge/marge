@@ -142,6 +142,16 @@ struct QuotaTests {
         #expect(parsed.override(for: "ok") == 2500)
     }
 
+    @Test func theSampleShowsTheWatchLevelOnAnyDay() {
+        for offset in stride(from: 0.0, through: 31, by: 1) {
+            let now = month.start + offset * day
+            let board = QuotaBoard.sample(now: now)
+            #expect(board.level(now: now) == .watch)
+            #expect(board.worst(now: now)?.badge == "40%")
+            #expect(board.hasProblem)
+        }
+    }
+
     @Test func theResetDayIsTheUTCDay() {
         #expect(usage(used: 1).detail(now: month.start + day).hasSuffix("resets Jan 1"))
     }
