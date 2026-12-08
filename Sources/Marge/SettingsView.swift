@@ -241,6 +241,7 @@ struct GitHubPane: View {
     @State var hasRunnersToken = false
     /// Waits for typing to stop before the source is rebuilt.
     @State var pendingApply: Task<Void, Never>?
+    @State var pendingQuotaApply: Task<Void, Never>?
 
     var body: some View {
         Form {
