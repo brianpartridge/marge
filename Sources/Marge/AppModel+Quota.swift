@@ -58,7 +58,7 @@ extension AppModel {
             return
         }
         if Self.wantsSample {
-            quotas = .sample
+            quotas = .sample()
             quotaStatus = "Sample data"
             return
         }

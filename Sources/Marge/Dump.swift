@@ -71,7 +71,7 @@ enum Dump {
         print()
         let now = Date.now
         if AppModel.wantsSample {
-            for reading in QuotaBoard.sample.readings {
+            for reading in QuotaBoard.sample(now: now).readings {
                 print("Quota: \(reading.line(now: now)) (sample)")
             }
             return

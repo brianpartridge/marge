@@ -259,22 +259,23 @@ public struct IncludedMinutes: Sendable, Equatable {
 
 extension QuotaBoard {
     /// Sample quotas: one account on pace to run out, one refused, and an Xcode Cloud plan.
-    public static var sample: QuotaBoard {
-        let now = Date.now
-        let month = GitHubActionsQuota.month(containing: now)
-        let elapsed = max(now.timeIntervalSince(month.start), QuotaRules.minimumElapsed)
-        let length = month.duration
-        // On pace for 110% of the allowance at reset, so the sample shows the watch level.
-        let used = (2000 * 1.1 * elapsed / length).rounded()
+    ///
+    /// The period is 10 days old and has 20 days left on every date, so the sample shows the
+    /// same level and the same footer on any day: 40% used, on pace for 120%, at the watch level.
+    public static func sample(now: Date = .now) -> QuotaBoard {
+        let day: TimeInterval = 24 * 3600
+        let periodStart = now - 10 * day
+        let resetsAt = now + 20 * day
+        let used = 800.0
         return QuotaBoard(readings: [
             QuotaReading(
                 usage: QuotaUsage(
                     provider: .githubActions, account: "acme", used: used, included: 2000,
-                    periodStart: month.start, resetsAt: month.end)),
+                    periodStart: periodStart, resetsAt: resetsAt)),
             QuotaReading(
                 usage: QuotaUsage(
                     provider: .xcodeCloud, account: "Xcode Cloud 25 Hours", used: 240, included: 1500,
-                    periodStart: month.start, resetsAt: month.end)),
+                    periodStart: periodStart, resetsAt: resetsAt)),
             QuotaReading(
                 provider: .githubActions, account: "octocat",
                 problem: GitHubActionsQuota.problem(for: GitHubError.http(status: 404, body: ""), isUser: true)),
