@@ -47,6 +47,8 @@ extension GitHubPane {
         "Without it, Marge tries the `gh` token, which needs an org admin's admin:org scope,",
         "then each repository's list, which needs repo admin.",
         "VMs on this Mac come from `tart list`, named after Tartelet's template.",
+        "When Tartelet is quit and does not start its VMs on launch, this Mac is a spare host,",
+        "and Marge leaves its VMs out.",
         "Click the fleet line in the footer to open or close the job list.",
     ].joined(separator: " ")
 }

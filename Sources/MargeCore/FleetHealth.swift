@@ -17,7 +17,7 @@ public struct FleetHealthTracker: Hashable, Sendable {
     public let threshold: TimeInterval
     /// When each down lane was first seen down, by lane name.
     public private(set) var downSince: [String: Date] = [:]
-    /// When Tartelet was first seen not running. Nil while it runs or is not set up.
+    /// When Tartelet was first seen not running. Nil while it runs, is not set up, or is out of service.
     public private(set) var tarteletMissingSince: Date?
     /// The time of the last poll.
     public private(set) var lastUpdate: Date?
@@ -31,7 +31,8 @@ public struct FleetHealthTracker: Hashable, Sendable {
     /// Records one poll and returns the health it gives.
     ///
     /// - Parameters:
-    ///   - tarteletRunning: nil when Tartelet is not set up on this Mac, so its absence says nothing.
+    ///   - tarteletRunning: nil when Tartelet is not set up on this Mac, or this Mac is a spare
+    ///     host (`FleetHost`), so its absence says nothing.
     ///   - inventoryComplete: false when the VM list or a runner list could not be read. A down
     ///     lane that is missing from such a poll stays down, because the poll did not see it.
     public mutating func update(

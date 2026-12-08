@@ -292,8 +292,27 @@ and possibly on other hosts. Marge reads three things (`GitHubActionsFleet`,
   their VMs, and removes an ephemeral runner once its job ends.
 - VMs: `tart list --format json`, filtered to Tartelet's clones. Tartelet stores
   its template name and VM count in its defaults domain `dk.shape.Tartelet`, and
-  names clones `<template>-1` … `<template>-N`. Without those settings every local
-  VM with a numeric suffix counts.
+  names clones `<template>-1` … `<template>-N`. A clone that Tart does not list is
+  a VM that is not running. Without those settings every local VM with a numeric
+  suffix counts.
+
+Spare host (`FleetHost`): a Mac can keep Tartelet's settings without serving the
+fleet, so that it can take over later. This Mac is a spare when all three are
+true: Tartelet's settings exist, Tartelet does not run, and
+`startVirtualMachinesOnLaunch` in `dk.shape.Tartelet` is off or not set. A host
+that serves has the setting on. A spare gives no local lanes and Marge does not
+run `tart list` for it: no stopped lanes, no local lanes in the lane count, and
+no Tartelet check. The status text says "This Mac is a spare host". The rule
+changes nothing else:
+
+- Tartelet runs: this Mac serves, whatever the setting is. A spare that takes
+  over can run Tartelet with the setting off.
+- Tartelet does not run and the setting is on: this Mac serves and its Tartelet
+  quit. The lanes show `stopped` and the Tartelet check counts.
+- A runner that GitHub lists always shows, also with the name of a local clone.
+
+So a Tartelet that quits on a host with the setting off reads as a spare, not as
+a fault.
 
 `FleetVM.merge` makes the lanes: the local VMs first, each joined with its GitHub
 runner by name, then the runners on other hosts by name. `FleetSnapshot.state`
@@ -306,7 +325,8 @@ backlog is the queued jobs oldest first, and jobs on runners outside the lanes
 are listed apart. The footer shows `2/3 busy · 4 queued`, orange with a backlog
 and red when a lane is stopped or offline. Its tooltip lists each lane with its
 job and run time or its state, the queued jobs with their wait, and the last
-poll's status, which names the runner list's source or GitHub's refusal. The
+poll's status, which names the runner list's source or GitHub's refusal, and a
+spare host. The
 fleet polls on its own cadence: 30 seconds while the list is on screen and you
 are active, 2 minutes otherwise. Settings has a toggle, the label, and the
 `tart` path.
@@ -332,8 +352,8 @@ lines show the wait alone.
 Health (`FleetHealthTracker`, `FleetHealth`): a lane that stays `stopped` or
 `offline` for 5 minutes counts as down. A shorter gap is normal: Tartelet recycles a
 lane in a few seconds, and a poll can catch it stopped. When Tartelet is set up on
-this Mac, Marge also checks that the app with the bundle identifier
-`dk.shape.Tartelet` runs, with the same 5 minutes. The first time down of each lane
+this Mac and this Mac is not a spare host, Marge also checks that the app with the
+bundle identifier `dk.shape.Tartelet` runs, with the same 5 minutes. The first time down of each lane
 lives in memory, so a relaunch starts the clocks again, and so does a gap between
 polls longer than 5 minutes, such as a sleep; the lane names stay, so a lane the next
 poll does not see stays pending. A poll that could not read `tart list` or a runner

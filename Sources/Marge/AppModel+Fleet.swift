@@ -97,11 +97,12 @@ extension AppModel {
         }
         let stamp = Date.now.formatted(date: .omitted, time: .shortened)
         let runners = await client.runners(in: repositories)
-        let vms = await Self.fleetVMs(tart: tart)
+        // One read of Tartelet per poll, so the lanes and the health check see the same host.
+        let host = Self.fleetHost
+        let vms = await Self.fleetVMs(tart: tart, host: host)
         let lanes = FleetVM.merge(local: vms.vms, runners: runners.runners)
-        // Without tart on this Mac there is no local list to miss: only a failed `tart list` counts.
-        let complete = runners.isComplete && (vms.note == nil || !tart.isInstalled)
-        let tarteletRunning = Self.tarteletRunning
+        let complete = runners.isComplete && vms.isComplete
+        let tarteletRunning = host.tarteletRunning
         let repository = repositories[0]
         do {
             let jobs = try await client.jobs(in: repositories)
@@ -124,6 +125,9 @@ extension AppModel {
                 lanesOnly, tarteletRunning: tarteletRunning, inventoryComplete: complete, repository: repository)
             fleetStatus = "Error at \(stamp): \(error.localizedDescription)"
         }
+        MenuDebug.log(
+            "fleet: \(fleetStatus) | lanes=\(lanes.map(\.name)) health=\(fleetHealth.badge)"
+                + " pending=\(fleetHealth.hasPendingFault) degraded=\(fleetHealth.isDegraded)")
     }
 
     /// Records the poll in the tracker and posts a notification when the fleet's health changes.
@@ -140,23 +144,35 @@ extension AppModel {
         Notifier.shared.post([event])
     }
 
-    /// The fleet's VMs from Tart, off the main thread. The note says why the list is empty.
-    private static func fleetVMs(tart: TartClient) async -> (vms: [FleetVM], note: String?) {
-        guard tart.isInstalled else { return ([], "tart not found at \(tart.path)") }
-        let tartelet = TarteletSettings.read()
+    /// One read of this Mac's VMs.
+    private struct LocalVMs {
+        var vms: [FleetVM] = []
+        /// Why the list is empty.
+        var note: String?
+        /// False only when `tart list` failed: a spare host and a Mac without tart have no local list to miss.
+        var isComplete = true
+    }
+
+    /// This Mac's VMs from Tart, off the main thread.
+    private static func fleetVMs(tart: TartClient, host: FleetHost) async -> LocalVMs {
+        guard !host.isSpare else { return LocalVMs(note: FleetHost.spareNote) }
+        guard tart.isInstalled else { return LocalVMs(note: "tart not found at \(tart.path)") }
         do {
             let listed = try await Task.detached(priority: .utility) { try tart.listVirtualMachines() }.value
-            return (TartClient.fleet(from: listed, tartelet: tartelet), nil)
+            return LocalVMs(vms: host.localLanes(from: listed))
         } catch {
-            return ([], error.localizedDescription)
+            return LocalVMs(note: error.localizedDescription, isComplete: false)
         }
     }
 
-    /// True when Tartelet runs on this Mac. It starts and recycles the local VMs.
-    /// Nil when Tartelet is not set up here, so its absence says nothing.
-    private static var tarteletRunning: Bool? {
-        guard TarteletSettings.read() != nil else { return nil }
-        return NSWorkspace.shared.runningApplications.contains { $0.bundleIdentifier == TartClient.tarteletDomain }
+    /// Tartelet on this Mac: its settings, and whether it runs. Tartelet starts and recycles
+    /// the local VMs. `FleetHost` decides whether this Mac serves the fleet or is a spare.
+    static var fleetHost: FleetHost {
+        FleetHost(
+            tartelet: TarteletSettings.read(),
+            tarteletIsRunning: NSWorkspace.shared.runningApplications.contains {
+                $0.bundleIdentifier == TartClient.tarteletDomain
+            })
     }
 
     private var fleetPollInterval: TimeInterval {

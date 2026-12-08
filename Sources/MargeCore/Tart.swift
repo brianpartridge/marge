@@ -49,7 +49,8 @@ public struct TartClient: Sendable {
     }
 
     /// The fleet's VMs: Tartelet's clones of its template when its settings are
-    /// readable, else every local VM with a numeric suffix.
+    /// readable, else every local VM with a numeric suffix. A clone that Tart does not
+    /// list is a VM that is not running. `FleetHost.localLanes` leaves them out on a spare host.
     public static func fleet(from vms: [ListedVM], tartelet: TarteletSettings?) -> [FleetVM] {
         if let tartelet {
             let byName = Dictionary(vms.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
@@ -75,14 +76,18 @@ public enum TartError: Error, LocalizedError {
     }
 }
 
-/// What Tartelet stores about its fleet: the template VM and how many clones it runs.
+/// What Tartelet stores about its fleet: the template VM, how many clones it runs,
+/// and whether it starts them when it launches.
 public struct TarteletSettings: Hashable, Sendable {
     public let templateName: String
     public let count: Int
+    /// Tartelet's `startVirtualMachinesOnLaunch`. False when the setting is off or not set.
+    public let startsOnLaunch: Bool
 
-    public init(templateName: String, count: Int) {
+    public init(templateName: String, count: Int, startsOnLaunch: Bool = false) {
         self.templateName = templateName
         self.count = count
+        self.startsOnLaunch = startsOnLaunch
     }
 
     /// Tartelet names its clones `<template>-1` ... `<template>-N`.
@@ -92,17 +97,63 @@ public struct TarteletSettings: Hashable, Sendable {
 
     /// Reads Tartelet's defaults. Nil when Tartelet is not set up on this Mac.
     public static func read(domain: String = TartClient.tarteletDomain) -> TarteletSettings? {
-        guard let defaults = UserDefaults(suiteName: domain),
-            let raw = defaults.string(forKey: "virtualMachine")
-        else { return nil }
+        UserDefaults(suiteName: domain).flatMap(read(from:))
+    }
+
+    /// Reads Tartelet's keys from a defaults object.
+    static func read(from defaults: UserDefaults) -> TarteletSettings? {
+        guard let raw = defaults.string(forKey: "virtualMachine") else { return nil }
         let count = defaults.integer(forKey: "numberOfVirtualMachines")
-        return parse(virtualMachine: raw, count: count)
+        let startsOnLaunch = defaults.bool(forKey: "startVirtualMachinesOnLaunch")
+        return parse(virtualMachine: raw, count: count, startsOnLaunch: startsOnLaunch)
     }
 
     /// Tartelet stores the template as `virtualMachine=<name>`.
-    static func parse(virtualMachine raw: String, count: Int) -> TarteletSettings? {
+    static func parse(virtualMachine raw: String, count: Int, startsOnLaunch: Bool = false) -> TarteletSettings? {
         let name = raw.split(separator: "=", maxSplits: 1).last.map(String.init) ?? raw
         guard !name.isEmpty else { return nil }
-        return TarteletSettings(templateName: name, count: count > 0 ? count : 1)
+        return TarteletSettings(templateName: name, count: count > 0 ? count : 1, startsOnLaunch: startsOnLaunch)
+    }
+}
+
+/// This Mac as a host of the fleet: Tartelet's settings, and whether Tartelet runs.
+///
+/// A host that serves the fleet starts its VMs when Tartelet launches. A spare host keeps
+/// Tartelet's settings so that it can take over, but Tartelet is quit and its launch
+/// setting is off. A spare has no lanes that can take a job, so it gives none.
+public struct FleetHost: Hashable, Sendable {
+    /// The status text's line for a spare host.
+    public static let spareNote = "This Mac is a spare host: Tartelet is out of service, so its VMs are left out"
+
+    /// Nil when Tartelet is not set up on this Mac.
+    public let tartelet: TarteletSettings?
+    public let tarteletIsRunning: Bool
+
+    public init(tartelet: TarteletSettings?, tarteletIsRunning: Bool) {
+        self.tartelet = tartelet
+        self.tarteletIsRunning = tarteletIsRunning
+    }
+
+    /// True when Tartelet is set up here, does not run, and does not start its VMs on launch.
+    ///
+    /// A running Tartelet always serves, whatever the launch setting is: a spare that takes
+    /// over can run Tartelet with the setting off. A Tartelet that does not run with the
+    /// setting on is a host that serves and whose Tartelet quit.
+    public var isSpare: Bool {
+        guard let tartelet else { return false }
+        return !tarteletIsRunning && !tartelet.startsOnLaunch
+    }
+
+    /// Whether Tartelet runs, for `FleetHealthTracker`. Nil when its absence says nothing:
+    /// Tartelet is not set up here, or this Mac is a spare.
+    public var tarteletRunning: Bool? {
+        guard tartelet != nil, !isSpare else { return nil }
+        return tarteletIsRunning
+    }
+
+    /// This Mac's lanes from the VMs that Tart lists. A spare gives none, also when Tart
+    /// still lists its stopped clones.
+    public func localLanes(from vms: [TartClient.ListedVM]) -> [FleetVM] {
+        isSpare ? [] : TartClient.fleet(from: vms, tartelet: tartelet)
     }
 }
