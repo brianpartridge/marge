@@ -226,6 +226,23 @@ public enum GraphQL {
             public let context: String?
             public let state: String?
             public let isRequired: Bool?
+            /// ISO 8601 text. A check run has `startedAt`. A status context has `createdAt`.
+            public let startedAt: String?
+            public let createdAt: String?
+            public let checkSuite: CheckSuite?
+
+            public struct Workflow: Decodable, Sendable, Hashable {
+                public let name: String?
+            }
+
+            public struct WorkflowRun: Decodable, Sendable, Hashable {
+                public let event: String?
+                public let workflow: Workflow?
+            }
+
+            public struct CheckSuite: Decodable, Sendable, Hashable {
+                public let workflowRun: WorkflowRun?
+            }
 
             enum CodingKeys: String, CodingKey {
                 case typename = "__typename"
@@ -235,9 +252,23 @@ public enum GraphQL {
                 case context
                 case state
                 case isRequired
+                case startedAt
+                case createdAt
+                case checkSuite
             }
 
             public var displayName: String { name ?? context ?? "check" }
+
+            /// Identifies one check across its runs. A later run of the same job in the same
+            /// workflow for the same event replaces the earlier run, as on the GitHub web page.
+            public var supersedeKey: String {
+                if typename == "StatusContext" { return "status/\(context ?? "")" }
+                let run = checkSuite?.workflowRun
+                return "run/\(name ?? "")/\(run?.workflow?.name ?? "")/\(run?.event ?? "")"
+            }
+
+            /// The time that orders the runs of one check.
+            public var orderTime: String? { startedAt ?? createdAt }
         }
 
         public struct RollupWithContexts: Decodable, Sendable, Hashable {
