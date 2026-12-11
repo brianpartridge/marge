@@ -39,6 +39,7 @@ enum Dump {
             }
             describeQueues(snapshot.mergeQueues)
             await describeFleet(repositories: Set(snapshot.pullRequests.map(\.id.repositoryName)).sorted())
+            await describeQuotas(repositories: Set(snapshot.pullRequests.map(\.id.repositoryName)).sorted())
             await pollFeedTwice()
             return 0
         } catch {
@@ -61,6 +62,29 @@ enum Dump {
                 print("  \(entry.position). #\(entry.number) \(entry.state) by \(who) waited=\(waited)s \(eta)")
                 print("     \(entry.title)")
             }
+        }
+    }
+
+    /// One quota poll: each account's Actions minutes this month.
+    @MainActor
+    private static func describeQuotas(repositories: [String]) async {
+        print()
+        let now = Date.now
+        if AppModel.wantsSample {
+            for reading in QuotaBoard.sample(now: now).readings {
+                print("Quota: \(reading.line(now: now)) (sample)")
+            }
+            return
+        }
+        guard let api = AppModel.lastAPI else { return }
+        let owners = Set(repositories.compactMap { $0.split(separator: "/").first.map(String.init) }).sorted()
+        let included = IncludedMinutes.parse(
+            UserDefaults.standard.string(forKey: SettingsKey.actionsIncludedMinutes) ?? "")
+        let runnersAPI = RunnersTokenStore.openedToken.map { GitHubAPI(tokenProvider: StaticTokenProvider($0)) }
+        let reader = GitHubActionsQuota(apis: [runnersAPI, api].compactMap { $0 }, included: included)
+        for reading in await reader.readings(owners: owners, now: now) {
+            let level = reading.usage.map { " [\($0.level(now: now))]" } ?? ""
+            print("Quota: \(reading.line(now: now))\(level)")
         }
     }
 

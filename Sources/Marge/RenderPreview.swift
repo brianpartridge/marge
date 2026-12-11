@@ -48,6 +48,7 @@ enum RenderPreview {
         // The off-screen window may never report itself visible, so start the refresh here.
         model.startPolling()
         model.startFleetPolling()
+        model.startQuotaPolling()
         settle()
         let before = hosting.fittingSize
         window.setContentSize(before)
@@ -67,8 +68,9 @@ enum RenderPreview {
         print("Wrote \(path) at \(Int(size.width))x\(Int(size.height)) points, \(model.pullRequests.count) rows")
         window.close()
 
-        let labelPath = (path as NSString).deletingPathExtension + "-menubar.png"
-        renderLabel(MenuBarLabel(rollup: model.rollup, fleetHealth: model.fleetHealth), to: labelPath)
+        let label = MenuBarLabel(
+            rollup: model.rollup, fleetHealth: model.fleetHealth, quota: model.quotas.worst(now: .now))
+        renderLabel(label, to: (path as NSString).deletingPathExtension + "-menubar.png")
         return 0
     }
 

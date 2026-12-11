@@ -50,6 +50,8 @@ your review.
   runner runs which job, how far along it is, and what waits in line. A runner that
   stays down turns the menu bar red:
   <img src="docs/images/menubar-fleet-down.png" alt="Menu bar with a red 2/3 runner count" height="20">
+- **CI minutes left.** See how much of each account's GitHub Actions allowance this
+  month is used, and whether the pace runs it out before the reset.
 - **Jump straight to the work.** Each row links to the pull request, its tickets, and
   the Claude Code session that wrote it. Copy the branch name with one click.
 - **Notifications that matter.** A pull request or a whole stack is ready, someone
@@ -292,6 +294,13 @@ Gates, and Notifications.
   host: Marge leaves its VMs out, with the offline runners that GitHub still
   lists for them, and does not report Tartelet as down. Marge finds this by
   itself, and Settings shows the result as "This Mac".
+- **Actions quota.** The footer shows the GitHub Actions minutes of each account
+  that owns a pull request repository, such as `Actions 62%`. It turns orange at
+  75% or when the pace runs out before the reset, and red at 90% or when GitHub
+  bills minutes. Your own account's report needs the `user` scope: run
+  `gh auth refresh -s user`. An organization's report needs an owner or a billing
+  manager. GitHub does not report the included minutes, so Marge reads the plan, or
+  takes them from Settings, such as `3000, acme=50000`.
 - **GitHub.** The search query (default `is:pr is:open author:@me archived:false`),
   an optional path to `gh`, and the agent commit email marker (default `+claude`).
   Each field applies one second after you stop typing, or when you press Return.
