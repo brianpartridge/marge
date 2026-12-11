@@ -226,6 +226,26 @@ public enum GraphQL {
             public let context: String?
             public let state: String?
             public let isRequired: Bool?
+            /// The id of a check run. GitHub gives a later check run a larger id.
+            public let databaseId: Int?
+            /// ISO 8601 text. Only a status context has it here.
+            public let createdAt: String?
+            public let checkSuite: CheckSuite?
+
+            public struct DatabaseID: Decodable, Sendable, Hashable {
+                public let databaseId: Int?
+            }
+
+            public struct WorkflowRun: Decodable, Sendable, Hashable {
+                public let event: String?
+                public let runNumber: Int?
+                public let workflow: DatabaseID?
+            }
+
+            public struct CheckSuite: Decodable, Sendable, Hashable {
+                public let app: DatabaseID?
+                public let workflowRun: WorkflowRun?
+            }
 
             enum CodingKeys: String, CodingKey {
                 case typename = "__typename"
@@ -235,6 +255,9 @@ public enum GraphQL {
                 case context
                 case state
                 case isRequired
+                case databaseId
+                case createdAt
+                case checkSuite
             }
 
             public var displayName: String { name ?? context ?? "check" }

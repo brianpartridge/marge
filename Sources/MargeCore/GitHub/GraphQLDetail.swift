@@ -11,8 +11,11 @@ extension GraphQL {
                   ...Detail
                   commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(first: 100) { nodes {
                     __typename
-                    ... on CheckRun { name status conclusion isRequired(pullRequestNumber: \(id.number)) }
-                    ... on StatusContext { context state isRequired(pullRequestNumber: \(id.number)) }
+                    ... on CheckRun {
+                      name status conclusion databaseId isRequired(pullRequestNumber: \(id.number))
+                      checkSuite { app { databaseId } workflowRun { event runNumber workflow { databaseId } } }
+                    }
+                    ... on StatusContext { context state createdAt isRequired(pullRequestNumber: \(id.number)) }
                   } } } } } }
                 }
               }

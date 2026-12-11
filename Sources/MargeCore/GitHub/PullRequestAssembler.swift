@@ -122,7 +122,8 @@ public enum PullRequestAssembler {
         var hasRequired = false
         var failedNames: [String] = []
 
-        for context in rollup.contexts.nodes {
+        let contexts = latestRuns(rollup.contexts.nodes)
+        for context in contexts {
             let required = context.isRequired ?? false
             hasRequired = hasRequired || required
             switch classify(context) {
@@ -139,7 +140,7 @@ public enum PullRequestAssembler {
             }
         }
 
-        let total = rollup.contexts.nodes.count
+        let total = contexts.count
         return CheckSummary(
             state: combinedState(total: total, failed: failed, running: running, pending: pending),
             total: total,
