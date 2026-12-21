@@ -132,6 +132,7 @@ the Mac where the sessions ran.
 
 The menu bar item rolls this up: the Marge glyph, then a glyph and count for each
 section that has pull requests. With nothing open, only the Marge glyph shows.
+Settings can hide the count of a section.
 
 ## Self-review
 
@@ -226,7 +227,8 @@ Environment variables: `MARGE_DEBUG=1` prints window geometry and other diagnost
 drive the menu, the panel, and Settings after launch. `MARGE_PRESENCE=<mode>`
 overrides the presence setting for one run. `MARGE_TEST_NOTIFICATION=1` posts a
 sample notification from the bundled app. `MARGE_PANEL_SNAPSHOT=FILE` and
-`MARGE_SETTINGS_SNAPSHOT=FILE` capture the live windows. For `--snapshot`,
+`MARGE_SETTINGS_SNAPSHOT=FILE` capture the live windows.
+`MARGE_MENUBAR_SNAPSHOT=FILE` captures the live menu bar item, light and dark. For `--snapshot`,
 `MARGE_DETACHED=1`, `MARGE_EMPTY=1`, `MARGE_SETTINGS=1`,
 `MARGE_SETTINGS_HEIGHT=<points>`, and `MARGE_TOOLTIP=<prefix>` pick what to
 render.
@@ -252,6 +254,10 @@ Gates, and Notifications.
   from `make run`, and macOS may ask you to approve it under Login Items.
 - **Show Marge in.** Menu bar, Dock, or both. In Dock mode the floating window is
   the app, and clicking the Dock icon shows it.
+- **Menu bar counts.** One checkbox for each section: Merging, Ready for you, Waiting
+  for others, and WIP. Clear a checkbox to hide that count in the menu bar. With
+  only Ready for you selected, the menu bar shows one number: the pull requests that
+  wait for you. The list always shows every section.
 - **Polling intervals.** Two pickers from 5 seconds to 15 minutes: one for while
   the list is on screen, default 10 seconds, and one for while it is hidden,
   default 60 seconds. Showing the pop-down or the floating panel refreshes at

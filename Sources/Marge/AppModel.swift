@@ -27,6 +27,7 @@ enum SettingsKey {
     static let layoutMaxListHeight = "layout.maxListHeight"
     static let listGrouping = "list.grouping"
     static let collapsedGroups = "list.collapsedGroups"
+    static let menuBarHiddenSections = "menuBar.hiddenSections"
 
     static let defaultLayoutWidth: CGFloat = 460
     static let defaultMaxListHeight: CGFloat = 520
@@ -124,6 +125,8 @@ final class AppModel {
         UserDefaults.standard.string(forKey: SettingsKey.listGrouping).flatMap(ListGrouping.init) ?? .status
     /// The identifiers of the groups and blocks that show only their header.
     var collapsedGroups = Set(UserDefaults.standard.stringArray(forKey: SettingsKey.collapsedGroups) ?? [])
+    /// The sections whose count the menu bar item does not show. Set in Settings.
+    var menuBarHiddenSections = AppModel.storedMenuBarHiddenSections
     @ObservationIgnored private var screenLock: ScreenLockObserver?
     /// Where the pop-down last appeared. The panel slides here when it docks.
     @ObservationIgnored var popDownFrame: NSRect? = {

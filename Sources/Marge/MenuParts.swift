@@ -57,31 +57,6 @@ struct GroupingPicker: View {
     }
 }
 
-/// Compact section counts shown in the header. Matches the menu bar item.
-struct RollupSummary: View {
-    let rollup: Rollup
-
-    var body: some View {
-        HStack(spacing: 8) {
-            ForEach(ListSection.allCases, id: \.self, content: count)
-        }
-        .font(.caption)
-    }
-
-    @ViewBuilder
-    private func count(_ section: ListSection) -> some View {
-        let value = rollup.count(section)
-        if value > 0 {
-            HStack(spacing: 3) {
-                GlyphImage(glyph: section.glyph)
-                Text(String(value))
-            }
-            .foregroundStyle(section.tint)
-            .tooltip("\(value) \(section.title.lowercased())")
-        }
-    }
-}
-
 /// Shown while loading and when there are no open pull requests.
 struct EmptyState: View {
     let isLoading: Bool

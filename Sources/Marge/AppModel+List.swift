@@ -48,4 +48,26 @@ extension AppModel {
         }
         UserDefaults.standard.set(collapsedGroups.sorted(), forKey: SettingsKey.collapsedGroups)
     }
+
+    /// The stored hidden sections. A section that no stored value names shows its count.
+    static var storedMenuBarHiddenSections: Set<ListSection> {
+        let stored = UserDefaults.standard.stringArray(forKey: SettingsKey.menuBarHiddenSections) ?? []
+        return Set(stored.compactMap { Int($0).flatMap(ListSection.init(rawValue:)) })
+    }
+
+    /// True when the menu bar item shows the count of this section.
+    func showsMenuBarCount(for section: ListSection) -> Bool {
+        !menuBarHiddenSections.contains(section)
+    }
+
+    /// Shows or hides the count of one section in the menu bar item, and stores the result.
+    func setMenuBarCount(_ section: ListSection, shown: Bool) {
+        if shown {
+            menuBarHiddenSections.remove(section)
+        } else {
+            menuBarHiddenSections.insert(section)
+        }
+        UserDefaults.standard.set(
+            menuBarHiddenSections.map { String($0.rawValue) }.sorted(), forKey: SettingsKey.menuBarHiddenSections)
+    }
 }

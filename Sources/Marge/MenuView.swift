@@ -148,7 +148,6 @@ struct MenuView: View {
             if !model.pullRequests.isEmpty {
                 GroupingPicker(grouping: model.listGrouping, onChange: model.setListGrouping)
             }
-            RollupSummary(rollup: model.rollup)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)

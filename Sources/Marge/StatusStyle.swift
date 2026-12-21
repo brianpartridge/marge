@@ -48,15 +48,6 @@ extension ListSection {
         case .wip: .octicon("tools-16")
         }
     }
-
-    var tint: Color {
-        switch self {
-        case .merging: .purple
-        case .readyForYou: .blue
-        case .waitingForOthers: .teal
-        case .wip: .secondary
-        }
-    }
 }
 
 extension MergeIndicator {

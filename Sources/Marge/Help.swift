@@ -45,6 +45,7 @@ enum Help {
           MARGE_TEST_NOTIFICATION=1    Post a sample notification at launch (bundled app only).
           MARGE_PANEL_SNAPSHOT=FILE    Write the floating panel's content to a PNG after it settles.
           MARGE_SETTINGS_SNAPSHOT=FILE Write the Settings window's content to a PNG after it opens.
+          MARGE_MENUBAR_SNAPSHOT=FILE  Write the live menu bar item to FILE and FILE-dark after 3 seconds.
 
         Variables for --snapshot:
           MARGE_DETACHED=1             Render the floating panel variant.

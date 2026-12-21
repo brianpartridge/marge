@@ -447,10 +447,21 @@ pruned on refresh.
 
 ### 6.1 Menu bar icon
 
-- The Marge merge glyph, then a glyph and count for each non-empty section: eye for
-  Ready for you, two people for Waiting for others, tools for WIP.
-- With no open pull requests only the merge glyph shows.
-- The glyphs render as template images, so they follow the menu bar's own color.
+- The Marge merge glyph, then a glyph and count for each non-empty section: merge queue
+  for Merging, eye for Ready for you, two people for Waiting for others, tools for WIP.
+- Settings has one checkbox for each section, under **Menu bar counts**. All four are on
+  by default. A section with its checkbox off shows no glyph and no count. Marge stores
+  the sections that are off in `UserDefaults`, so a section added later shows by default.
+- With no count to show only the merge glyph shows.
+- `MenuBarExtra` keeps only the first image and the first text of its label, and drops
+  the color of that text. So Marge draws the whole row into one image and gives
+  `MenuBarExtra` that image. The image is a template, so it follows the menu bar's own
+  color.
+- A template has one color. While the CI fleet is degraded (5.13) the row ends in red, so
+  the image keeps its colors. It holds a light and a dark drawing of the row, and it picks
+  one each time it draws, from the appearance of the menu bar.
+- `--snapshot` renders the row as a view, which is not what the menu bar draws.
+  `MARGE_MENUBAR_SNAPSHOT=<path.png>` captures the live item, light and dark.
 
 ### 6.2 Pop-down menu
 
@@ -469,8 +480,9 @@ window still fits its content when the list is shorter than that maximum. Both
 values persist in `UserDefaults`. Minimums: 360 points wide, 120 points of list.
 Resizes Marge makes itself, such as fitting to content, never change these values.
 
-- Header: app name, a Status / Repository segmented control, and the same section counts
-  as the menu bar item. The control sets how the list groups its rows. Marge stores the choice.
+- Header: app name and a Status / Repository segmented control. The control sets how the
+  list groups its rows. Marge stores the choice. The header shows no counts. The counts
+  are in the menu bar item and in each section header.
 - Empty state: a checkmark, "No open pull requests", and the polling interval.
   While the first fetch runs, a spinner and "Loading pull requests…".
 - A "Merge queues" block first, when a listed repository has a queue (5.12).
@@ -525,7 +537,7 @@ template images.
 | CI | `check-circle-fill`, `x-circle-fill`, `dot-fill` in progress, `clock` queued, `circle` none |
 | Conflicts, threads | `git-branch`, `comment` |
 | Phase | `eye`, `people`, `clock`, `git-merge`, `check-circle-fill`, `alert-fill` |
-| Section counts, menu bar | `eye`, `people`, `tools`; `git-merge` is the Marge glyph |
+| Menu bar counts | `git-merge-queue`, `eye`, `people`, `tools`; `git-merge` is the Marge glyph |
 | Links, refresh, error, empty state | `arrow-up-right`, `sync`, `alert-fill`, `check-circle` |
 
 SF Symbols stay for the review decision, because Octicons has no person glyph that
@@ -622,7 +634,8 @@ no heading, because the selected sidebar row names the pane.
 
 - **General**: start at login (through `SMAppService`, so it also appears under
   System Settings › General › Login Items; needs the bundled app), where Marge
-  shows itself, the polling interval, the early-refresh trigger and its last result.
+  shows itself, the menu bar counts (6.1), the polling interval, the early-refresh
+  trigger and its last result.
 - **GitHub**: the search query, the agent commit email marker, the Linear workspace
   (each applies one second after typing stops, or on Return, by rebuilding the source),
   for ticket links, the CI fleet (toggle, runner label, `tart` path, and the
