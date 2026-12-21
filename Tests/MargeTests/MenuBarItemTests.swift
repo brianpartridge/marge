@@ -57,4 +57,66 @@ struct MenuBarItemTests {
         #expect(!image.isTemplate)
         #expect(image.size.width > healthy.size.width, "the fleet count comes after the section counts")
     }
+
+    /// The image picks its drawing from the appearance that is current when it draws.
+    @Test func degradedImageFollowsTheAppearanceAndKeepsTheFleetRed() throws {
+        let image = try #require(MenuBarItem.image(of: MenuBarLabel(rollup: rollup, fleetHealth: degraded)))
+        let light = try opaquePixels(of: image, in: .aqua)
+        let dark = try opaquePixels(of: image, in: .darkAqua)
+
+        let lightHasBlack = light.contains { $0.isBlack }
+        let lightHasWhite = light.contains { $0.isWhite }
+        let darkHasWhite = dark.contains { $0.isWhite }
+        let darkHasBlack = dark.contains { $0.isBlack }
+        let lightHasRed = light.contains { $0.isRed }
+        let darkHasRed = dark.contains { $0.isRed }
+        #expect(lightHasBlack, "the glyphs and counts are dark on a light menu bar")
+        #expect(!lightHasWhite)
+        #expect(darkHasWhite, "the glyphs and counts are light on a dark menu bar")
+        #expect(!darkHasBlack)
+        #expect(lightHasRed, "the fleet count is red on a light menu bar")
+        #expect(darkHasRed, "the fleet count is red on a dark menu bar")
+    }
+
+    private struct Pixel {
+        let red: UInt8
+        let green: UInt8
+        let blue: UInt8
+
+        var isBlack: Bool { red < 40 && green < 40 && blue < 40 }
+        var isWhite: Bool { red > 215 && green > 215 && blue > 215 }
+        var isRed: Bool { red > 180 && green < 110 && blue < 110 }
+    }
+
+    /// Draws the image at two pixels for each point with the named appearance current, and
+    /// returns the pixels that are fully opaque. The edges of a glyph blend, so they are left out.
+    private func opaquePixels(of image: NSImage, in appearance: NSAppearance.Name) throws -> [Pixel] {
+        let width = Int(image.size.width.rounded(.up)) * 2
+        let height = Int(image.size.height.rounded(.up)) * 2
+        let bitmap = try #require(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height, bitsPerSample: 8,
+                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                bytesPerRow: 0, bitsPerPixel: 0))
+        bitmap.size = NSSize(width: width / 2, height: height / 2)
+        let context = try #require(NSGraphicsContext(bitmapImageRep: bitmap))
+        let named = try #require(NSAppearance(named: appearance))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        named.performAsCurrentDrawingAppearance {
+            image.draw(in: NSRect(origin: .zero, size: bitmap.size))
+        }
+        NSGraphicsContext.restoreGraphicsState()
+
+        let data = try #require(bitmap.bitmapData)
+        var pixels: [Pixel] = []
+        for row in 0..<height {
+            for column in 0..<width {
+                let offset = row * bitmap.bytesPerRow + column * 4
+                guard data[offset + 3] == 255 else { continue }
+                pixels.append(Pixel(red: data[offset], green: data[offset + 1], blue: data[offset + 2]))
+            }
+        }
+        return pixels
+    }
 }
