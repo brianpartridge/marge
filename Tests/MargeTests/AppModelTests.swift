@@ -141,6 +141,30 @@ struct AppModelTests {
         #expect(model.isCollapsed(ListGroup.fleetID), "other groups keep their state")
     }
 
+    @Test func menuBarCountsPersistTheHiddenSections() {
+        defaults.removeObject(forKey: SettingsKey.menuBarHiddenSections)
+        defer { defaults.removeObject(forKey: SettingsKey.menuBarHiddenSections) }
+        let model = makeModel()
+        #expect(ListSection.allCases.allSatisfy(model.showsMenuBarCount(for:)), "each count shows by default")
+
+        model.setMenuBarCount(.wip, shown: false)
+        model.setMenuBarCount(.merging, shown: false)
+        #expect(!model.showsMenuBarCount(for: .wip))
+        #expect(model.showsMenuBarCount(for: .readyForYou))
+        #expect(defaults.stringArray(forKey: SettingsKey.menuBarHiddenSections) == ["0", "3"])
+        #expect(makeModel().menuBarHiddenSections == [.merging, .wip], "a new model reads the stored choice")
+
+        model.setMenuBarCount(.wip, shown: true)
+        #expect(model.menuBarHiddenSections == [.merging])
+        #expect(defaults.stringArray(forKey: SettingsKey.menuBarHiddenSections) == ["0"])
+    }
+
+    @Test func menuBarCountsIgnoreStoredValuesThatNameNoSection() {
+        defaults.set(["1", "9", "eye"], forKey: SettingsKey.menuBarHiddenSections)
+        defer { defaults.removeObject(forKey: SettingsKey.menuBarHiddenSections) }
+        #expect(makeModel().menuBarHiddenSections == [.readyForYou])
+    }
+
     @Test func refreshStoresTheSnapshot() async {
         let model = makeModel()
         await model.refresh()

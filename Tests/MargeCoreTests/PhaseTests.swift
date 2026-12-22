@@ -271,4 +271,31 @@ struct RollupTests {
         #expect(rollup.count(ListSection.readyForYou) == 0)
         #expect(rollup.count(Phase.blocked) == 1)
     }
+
+    /// One pull request that merges, two ready for the owner, and three in work.
+    private let mixed = Rollup(rows: [
+        (.merging, .merging),
+        (.needsSelfReview, .readyForYou), (.readyToMerge, .readyForYou),
+        (.working, .wip), (.blocked, .wip), (.draft, .wip),
+    ])
+
+    @Test func menuBarCountsShowEachNonEmptySectionInOrder() {
+        #expect(
+            mixed.menuBarCounts() == [
+                SectionCount(section: .merging, count: 1),
+                SectionCount(section: .readyForYou, count: 2),
+                SectionCount(section: .wip, count: 3),
+            ])
+    }
+
+    @Test func menuBarCountsLeaveOutHiddenSections() {
+        let counts = mixed.menuBarCounts(hiding: [.merging, .waitingForOthers, .wip])
+        #expect(counts == [SectionCount(section: .readyForYou, count: 2)])
+    }
+
+    @Test func menuBarCountsAreEmptyWhenEachShownSectionIsEmpty() {
+        #expect(mixed.menuBarCounts(hiding: [.merging, .readyForYou, .wip]).isEmpty)
+        #expect(mixed.menuBarCounts(hiding: Set(ListSection.allCases)).isEmpty)
+        #expect(Rollup(phases: []).menuBarCounts().isEmpty)
+    }
 }

@@ -43,7 +43,13 @@ struct MargeApp: App {
         MenuBarExtra(isInserted: menuBarInserted) {
             MenuView(model: model)
         } label: {
-            MenuBarLabel(rollup: model.rollup, fleetHealth: model.showsFleet ? model.fleetHealth : .healthy)
+            MenuBarItem(
+                label: MenuBarLabel(
+                    rollup: model.rollup,
+                    hiddenSections: model.menuBarHiddenSections,
+                    fleetHealth: model.showsFleet ? model.fleetHealth : .healthy
+                )
+            )
         }
         .menuBarExtraStyle(.window)
 
@@ -101,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         AutoClick.schedule()
+        StatusItemSnapshot.schedule()
     }
 
     /// A new launch replaces any older instance of the bundled app, so a rebuild or

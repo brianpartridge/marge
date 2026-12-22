@@ -39,4 +39,28 @@ public struct Rollup: Hashable, Sendable {
     public var badge: String? {
         needsOwner > 0 ? String(needsOwner) : nil
     }
+
+    /// The counts the menu bar item shows, in section order.
+    ///
+    /// A section shows when it has pull requests and the owner did not hide it.
+    ///
+    /// - Parameter hidden: The sections the owner turned off in Settings.
+    public func menuBarCounts(hiding hidden: Set<ListSection> = []) -> [SectionCount] {
+        ListSection.allCases.compactMap { section in
+            let count = count(section)
+            guard count > 0, !hidden.contains(section) else { return nil }
+            return SectionCount(section: section, count: count)
+        }
+    }
+}
+
+/// The number of pull requests listed in one section.
+public struct SectionCount: Hashable, Sendable {
+    public let section: ListSection
+    public let count: Int
+
+    public init(section: ListSection, count: Int) {
+        self.section = section
+        self.count = count
+    }
 }

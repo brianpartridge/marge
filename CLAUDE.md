@@ -39,6 +39,9 @@ Read `docs/SPEC.md` for the product spec and `README.md` for the user-facing ove
 - Add a unit test for every status rule. The rules are the product.
 - The menu bar window takes the content's ideal height and does not grow for a flexible
   scroll view. Give the list an explicit measured height (see `MenuView`).
+- `MenuBarExtra` keeps only the first image and the first text of its label. `MenuBarItem`
+  draws the whole label into one image. `--snapshot` does not show the live item. Check it
+  with `MARGE_SAMPLE=1 MARGE_MENUBAR_SNAPSHOT=out.png .build/debug/Marge`.
 - Use an Octicon for a status glyph when one fits, else an SF Symbol. Name it with `Glyph` in
   `StatusStyle.swift`. To add an Octicon, add it to `Scripts/fetch-octicons.sh` and run `make octicons`.
 - Commit as `Brian Partridge <brianpartridge@gmail.com>` (set in the local git config).
