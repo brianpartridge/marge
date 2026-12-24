@@ -107,6 +107,11 @@ enum MenuDebug {
     /// Used by `--snapshot` to render a tooltip without a pointer.
     static let forcedTooltip = ProcessInfo.processInfo.environment["MARGE_TOOLTIP"]
 
+    /// True when `MARGE_TOOLTIP` asks for this tooltip.
+    static func forcesTooltip(_ text: String) -> Bool {
+        forcedTooltip.map { text.hasPrefix($0) } ?? false
+    }
+
     private static let launch = Date.now
 
     /// Prints `message` with the seconds since launch, so a scripted run reads as a timeline.

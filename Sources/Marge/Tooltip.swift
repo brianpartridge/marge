@@ -25,7 +25,7 @@ struct TooltipModifier: ViewModifier {
     @State private var hovering = false
 
     private var shown: Bool {
-        hovering || MenuDebug.forcedTooltip.map { text.hasPrefix($0) } ?? false
+        hovering || MenuDebug.forcesTooltip(text)
     }
 
     func body(content: Content) -> some View {

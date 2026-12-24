@@ -51,7 +51,8 @@ your review.
   stays down turns the menu bar red:
   <img src="docs/images/menubar-fleet-down.png" alt="Menu bar with a red 2/3 runner count" height="20">
 - **Jump straight to the work.** Each row links to the pull request, its tickets, and
-  the Claude Code session that wrote it. Copy the branch name with one click.
+  the Claude Code session that wrote it. Copy the branch name with one click. Point at
+  a section header and click *Open All* to open every pull request in the section.
 - **Notifications that matter.** A pull request or a whole stack is ready, someone
   merged or closed one, auto-merge stopped, or a runner went down. Nothing else.
 - **Kind to your rate limit.** Each poll costs a one-point list query and a one-point

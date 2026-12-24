@@ -221,6 +221,7 @@ struct MenuView: View {
                             count: group.pullRequests.count,
                             keepsCase: model.listGrouping == .repository,
                             isCollapsed: isCollapsed,
+                            openURLs: group.pullRequests.map(\.url),
                             onToggle: { model.toggleCollapsed(group.id) }
                         )
                         if !isCollapsed {
