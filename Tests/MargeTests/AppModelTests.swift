@@ -141,6 +141,11 @@ struct AppModelTests {
         #expect(model.isCollapsed(ListGroup.fleetID), "other groups keep their state")
     }
 
+    @Test func openAllTooltipNamesTheCount() {
+        #expect(OpenAllButton.help(count: 1) == "Open 1 pull request in the browser")
+        #expect(OpenAllButton.help(count: 4) == "Open all 4 pull requests in the browser")
+    }
+
     @Test func menuBarCountsPersistTheHiddenSections() {
         defaults.removeObject(forKey: SettingsKey.menuBarHiddenSections)
         defer { defaults.removeObject(forKey: SettingsKey.menuBarHiddenSections) }

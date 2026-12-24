@@ -496,6 +496,11 @@ Resizes Marge makes itself, such as fitting to content, never change these value
   repository groups, the "Merge queues" block, and the "CI fleet" block. A collapsed group
   shows only its header and count. Marge stores the collapsed groups. The menu bar counts
   do not change.
+- An "Open All" button shows at the trailing edge of a status or repository header while the
+  pointer is over the header, or while the button has the keyboard focus. A click opens each
+  pull request of the group in the browser, in list order. It does not collapse or open the
+  group, and it also works on a collapsed group. The "Merge queues" and "CI fleet" blocks
+  do not have the button.
 - Row anatomy: stack indent and glyph, the title, then one line per item, each
   with a leading glyph:
   1. The head branch, with a copy button.
